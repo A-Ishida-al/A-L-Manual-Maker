@@ -313,7 +313,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-55</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-56</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -493,7 +493,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
   <div class="acts"><button onclick="$('#timModal').classList.remove('on')">キャンセル</button><button class="primary" id="timGo" onclick="impApply()" disabled>表に取り込む</button></div>
 </div></div>
 <div id="findBar" hidden>
-  <div class="fdrow"><span class="fdlab">検索</span><input type="text" id="fdQ" placeholder="検索する文字" oninput="findRun();if(FIND.list.length){FIND.cur=0;findInfo();findShow()}" onkeydown="if(event.key==='Enter'){event.preventDefault();findGo(event.shiftKey?-1:1)}">
+  <div class="fdrow"><span class="fdlab">検索</span><input type="text" id="fdQ" placeholder="検索する文字" oninput="if(event.isComposing)return;findType()" oncompositionend="findType()" onkeydown="if(event.key==='Enter'){event.preventDefault();findGo(event.shiftKey?-1:1)}">
     <span id="fdCount"></span><button class="ghost sm" onclick="findGo(-1)" title="前へ（⌘⇧G）">▲</button><button class="ghost sm" onclick="findGo(1)" title="次へ（⌘G・Enter）">▼</button>
     <button class="ghost sm" onclick="$('#findBar').classList.toggle('rep');if($('#findBar').classList.contains('rep'))$('#fdR').focus()" title="置換（⌘H）">置換</button><button class="ghost sm" onclick="findClose()" title="閉じる（esc）">✕</button></div>
   <div class="fdrow repOnly"><span class="fdlab">置換後</span><input type="text" id="fdR" placeholder="置き換える文字（空欄なら削除）" onkeydown="if(event.key==='Enter'){event.preventDefault();findRepl(false)}">
@@ -35545,6 +35545,7 @@ function findRun(keep){const q=$('#fdQ').value;FIND.q=q;const old=FIND.list[FIND
 function findInfo(){const n=FIND.list.length;$('#fdCount').textContent=!FIND.q?'':n?`${FIND.cur+1>0?FIND.cur+1:'-'} / ${n}件`:'見つかりません';$('#fdCount').classList.toggle('none',!!FIND.q&&!n);
   const m=FIND.list[FIND.cur],w=$('#fdWhere');if(!m){w.innerHTML='';return}const v=m.par[m.key],a=Math.max(0,m.idx-24),b=Math.min(v.length,m.idx+m.len+24);
   w.innerHTML=`<b>${esc(findWhere(m.path).label)}</b><span>${a>0?'…':''}${esc(v.slice(a,m.idx)).replace(/\n/g,'⏎')}<mark>${esc(v.substr(m.idx,m.len)).replace(/\n/g,'⏎')}</mark>${esc(v.slice(m.idx+m.len,b)).replace(/\n/g,'⏎')}${b<v.length?'…':''}</span>`}
+function findType(){clearTimeout(FIND.t);FIND.t=setTimeout(()=>{findRun();if(FIND.list.length){FIND.cur=0;findInfo();findShow()}},250)}
 function findGo(d){if(!FIND.list.length&&!findRun())return;const n=FIND.list.length;FIND.cur=FIND.cur<0?(d<0?n-1:0):(FIND.cur+d+n)%n;findInfo();findShow()}
 function findShow(){const m=FIND.list[FIND.cur];if(!m)return;const W=findWhere(m.path);
   let re=false;if(W.tab&&TAB!==W.tab){TAB=W.tab;re=true}if(W.sel&&SEL!==W.sel){SEL=W.sel;re=true}if(W.day!=null&&DAY!==W.day){DAY=W.day;re=true}
@@ -35553,7 +35554,8 @@ function findShow(){const m=FIND.list[FIND.cur];if(!m)return;const W=findWhere(m
   const val=m.par[m.key],els=[...document.querySelectorAll('#main textarea,#main input[type=text],#main input:not([type])')].filter(e=>e.value===val);
   const el=els[0];FIND.hit=el?{el,s:m.idx,e:m.idx+m.len}:null;if(!el)return;
   el.classList.add('findhit');el.scrollIntoView({block:'center',behavior:'smooth'});
-  try{el.focus({preventScroll:true});el.setSelectionRange(m.idx,m.idx+m.len);const q=$('#fdQ');q.focus({preventScroll:true})}catch(e){}}
+  // 検索欄・置換欄に入力中のフォーカスは動かさない（入力中の文字が別の欄に入らないように）。文字の選択は閉じたときに行う
+}
 function findOpen(rep){const b=$('#findBar');b.hidden=false;b.classList.toggle('rep',!!rep||b.classList.contains('rep')&&rep!==false);
   const sel=String(getSelection()||'').trim();const a=document.activeElement;let s=sel;if(!s&&a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT')&&a.selectionEnd>a.selectionStart)s=a.value.slice(a.selectionStart,a.selectionEnd);
   if(s&&s.length<80&&!s.includes('\n'))$('#fdQ').value=s;const ro=typeof CLOUD!=='undefined'&&CLOUD&&typeof canEdit==='function'&&!canEdit();$$('#findBar .repOnly button').forEach(x=>x.disabled=ro);
