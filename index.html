@@ -97,6 +97,12 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 .cfList{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 14px;font-size:12.5px}.cfCol{background:#f6f6f6;border-radius:8px;padding:10px 12px;max-height:240px;overflow:auto}
 .cfCol ul{margin:6px 0 0;padding-left:18px}.cfCol li{margin:2px 0}.cfWarn{grid-column:1/-1;margin:0;color:var(--red);font-weight:600}
 #verBar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9998;background:#1a1a1a;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+#findBar{position:fixed;bottom:20px;right:22px;z-index:9000;width:480px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:10px 12px;font-size:13px}
+#findBar .fdrow{display:flex;gap:6px;align-items:center;margin-bottom:6px}#findBar .fdrow input{flex:1;font-size:13px;padding:6px 8px}#findBar .fdlab{width:42px;font-size:12px;color:#666;flex:0 0 auto}
+#findBar .repOnly{display:none}#findBar.rep .repOnly{display:flex}#fdCount{font-size:12px;color:#666;min-width:64px;text-align:right}#fdCount.none{color:var(--red);font-weight:600}
+#findBar .fdopt{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:12px;color:#444;margin:2px 0 4px}#findBar .fdopt .hint{font-size:11px}
+#fdWhere{font-size:12px;border-top:1px solid #eee;padding-top:6px;display:flex;flex-direction:column;gap:2px}#fdWhere:empty{display:none}#fdWhere span{color:#555;word-break:break-all}#fdWhere mark{background:#ffe066;padding:0 1px}
+.findhit{outline:3px solid #ffcc00!important;outline-offset:1px;box-shadow:0 0 0 6px rgba(255,204,0,.25)!important}
 .varline{font-size:11.5px;color:#666;margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.varline:empty{display:none}.varline .vok b{color:#111}.varline .vng{color:var(--red);font-weight:600}
 .stk{display:flex;gap:6px;align-items:center;margin-top:10px;font-size:13px}
 .varwarn{background:#fff8e1;border:1px solid #f0d27a;border-radius:8px;padding:10px 12px;margin:10px 0;font-size:12.5px}.varwarn p{margin:0 0 6px}
@@ -307,7 +313,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.11.27-54</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-55</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -486,6 +492,15 @@ body:not(.cloud) .cloudOnly{display:none!important}
   <div id="timBody"></div>
   <div class="acts"><button onclick="$('#timModal').classList.remove('on')">キャンセル</button><button class="primary" id="timGo" onclick="impApply()" disabled>表に取り込む</button></div>
 </div></div>
+<div id="findBar" hidden>
+  <div class="fdrow"><span class="fdlab">検索</span><input type="text" id="fdQ" placeholder="検索する文字" oninput="findRun();if(FIND.list.length){FIND.cur=0;findInfo();findShow()}" onkeydown="if(event.key==='Enter'){event.preventDefault();findGo(event.shiftKey?-1:1)}">
+    <span id="fdCount"></span><button class="ghost sm" onclick="findGo(-1)" title="前へ（⌘⇧G）">▲</button><button class="ghost sm" onclick="findGo(1)" title="次へ（⌘G・Enter）">▼</button>
+    <button class="ghost sm" onclick="$('#findBar').classList.toggle('rep');if($('#findBar').classList.contains('rep'))$('#fdR').focus()" title="置換（⌘H）">置換</button><button class="ghost sm" onclick="findClose()" title="閉じる（esc）">✕</button></div>
+  <div class="fdrow repOnly"><span class="fdlab">置換後</span><input type="text" id="fdR" placeholder="置き換える文字（空欄なら削除）" onkeydown="if(event.key==='Enter'){event.preventDefault();findRepl(false)}">
+    <button class="sm" onclick="findRepl(false)">置換</button><button class="sm primary" onclick="findRepl(true)">すべて置換</button></div>
+  <div class="fdopt"><label><input type="checkbox" id="fdCase" onchange="findRun(true)"> 大文字と小文字を区別</label><label><input type="checkbox" id="fdWidth" onchange="findRun(true)"> 全角と半角を区別</label><span class="hint">対象：基本情報・香盤表・マニュアル構成のすべての文字</span></div>
+  <div id="fdWhere"></div>
+</div>
 <div class="modal" id="confModal"><div class="box">
   <h3>ほかの人が先に更新しました</h3>
   <p class="hint cfMsg"></p><div class="cfList"></div>
@@ -35506,6 +35521,63 @@ function fixStrayBody(sc){const d=sc&&sc.data;if(!d||!Array.isArray(d.blocks)||t
   tb.forEach(b=>{const B=L(b.body);let i=0;A.forEach(z=>{if(B.has(z))i++});const sc2=i/Math.max(1,new Set([...A,...B]).size);const h1=String(b.body||'').split('\n')[0].trim(),h2=t.split('\n')[0].trim();const s3=sc2+(h1&&h1===h2?0.5:0);if(s3>bs){bs=s3;best=b}});
   if(!best||bs<0.15)best=tb.find(b=>!String(b.body||'').trim()||/^■ 見出し\n・本文$/.test(String(b.body).trim()))||null;
   if(best)best.body=t;else d.blocks.push({type:'text',body:t})}
+// ---------- 検索・置換（ツール全体） ----------
+const FIND={list:[],cur:-1,q:'',hit:null};
+const FIND_SKIP=new Set(['dataUrl','id','src','crop','lay','ar','kind','type','align','orientation','color','fill','bg','font','fonts','meta','ratio','slot','images','pages','w','h','width','height','valign','mode','orient','style','enabled','tall','stack','solo','logo','cover','coverLogo','headerLogo']);
+function findNorm(s){s=String(s);if(!$('#fdWidth').checked)s=s.replace(/[！-～]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/　/g,' ');if(!$('#fdCase').checked)s=s.replace(/[A-Z]/g,c=>c.toLowerCase());return s}
+function findLeaves(){const out=[];const walk=(o,path)=>{if(Array.isArray(o))o.forEach((v,i)=>visit(o,i,v,path.concat(i)));else if(o&&typeof o==='object')Object.keys(o).forEach(k=>{if(k[0]==='_'||FIND_SKIP.has(k))return;visit(o,k,o[k],path.concat(k))})};
+  const visit=(par,key,v,path)=>{if(typeof v==='string'){if(v)out.push({par,key,path})}else if(v&&typeof v==='object')walk(v,path)};
+  if(P){walk({info:P.info,schedule:P.schedule,sections:P.sections},[])}return out}
+function findWhere(path){
+  if(path[0]==='info'){const k=path[1];if(k==='vars'){const v=P.info.vars[path[2]];return {tab:'info',label:'基本情報 › 共通項目「'+(v&&v.key||'')+'」'}}
+    if(k==='overview'){const r=P.info.overview[path[2]];return {tab:'info',label:'基本情報 › 実施概要「'+(r&&r.label||'')+'」'}}
+    return {tab:'info',label:'基本情報 › '+({eventName:'イベント名',headerText:'ヘッダーの文字',coverLines:'表紙',docDate:'発行日',version:'版'}[k]||k)}}
+  if(path[0]==='schedule'){if(path[1]==='days'){const d=P.schedule.days[path[2]];return {tab:'sched',day:path[2],label:'香盤表 › '+((d&&d.title)||(path[2]+1)+'日目')}}return {tab:'sched',label:'香盤表'}}
+  if(path[0]==='sections'){const s=P.sections[path[1]];if(!s)return {tab:'manual',label:'マニュアル構成'};let sub='';
+    if(path[2]==='data'&&path[3]==='blocks'){const b=s.data.blocks[path[4]];sub=b?' › '+({text:'文章',table:'表',image:'画像',schedule:'香盤表',org:'体制図'}[b.type]||'ブロック'):''}
+    else if(path[2]==='title')sub=' › ページタイトル';else if(path[2]==='group')sub=' › 章の名前';
+    return {tab:'manual',sel:s.id,label:'マニュアル構成 › '+(s.title||'ページ')+sub}}
+  return {tab:null,label:''}}
+function findRun(keep){const q=$('#fdQ').value;FIND.q=q;const old=FIND.list[FIND.cur];FIND.list=[];FIND.cur=-1;
+  if(q){const nq=findNorm(q);findLeaves().forEach((L,li)=>{const s=findNorm(L.par[L.key]);let i=s.indexOf(nq);while(i>=0){FIND.list.push({...L,li,idx:i,len:q.length});i=s.indexOf(nq,i+Math.max(1,nq.length))}})}
+  if(keep&&old){const j=FIND.list.findIndex(m=>m.path.join('/')===old.path.join('/')&&m.idx>=old.idx);FIND.cur=j>=0?j:(FIND.list.length?0:-1)}
+  findInfo();return FIND.list.length}
+function findInfo(){const n=FIND.list.length;$('#fdCount').textContent=!FIND.q?'':n?`${FIND.cur+1>0?FIND.cur+1:'-'} / ${n}件`:'見つかりません';$('#fdCount').classList.toggle('none',!!FIND.q&&!n);
+  const m=FIND.list[FIND.cur],w=$('#fdWhere');if(!m){w.innerHTML='';return}const v=m.par[m.key],a=Math.max(0,m.idx-24),b=Math.min(v.length,m.idx+m.len+24);
+  w.innerHTML=`<b>${esc(findWhere(m.path).label)}</b><span>${a>0?'…':''}${esc(v.slice(a,m.idx)).replace(/\n/g,'⏎')}<mark>${esc(v.substr(m.idx,m.len)).replace(/\n/g,'⏎')}</mark>${esc(v.slice(m.idx+m.len,b)).replace(/\n/g,'⏎')}${b<v.length?'…':''}</span>`}
+function findGo(d){if(!FIND.list.length&&!findRun())return;const n=FIND.list.length;FIND.cur=FIND.cur<0?(d<0?n-1:0):(FIND.cur+d+n)%n;findInfo();findShow()}
+function findShow(){const m=FIND.list[FIND.cur];if(!m)return;const W=findWhere(m.path);
+  let re=false;if(W.tab&&TAB!==W.tab){TAB=W.tab;re=true}if(W.sel&&SEL!==W.sel){SEL=W.sel;re=true}if(W.day!=null&&DAY!==W.day){DAY=W.day;re=true}
+  if(re){render();$$('#tabs button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===TAB))}
+  $$('.findhit').forEach(e=>e.classList.remove('findhit'));
+  const val=m.par[m.key],els=[...document.querySelectorAll('#main textarea,#main input[type=text],#main input:not([type])')].filter(e=>e.value===val);
+  const el=els[0];FIND.hit=el?{el,s:m.idx,e:m.idx+m.len}:null;if(!el)return;
+  el.classList.add('findhit');el.scrollIntoView({block:'center',behavior:'smooth'});
+  try{el.focus({preventScroll:true});el.setSelectionRange(m.idx,m.idx+m.len);const q=$('#fdQ');q.focus({preventScroll:true})}catch(e){}}
+function findOpen(rep){const b=$('#findBar');b.hidden=false;b.classList.toggle('rep',!!rep||b.classList.contains('rep')&&rep!==false);
+  const sel=String(getSelection()||'').trim();const a=document.activeElement;let s=sel;if(!s&&a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT')&&a.selectionEnd>a.selectionStart)s=a.value.slice(a.selectionStart,a.selectionEnd);
+  if(s&&s.length<80&&!s.includes('\n'))$('#fdQ').value=s;const ro=typeof CLOUD!=='undefined'&&CLOUD&&typeof canEdit==='function'&&!canEdit();$$('#findBar .repOnly button').forEach(x=>x.disabled=ro);
+  setTimeout(()=>{const t=rep&&$('#fdQ').value?$('#fdR'):$('#fdQ');t.focus();t.select()},0);findRun(true)}
+function findClose(){$('#findBar').hidden=true;$$('.findhit').forEach(e=>e.classList.remove('findhit'));const h=FIND.hit;if(h&&document.body.contains(h.el)){h.el.focus();try{h.el.setSelectionRange(h.s,h.e)}catch(e){}}}
+function findRepl(all){if(typeof CLOUD!=='undefined'&&CLOUD&&typeof canEdit==='function'&&!canEdit()){toast('閲覧のみの権限では置換できません');return}
+  const r=$('#fdR').value;if(!FIND.q){toast('検索する文字を入力してください');return}findRun(true);
+  if(all){const by=new Map();FIND.list.forEach(m=>{const k=m.path.join('/');if(!by.has(k))by.set(k,[]);by.get(k).push(m)});let c=0;
+    by.forEach(ms=>{const m0=ms[0];let v=m0.par[m0.key];ms.sort((a,b)=>b.idx-a.idx).forEach(m=>{v=v.slice(0,m.idx)+r+v.slice(m.idx+m.len);c++});m0.par[m0.key]=v});
+    if(!c){toast('見つかりませんでした');return}save();undoCommit();render();findRun();toast(c+'件を置換しました');return}
+  let m=FIND.list[FIND.cur];if(!m){findGo(1);return}
+  const v=m.par[m.key];m.par[m.key]=v.slice(0,m.idx)+r+v.slice(m.idx+m.len);save();undoCommit();
+  const li=m.li,pos=m.idx+r.length;render();findRun();
+  const j=FIND.list.findIndex(x=>x.li>li||(x.li===li&&x.idx>=pos));
+  FIND.cur=FIND.list.length?(j>=0?j:0):-1;findInfo();if(FIND.cur>=0)findShow();}
+document.addEventListener('keydown',e=>{
+  if($('#pv')&&$('#pv').classList.contains('on'))return;
+  const mod=e.metaKey||e.ctrlKey,k=(e.key||'').toLowerCase();
+  if(mod&&!e.altKey&&!e.shiftKey&&k==='f'){e.preventDefault();findOpen(false);return}
+  if((mod&&k==='h')||(e.metaKey&&e.altKey&&(k==='f'||e.code==='KeyF'))){e.preventDefault();findOpen(true);return}
+  if(mod&&k==='g'&&!$('#findBar').hidden){e.preventDefault();findGo(e.shiftKey?-1:1);return}
+  if(e.key==='Escape'&&!$('#findBar').hidden){e.preventDefault();findClose()}
+},true);
+
 // 新しい版が公開されたら知らせる（古い版のまま編集を続けないように）
 function verCheck(){if(location.protocol!=='https:')return;const cur=($('#appVer')||{}).textContent;
   fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/id="appVer">([\d.\-]+)</);if(m&&cur&&m[1]!==cur&&!$('#verBar')){const b=document.createElement('div');b.id='verBar';
