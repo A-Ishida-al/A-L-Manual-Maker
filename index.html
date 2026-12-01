@@ -110,8 +110,8 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 .impurl{background:#fff8e1;border:1px solid #f0d27a;border-radius:8px;padding:12px 16px;font-size:13px}.impurl ol{margin:6px 0 8px;padding-left:20px}.impurl li{margin:3px 0}.impurl p{margin:6px 0}
 .linked{font-size:12px;background:#f3f6fa;border:1px dashed #c9d4e2;border-radius:4px;padding:5px 6px;min-height:28px;color:#333;white-space:pre-wrap}
 .radtbl{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:6px}.radtbl table{border-collapse:collapse;font-size:12.5px;width:100%}
-.radtbl th{position:sticky;top:0;background:#f2f2f2;padding:6px 8px;text-align:center;z-index:1;white-space:nowrap}.radtbl th:first-child{text-align:left}.radtbl th div{display:flex;gap:2px;justify-content:center;margin-top:3px}.radtbl th .sm{font-size:10.5px;padding:1px 6px}
-.radtbl td{border-top:1px solid #eee;padding:4px 8px;text-align:center}.radtbl td:first-child{text-align:left}.radtbl td small{display:block;color:#999;font-size:10.5px}.radtbl input{width:16px;height:16px}.radtbl tr.none td{background:#fffbe6}.radtbl select{font-size:12.5px;padding:3px 6px;min-width:110px}
+.radtbl th{position:sticky;top:0;background:#f2f2f2;padding:6px 8px;text-align:center;z-index:1;white-space:nowrap}.radtbl th:first-child,.radtbl th:nth-child(2){text-align:left}.radtbl th.need{text-align:center}.radtbl th div{display:flex;gap:2px;justify-content:center;margin-top:3px}.radtbl th .sm{font-size:10.5px;padding:1px 6px}
+.radtbl td{border-top:1px solid #eee;padding:4px 8px;text-align:center}.radtbl td:first-child,.radtbl td:nth-child(2){text-align:left}.radtbl td.need{text-align:center}.radtbl td small{display:block;color:#999;font-size:10.5px}.radtbl input{width:16px;height:16px}.radtbl tr.none td{background:#fffbe6}.radtbl tr.off td{background:#f0f0f0;color:#999}.radtbl tr.off small{color:#bbb}.radtbl th.need,.radtbl td.need{width:44px;text-align:center}.radtbl tr.sep td{background:#e4e4e4;color:#555;font-weight:600;font-size:12px;text-align:left;padding:6px 10px}.radtbl select{font-size:12.5px;padding:3px 6px;min-width:110px}
 .impbar{display:flex;gap:10px;align-items:center;margin:2px 0 12px}
 .impsrc{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:12px}.impsrc>div{background:#f7f7f7;border-radius:8px;padding:12px}.impsrc p{margin:4px 0 8px}.impsrc textarea{width:100%;font-size:12px}
 .impopt{display:flex;gap:12px;flex-wrap:wrap}.impopt .f{min-width:220px}
@@ -317,7 +317,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-64</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-65</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35657,19 +35657,23 @@ function syncRadio(p){const R=radioSec(p);if(!R||R.data.link===false||!staffSec(
   const uc=colIx(d.columns,/使用者/),sc=colIx(d.columns,/予備/),sys=(d.rows||[]).map(r=>String(r[0]||''));
   if(!d.radioAsg){d.radioAsg={};const ex=d.radioEx||{};const any=Object.values(ex).some(a=>a&&a.length);
     if(any)ppl.forEach(x=>{const inc=sys.filter(sy=>!(ex[sy]||[]).includes(x.key));if(inc.length&&inc.length<sys.length)d.radioAsg[x.key]={main:inc[0],sub:inc[1]||''}});delete d.radioEx}
-  const A=d.radioAsg;(d.rows||[]).forEach(r=>{const sy=String(r[0]||'');r[uc]=ppl.filter(x=>A[x.key]&&A[x.key].main===sy).map(x=>x.label).join('、');r[sc]=ppl.filter(x=>A[x.key]&&A[x.key].sub===sy).map(x=>x.label).join('、')})}
+  const A=d.radioAsg,OFF=new Set(d.radioOff||[]);(d.rows||[]).forEach(r=>{const sy=String(r[0]||'');r[uc]=ppl.filter(x=>!OFF.has(x.key)&&A[x.key]&&A[x.key].main===sy).map(x=>x.label).join('、');r[sc]=ppl.filter(x=>!OFF.has(x.key)&&A[x.key]&&A[x.key].sub===sy).map(x=>x.label).join('、')})}
 function radioEditor(sec){const d=sec.data,S=staffSec(P);
   if(!S)return `<div class="card"><h2>使用者</h2><p class="hint">「関係者・スタッフリスト」のページがないため、使用者は下の表に直接入力してください。</p></div>`;
   if(d.link===false)return `<div class="card"><h2>使用者</h2><p class="hint">スタッフリストとの連動を止めています。使用者は下の表に直接入力してください。</p><button class="sm" onclick="curSec().data.link=true;save();renderSecEd()">スタッフリストと連動する</button></div>`;
   syncRadio(P);const ppl=staffPeople(P),sys=(d.rows||[]).map(r=>String(r[0]||'')).filter(Boolean),A=d.radioAsg||{};
   const opt=(v,none)=>`<option value="">${none}</option>`+sys.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
-  const nMain=ppl.filter(x=>A[x.key]&&A[x.key].main).length,nSub=ppl.filter(x=>A[x.key]&&A[x.key].sub).length;
+  const OFF=new Set(d.radioOff||[]),on=ppl.map((x,pi)=>({x,pi})).filter(o=>!OFF.has(o.x.key)),off=ppl.map((x,pi)=>({x,pi})).filter(o=>OFF.has(o.x.key));
+  const nMain=on.filter(o=>A[o.x.key]&&A[o.x.key].main).length,nSub=on.filter(o=>A[o.x.key]&&A[o.x.key].sub).length,nTodo=on.length-nMain;
+  const row=({x,pi},need)=>{const a=A[x.key]||{};return `<tr class="${!need?'off':a.main?'':'none'}"><td class="need"><input type="checkbox" ${need?'checked':''} title="トランシーバーが必要" onchange="radioNeed(${pi},this.checked)"></td><td>${esc(x.label)}${x.org?`<small>${esc(x.org)}</small>`:''}</td>
+      <td><select onchange="radioPick(${pi},'main',this.value)" ${need?'':'disabled'}>${opt(need?a.main:'',need?'未選択':'—')}</select></td><td><select onchange="radioPick(${pi},'sub',this.value)" ${need&&a.main?'':'disabled'}>${opt(need?a.sub:'',need?'なし':'—')}</select></td></tr>`};
   return `<div class="card"><h2>使用者（「${esc(S.title)}」と連動）</h2>
-    <p class="hint" style="margin:0 0 8px">スタッフリストの人ごとに、使う<b>系統</b>を選んでください。2台持ちの人は<b>予備系統</b>も選びます。トランシーバーを持たない人は「なし」のままにします。スタッフリストで人を追加・削除すると、ここにも自動で反映されます。</p>
-    <div class="radtbl"><table><thead><tr><th>役割／氏名</th><th>系統</th><th>予備系統（2台持ち）</th></tr></thead>
-    <tbody>${ppl.map((x,pi)=>{const a=A[x.key]||{};return `<tr class="${a.main?'':'none'}"><td>${esc(x.label)}${x.org?`<small>${esc(x.org)}</small>`:''}</td>
-      <td><select onchange="radioPick(${pi},'main',this.value)">${opt(a.main,'なし')}</select></td><td><select onchange="radioPick(${pi},'sub',this.value)" ${a.main?'':'disabled'}>${opt(a.sub,'なし')}</select></td></tr>`}).join('')||'<tr><td class="hint">スタッフリストに人がいません</td></tr>'}</tbody></table></div>
-    <p class="hint" style="margin-top:8px">持つ人：${nMain}名／うち2台持ち：${nSub}名。系統を増やすときは、下の表に行を足して「系統」の欄に名前（例：系統4）を入れてください。<button class="ghost sm" onclick="if(confirm('連動を止めて、使用者を手で入力するようにしますか？'))(curSec().data.link=false,save(),renderSecEd())">連動を止める</button></p></div>`}
+    <p class="hint" style="margin:0 0 8px">左のチェックは<b>トランシーバーが必要な人</b>です（この画面だけの印で、プレビュー・書き出しには出ません）。必要な人は<b>系統</b>を選び、2台持ちの人は<b>予備系統</b>も選びます。チェックを外した人は一番下の「不要」にまとまり、チェックを入れればいつでも戻せます。スタッフリストで人を追加・削除すると、ここにも自動で反映されます。</p>
+    <div class="radtbl"><table><thead><tr><th class="need">必要</th><th>役割／氏名</th><th>系統</th><th>予備系統（2台持ち）</th></tr></thead>
+    <tbody>${on.map(o=>row(o,true)).join('')||'<tr><td></td><td class="hint" colspan="3">トランシーバーが必要な人がいません</td></tr>'}
+    ${off.length?`<tr class="sep"><td colspan="4">トランシーバー不要（${off.length}名）　チェックを入れると上に戻ります</td></tr>${off.map(o=>row(o,false)).join('')}`:''}</tbody></table></div>
+    <p class="hint" style="margin-top:8px">持つ人：${nMain}名／うち2台持ち：${nSub}名${nTodo?`／<b style="color:#b58100">系統が未選択：${nTodo}名</b>`:''}／不要：${off.length}名。系統を増やすときは、下の表に行を足して「系統」の欄に名前（例：系統4）を入れてください。<button class="ghost sm" onclick="if(confirm('連動を止めて、使用者を手で入力するようにしますか？'))(curSec().data.link=false,save(),renderSecEd())">連動を止める</button></p></div>`}
+function radioNeed(pi,need){const d=curSec().data,x=staffPeople(P)[pi];if(!x)return;const o=new Set(d.radioOff||[]);need?o.delete(x.key):o.add(x.key);d.radioOff=[...o];save();renderSecEd()}
 function radioPick(pi,k,v){const d=curSec().data,x=staffPeople(P)[pi];if(!x)return;d.radioAsg=d.radioAsg||{};const a=d.radioAsg[x.key]=d.radioAsg[x.key]||{main:'',sub:''};a[k]=v;
   if(k==='main'&&!v)a.sub='';if(a.sub&&a.sub===a.main&&k==='sub'){toast('予備系統はメインと別の系統を選んでください');a.sub=''}if(!a.main&&!a.sub)delete d.radioAsg[x.key];save();renderSecEd()}
 function toBlocks(img){const s=curSec();if(!s||s.kind!=='text')return;const body=(s.data&&s.data.body)||'';s.kind='blocks';s.data={blocks:[{type:'text',body},{type:'image',images:img?[{slot:img,w:16,h:11}]:[],width:100}]};s.pages='auto';save();render();toast('画像・表を足せる形にしました')}
