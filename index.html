@@ -313,7 +313,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-56</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-57</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -497,8 +497,8 @@ body:not(.cloud) .cloudOnly{display:none!important}
     <span id="fdCount"></span><button class="ghost sm" onclick="findGo(-1)" title="前へ（⌘⇧G）">▲</button><button class="ghost sm" onclick="findGo(1)" title="次へ（⌘G・Enter）">▼</button>
     <button class="ghost sm" onclick="$('#findBar').classList.toggle('rep');if($('#findBar').classList.contains('rep'))$('#fdR').focus()" title="置換（⌘H）">置換</button><button class="ghost sm" onclick="findClose()" title="閉じる（esc）">✕</button></div>
   <div class="fdrow repOnly"><span class="fdlab">置換後</span><input type="text" id="fdR" placeholder="置き換える文字（空欄なら削除）" onkeydown="if(event.key==='Enter'){event.preventDefault();findRepl(false)}">
-    <button class="sm" onclick="findRepl(false)">置換</button><button class="sm primary" onclick="findRepl(true)">すべて置換</button></div>
-  <div class="fdopt"><label><input type="checkbox" id="fdCase" onchange="findRun(true)"> 大文字と小文字を区別</label><label><input type="checkbox" id="fdWidth" onchange="findRun(true)"> 全角と半角を区別</label><span class="hint">対象：基本情報・香盤表・マニュアル構成のすべての文字</span></div>
+    <button class="sm" onclick="findRepl(false)">置換</button><button class="sm primary" onclick="findRepl(true)" title="すべて置換（Alt＋A）">すべて置換</button></div>
+  <div class="fdopt"><label><input type="checkbox" id="fdCase" onchange="findRun(true)"> 大文字と小文字を区別</label><label><input type="checkbox" id="fdWidth" onchange="findRun(true)"> 全角と半角を区別</label><span class="hint">対象：基本情報・香盤表・マニュアル構成のすべての文字　／　すべて置換：Alt（option）＋A</span></div>
   <div id="fdWhere"></div>
 </div>
 <div class="modal" id="confModal"><div class="box">
@@ -35576,6 +35576,7 @@ document.addEventListener('keydown',e=>{
   const mod=e.metaKey||e.ctrlKey,k=(e.key||'').toLowerCase();
   if(mod&&!e.altKey&&!e.shiftKey&&k==='f'){e.preventDefault();findOpen(false);return}
   if((mod&&k==='h')||(e.metaKey&&e.altKey&&(k==='f'||e.code==='KeyF'))){e.preventDefault();findOpen(true);return}
+  if(e.altKey&&!mod&&e.code==='KeyA'&&!$('#findBar').hidden){e.preventDefault();$('#findBar').classList.add('rep');findRepl(true);return}
   if(mod&&k==='g'&&!$('#findBar').hidden){e.preventDefault();findGo(e.shiftKey?-1:1);return}
   if(e.key==='Escape'&&!$('#findBar').hidden){e.preventDefault();findClose()}
 },true);
