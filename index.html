@@ -318,7 +318,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-66</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-67</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35674,7 +35674,8 @@ function radioEditor(sec){const d=sec.data,S=staffSec(P);
     <div class="radtbl"><table><thead><tr><th class="need">必要</th><th>役割／氏名</th><th>系統</th><th>予備系統（2台持ち）</th></tr></thead>
     <tbody>${on.map(o=>row(o,true)).join('')||'<tr><td></td><td class="hint" colspan="3">トランシーバーが必要な人がいません</td></tr>'}
     ${off.length?`<tr class="sep"><td colspan="4">トランシーバー不要（${off.length}名）　チェックを入れると上に戻ります</td></tr>${off.map(o=>row(o,false)).join('')}`:''}</tbody></table></div>
-    <p class="hint" style="margin-top:8px">持つ人：${nMain}名／うち2台持ち：${nSub}名${nTodo?`／<b style="color:#b58100">系統が未選択：${nTodo}名</b>`:''}／不要：${off.length}名。系統を増やすときは、下の表に行を足して「系統」の欄に名前（例：系統4）を入れてください。<button class="ghost sm" onclick="if(confirm('連動を止めて、使用者を手で入力するようにしますか？'))(curSec().data.link=false,save(),renderSecEd())">連動を止める</button></p></div>`}
+    <p class="hint" style="margin-top:8px">持つ人：${nMain}名／うち2台持ち：${nSub}名${nTodo?`／<b style="color:#b58100">系統が未選択：${nTodo}名</b>`:''}／不要：${off.length}名。系統を増やすときは、下の表に行を足して「系統」の欄に名前（例：系統4）を入れてください。<button class="ghost sm" onclick="if(confirm('トランシーバー系統の割り当て（必要チェック・系統・予備系統）をすべてリセットしますか？\\nスタッフリストの最新の人が、全員「必要・未選択」の状態に戻ります。'))radioReset()">割り当てをリセット</button> <button class="ghost sm" onclick="if(confirm('連動を止めて、使用者を手で入力するようにしますか？'))(curSec().data.link=false,save(),renderSecEd())">連動を止める</button></p></div>`}
+function radioReset(silent){const R=radioSec(P);if(!R)return false;R.data.radioAsg={};R.data.radioOff=[];delete R.data.radioEx;if(!silent){save();renderSecEd();toast('トランシーバー系統の割り当てをリセットしました')}return true}
 function radioNeed(pi,need){const d=curSec().data,x=staffPeople(P)[pi];if(!x)return;const o=new Set(d.radioOff||[]);need?o.delete(x.key):o.add(x.key);d.radioOff=[...o];save();renderSecEd()}
 function radioPick(pi,k,v){const d=curSec().data,x=staffPeople(P)[pi];if(!x)return;d.radioAsg=d.radioAsg||{};const a=d.radioAsg[x.key]=d.radioAsg[x.key]||{main:'',sub:''};a[k]=v;
   if(k==='main'&&!v)a.sub='';if(a.sub&&a.sub===a.main&&k==='sub'){toast('予備系統はメインと別の系統を選んでください');a.sub=''}if(!a.main&&!a.sub)delete d.radioAsg[x.key];save();renderSecEd()}
@@ -36589,12 +36590,14 @@ function impRenderPick(){const {head,recs}=impRecords(),S=TIM.sheets,pc=impPickC
 function impApply(){if(impPick())return impApplyPick();const T=impTarget(),{recs}=impRecords(),cols=T.columns||[];T.rows=T.rows||[];
   const base=TIM.how==='append'?T.rows.length:0,out=[];let k=0;
   recs.forEach((r,i)=>{if(TIM.skip.has(i))return;k++;out.push(cols.map((c,ci)=>{const m=TIM.map[ci];return m==='seq'?String(base+k):m===''?'':(r[+m]||'')}))});
+  const rr=TIM.how==='replace'&&staffSec(P)&&staffSec(P).data===T&&radioReset(true);
   if(TIM.how==='replace')T.rows=out;else T.rows.push(...out);
   $('#timModal').classList.remove('on');save();renderSecEd();renderSecListBadges&&renderSecListBadges();toast(out.length+'行を取り込みました')}
 function impApplyPick(){const T=impTarget(),{head,recs}=impRecords(),pc=impPickCols(),use=recs.filter((r,i)=>!TIM.skip.has(i));
   const cols=pc.map(j=>{const L=Math.max(String(head[j]).length,...use.map(r=>String(r[j]||'').split('\n').reduce((a,l)=>Math.max(a,l.length),0)));return {name:head[j],w:Math.round(Math.max(0.8,Math.min(4,L/4))*10)/10,align:L<=3?'center':'left'}});
   T.columns=(TIM.seq?[{name:'NO.',w:0.7,align:'center'}]:[]).concat(cols);T.rows=use.map((r,i)=>(TIM.seq?[String(i+1)]:[]).concat(pc.map(j=>r[j]||'')));
-  $('#timModal').classList.remove('on');save();renderSecEd();renderSecListBadges&&renderSecListBadges();toast(T.columns.length+'列・'+T.rows.length+'行を取り込みました')}
+  const rr=staffSec(P)&&staffSec(P).data===T&&radioReset(true);
+  $('#timModal').classList.remove('on');save();renderSecEd();renderSecListBadges&&renderSecListBadges();toast(T.columns.length+'列・'+T.rows.length+'行を取り込みました'+(rr?'（トランシーバー系統の割り当てはリセットしました）':''))}
 // ---------- 大きさ（本文幅に対する％） ----------
 function sizeCtl(b,bi,target){const w=b.width||100;return `<label class="f szc"><span>大きさ（本文の横幅に対して）<b id="szv${bi}">${w}%</b></span><span class="szr"><button class="ghost sm" onclick="szStep(${bi},-10,'${target}')">－</button><input type="range" min="20" max="100" step="5" value="${w}" id="szr${bi}" oninput="szSet(${bi},this.value,'${target}')"><button class="ghost sm" onclick="szStep(${bi},10,'${target}')">＋</button></span></label>`}
 function szSet(bi,v,target){v=Math.max(20,Math.min(100,Number(v)||100));const b=curSec().data.blocks[bi];b.width=v;$('#szv'+bi).textContent=v+'%';$('#szr'+bi).value=v;const el=$('#'+target);if(/^imgs/.test(target)){clearTimeout(window._szT);window._szT=setTimeout(renderSecEd,120)}else if(el)el.style.maxWidth=Math.round(760*v/100)+'px';save()}
