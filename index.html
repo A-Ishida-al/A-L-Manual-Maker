@@ -318,7 +318,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-68</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-69</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35664,7 +35664,8 @@ function radioEditor(sec){const d=sec.data,S=staffSec(P);
   if(!S)return `<div class="card"><h2>使用者</h2><p class="hint">「関係者・スタッフリスト」のページがないため、使用者は下の表に直接入力してください。</p></div>`;
   if(d.link===false)return `<div class="card"><h2>使用者</h2><p class="hint">スタッフリストとの連動を止めています。使用者は下の表に直接入力してください。</p><button class="sm" onclick="curSec().data.link=true;save();renderSecEd()">スタッフリストと連動する</button></div>`;
   syncRadio(P);const ppl=staffPeople(P),sys=(d.rows||[]).map(r=>String(r[0]||'')).filter(Boolean),A=d.radioAsg||{};
-  const opt=(v,none)=>`<option value="">${none}</option>`+sys.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
+  const ui=colIx(d.columns,/用途/),useOf={};(d.rows||[]).forEach(r=>{const u=ui>=0?String(r[ui]||'').trim():'';useOf[String(r[0]||'')]=u&&!/^〔.*〕$/.test(u)?u.replace(/\n/g,' '):''});
+  const opt=(v,none)=>`<option value="">${none}</option>`+sys.map(x=>`<option value="${esc(x)}" ${x===v?'selected':''}>${esc(x)}${useOf[x]?'（'+esc(useOf[x])+'）':''}</option>`).join('');
   const OFF=new Set(d.radioOff||[]),on=ppl.map((x,pi)=>({x,pi})).filter(o=>!OFF.has(o.x.key)),off=ppl.map((x,pi)=>({x,pi})).filter(o=>OFF.has(o.x.key));
   const nMain=on.filter(o=>A[o.x.key]&&A[o.x.key].main).length,nSub=on.filter(o=>A[o.x.key]&&A[o.x.key].sub).length,nTodo=on.length-nMain;
   const row=({x,pi},need)=>{const a=A[x.key]||{};return `<tr class="${!need?'off':a.main?'':'none'}"><td class="need"><input type="checkbox" ${need?'checked':''} title="トランシーバーが必要" onchange="radioNeed(${pi},this.checked)"></td><td>${esc(x.label)}${x.org?`<small>${esc(x.org)}</small>`:''}</td>
