@@ -313,7 +313,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-59</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-60</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -30964,7 +30964,7 @@ MAX: 9026 };
 `■ 指示系統
 ・現場の最終判断は運営統括（{{運営統括}}）が行います。
 ・各エリアのスタッフはエリア担当ADの指示で動き、判断に迷うことはADを通して運営統括へ確認してください。
-・トランシーバーの系統は「スタッフリスト／トランシーバー系統」を参照してください。`,
+・トランシーバーの系統は「トランシーバー系統」を参照してください。`,
 
     stdLoadin:
 `■ 搬入・施工
@@ -31205,10 +31205,14 @@ MAX: 9026 };
       stdOrg: () => S('blocks', '体制・連絡', '運営体制図', { blocks: [
         orgDefault(),
         { type: 'text', body: TXT.stdOrgAfter }] }, { pages: 'auto' }),
-      stdStaff: () => S('table', '体制・連絡', 'スタッフリスト／トランシーバー系統', tbl(
-        [['NO.', 0.8, 'center'], ['役割／ポジション', 2.5, 'left'], ['所属（敬称略）', 2, 'left'], ['氏名（敬称略）', 2.5, 'left'], ['系統1', 0.9, 'center'], ['系統2', 0.9, 'center'], ['系統3', 0.9, 'center']],
-        [['1', '主催', '{{主催}}', '', '', '', ''], ['2', '運営統括（D）', 'A&L', '{{運営統括}}', '〇', '〇', '〇'], ['3', '制作', 'A&L', '{{制作担当}}', '〇', '', ''], ['4', '進行', '', '', '', '〇', ''], ['5', '受付（AD）', '', '', '〇', '', ''], ['6', '受付ST', '', '', '〇', '', ''], ['7', '誘導（AD）', '', '', '', '', '〇'], ['8', '誘導ST', '', '', '', '', '〇']],
-        '', '※本リストは点呼名簿を兼ねます。避難時はエリアごとに点呼し、ADが人数を運営統括へ報告。\n※系統1：〔系統1の用途（例：全体）〕／系統2：〔系統2の用途（例：進行）〕／系統3：〔系統3の用途（例：誘導）〕')),
+      stdStaff: () => S('table', '体制・連絡', '関係者・スタッフリスト', tbl(
+        [['NO.', 0.8, 'center'], ['役割／ポジション', 2.5, 'left'], ['所属（敬称略）', 2.5, 'left'], ['氏名（敬称略）', 2.5, 'left'], ['備考', 2, 'left']],
+        [['1', '主催', '{{主催}}', '', ''], ['2', '運営統括（D）', 'A&L', '{{運営統括}}', ''], ['3', '制作', 'A&L', '{{制作担当}}', ''], ['4', '進行', '', '', ''], ['5', '受付（AD）', '', '', ''], ['6', '受付ST', '', '', ''], ['7', '誘導（AD）', '', '', ''], ['8', '誘導ST', '', '', '']],
+        '', '※本リストは点呼名簿を兼ねます。避難時はエリアごとに点呼し、ADが人数を運営統括へ報告。')),
+      stdRadio: () => S('table', '体制・連絡', 'トランシーバー系統', tbl(
+        [['系統', 1.2, 'center'], ['用途', 2.2, 'left'], ['使用者（役割・氏名）', 4.5, 'left'], ['台数', 0.9, 'center'], ['備考', 2, 'left']],
+        [['系統1', '〔用途（例：全体）〕', '運営統括、制作、受付（AD）、受付ST', '', ''], ['系統2', '〔用途（例：進行）〕', '運営統括、進行', '', ''], ['系統3', '〔用途（例：誘導）〕', '運営統括、誘導（AD）、誘導ST', '', '']],
+        '', '※トランシーバーは開場前に受け取り、チャンネルと電池残量を確認してください。\n※撤収後は必ず返却してください。')),
       stdContacts: () => S('table', '体制・連絡', '緊急連絡先一覧', tbl(
         [['区分', 2, 'left'], ['連絡先／担当', 3, 'left'], ['電話番号', 2, 'left'], ['備考', 3, 'left']],
         [['運営統括（D）', '{{運営統括}}（A&L）', '{{運営統括TEL}}', '現場責任者'], ['制作', '{{制作担当}}（A&L）', '{{制作担当TEL}}', ''], ['会場担当者', '{{事務局}}', '{{事務局TEL}}', ''], ['最寄りの病院', '〔病院名〕', '〔電話番号〕', ''], ['最寄りの警察署', '〔警察署名〕', '〔電話番号〕', '']],
@@ -31266,12 +31270,12 @@ MAX: 9026 };
     positions: 'ポジション別 業務定義', floor: 'ブース図面', guide: '誘導計画', crowd: '混雑時対応・待機列運用', distribution: '配布物 一覧',
     bento: 'お弁当', staff: 'スタッフリスト', sign: 'サイン計画', equipment: '備品リスト', rules: '接客・応対ルール', emergency: '緊急時対応',
     trouble: 'トラブル対応', memo: 'メモ',
-    stdVenue: '会場情報・アクセス（標準）', stdOrg: '運営体制図（標準）', stdStaff: 'スタッフリスト／トランシーバー系統（標準）', stdLayout: '会場レイアウト（標準）', stdBackyard: '控室・バックヤード（標準）', stdRunsheet: '進行表（標準）',
+    stdVenue: '会場情報・アクセス（標準）', stdOrg: '運営体制図（標準）', stdStaff: '関係者・スタッフリスト（標準）', stdRadio: 'トランシーバー系統（標準）', stdLayout: '会場レイアウト（標準）', stdBackyard: '控室・バックヤード（標準）', stdRunsheet: '進行表（標準）',
     stdReception: '受付業務（標準）', stdGuide: '誘導・待機列業務（標準）', stdStage: 'ステージ進行（標準）', stdSign: '制作物・サイン計画（標準）', stdRules: 'スタッフ留意事項・服装（標準）', stdDisaster: '地震・災害時対応（標準）', free: '自由ページ（文章）', freeTable: '自由ページ（表）', freeImage: '自由ページ（画像）', freeBlocks: '自由ページ（文章・表・画像を自由に並べる）',
   };
 
   const TEMPLATES = {
-    standard: { label: '★標準フォーマット（推奨・イベント全般）', keys: ['stdOverview', 'stdVenue', 'stdOrg', 'stdStaff', 'stdContacts', 'stdLoadin', 'stdLayout', 'stdBackyard', 'stdSchedule', 'stdRunsheet', 'stdChecklist', 'stdPositions', 'stdReception', 'stdGuide', 'stdStage', 'stdDistribution', 'stdSign', 'stdRules', 'stdEmergency', 'stdDisaster', 'stdEquipment', 'stdMemo'] },
+    standard: { label: '★標準フォーマット（推奨・イベント全般）', keys: ['stdOverview', 'stdVenue', 'stdOrg', 'stdStaff', 'stdRadio', 'stdContacts', 'stdLoadin', 'stdLayout', 'stdBackyard', 'stdSchedule', 'stdRunsheet', 'stdChecklist', 'stdPositions', 'stdReception', 'stdGuide', 'stdStage', 'stdDistribution', 'stdSign', 'stdRules', 'stdEmergency', 'stdDisaster', 'stdEquipment', 'stdMemo'] },
     full: { label: '展示会ブース（フル版／GF型）', keys: ['overview', 'booth', 'orgImage', 'org', 'pass', 'contacts', 'loadin', 'access', 'schedule', 'checklist', 'positions', 'floor', 'guide', 'crowd', 'distribution', 'bento', 'staff', 'sign', 'equipment', 'rules', 'emergency', 'trouble', 'memo'] },
     compact: { label: '展示会ブース（簡易版／サンリオ・Eva型）', keys: ['overview', 'org', 'schedule', 'loadin', 'access', 'floor', 'positions', 'distribution', 'staff', 'equipment', 'emergency', 'memo'] },
   };
@@ -35620,6 +35624,18 @@ function verCheck(){if(location.protocol!=='https:')return;const cur=($('#appVer
   fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/id="appVer">([\d.\-]+)</);if(m&&cur&&m[1]!==cur&&!$('#verBar')){const b=document.createElement('div');b.id='verBar';
     b.innerHTML=`新しい版（ver ${m[1]}）が公開されています。今の内容は保存済みです。<button class="primary sm" onclick="location.reload()">再読み込みして最新にする</button>`;document.body.appendChild(b)}}).catch(()=>{})}
 setInterval(verCheck,3*60*1000);addEventListener('focus',verCheck);setTimeout(verCheck,8000);
+// 「スタッフリスト／トランシーバー系統」を「関係者・スタッフリスト」と「トランシーバー系統」の2ページに分ける
+function splitStaffRadio(p){const i=(p.sections||[]).findIndex(s=>s.kind==='table'&&s.title==='スタッフリスト／トランシーバー系統');if(i<0)return;
+  const s=p.sections[i],d=s.data||{},cols=d.columns||[],rk=cols.map((c,k)=>/^系統\s*\d*$/.test(String(c.name||'').trim())?k:-1).filter(k=>k>=0);
+  const R=OMTpl.sectionCatalog().stdRadio();R.group=s.group;R.enabled=s.enabled;
+  const nm=r=>{const role=(r[1]||'').trim(),who=(r[3]||'').trim();return role&&who?role+'：'+who:role||who};
+  const after=String(d.after||'').split('\n'),radioNote=after.filter(l=>/系統/.test(l)),keepNote=after.filter(l=>!/系統/.test(l));
+  if(rk.length){const use={};(radioNote.join('').match(/系統(\d+)[：:]\s*([^／\n]*)/g)||[]).forEach(x=>{const m=x.match(/系統(\d+)[：:]\s*(.*)/);use[m[1]]=m[2].trim()});
+    R.data.rows=rk.map(k=>{const n=String(cols[k].name).replace(/\D/g,'');const who=(d.rows||[]).filter(r=>String(r[k]||'').trim()).map(nm).filter(Boolean);return [cols[k].name,use[n]||'〔用途〕',who.join('、'),'','']});}
+  d.columns=cols.filter((c,k)=>!rk.includes(k));d.rows=(d.rows||[]).map(r=>r.filter((v,k)=>!rk.includes(k)));d.after=keepNote.join('\n').trim();
+  s.title='関係者・スタッフリスト';p.sections.splice(i+1,0,R);
+  const fix=o=>{if(typeof o==='string')return o.replace(/「?スタッフリスト／トランシーバー系統」?/g,m=>m.startsWith('「')?'「トランシーバー系統」':'トランシーバー系統');if(Array.isArray(o))return o.map(fix);if(o&&typeof o==='object'){for(const k in o)if(k!=='dataUrl')o[k]=fix(o[k]);return o}return o};
+  p.sections.forEach((x,j)=>{if(j!==i&&j!==i+1)fix(x)})}
 function toBlocks(img){const s=curSec();if(!s||s.kind!=='text')return;const body=(s.data&&s.data.body)||'';s.kind='blocks';s.data={blocks:[{type:'text',body},{type:'image',images:img?[{slot:img,w:16,h:11}]:[],width:100}]};s.pages='auto';save();render();toast('画像・表を足せる形にしました')}
 function blkAdd(t){const bl=curSec().data.blocks;bl.push(t==='text'?{type:'text',body:'■ 見出し\n・本文'}:t==='table'?{type:'table',header:true,columns:[{name:'項目',w:2,align:'left'},{name:'内容',w:5,align:'left'}],rows:[['','']]}:t==='image'?{type:'image',images:[],width:100}:t==='org'?OMTpl.orgDefault():{type:'schedule',dayId:(P.schedule.days[0]||{}).id});save();renderSecEd()}
 function blkMv(i,dir){const a=curSec().data.blocks,j=i+dir;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();renderSecEd()}
@@ -36014,7 +36030,7 @@ async function applyImport(){if(P&&P.sections&&P.sections.length)await saveToHis
 // =========================================================
 // ライブラリ（書き出し履歴・テンプレート）
 // =========================================================
-function ensureMeta(p){p.meta=p.meta||{};(p.sections||[]).forEach(sc=>{fixStrayBody(sc);if(/^会場レイアウト/.test(sc.title||'')&&sc.data&&sc.data.blocks)sc.data.blocks.forEach(b=>{if(b.type==='image'&&b.stack==null)b.stack=true});if(sc.kind==='text'&&sc.title==='地震・災害時対応'){sc.kind='blocks';sc.data={blocks:[{type:'text',body:(sc.data&&sc.data.body)||''},{type:'image',images:[{slot:'避難経路・非常口マップ',w:16,h:11}],width:100}]};sc.pages='auto'}const bl=sc.data&&sc.data.blocks;if(bl)bl.forEach((b,i)=>{if(b&&b.type==='image'&&(b.images||[]).length===1&&b.images[0].slot==='運営体制図（指揮系統）'&&!b.images[0].dataUrl)bl[i]=OMTpl.orgDefault()})});if(p.info){p.info.vars=p.info.vars||[];['開催日','会場住所','会場名','主催'].forEach(k=>{if(!p.info.vars.some(v=>v.key===k))p.info.vars.unshift({key:k,value:''})})}if(!p.meta.id)p.meta.id=OMTpl.uid()+OMTpl.uid();if(!p.meta.created)p.meta.created=new Date().toISOString();return p}
+function ensureMeta(p){p.meta=p.meta||{};splitStaffRadio(p);(p.sections||[]).forEach(sc=>{fixStrayBody(sc);if(/^会場レイアウト/.test(sc.title||'')&&sc.data&&sc.data.blocks)sc.data.blocks.forEach(b=>{if(b.type==='image'&&b.stack==null)b.stack=true});if(sc.kind==='text'&&sc.title==='地震・災害時対応'){sc.kind='blocks';sc.data={blocks:[{type:'text',body:(sc.data&&sc.data.body)||''},{type:'image',images:[{slot:'避難経路・非常口マップ',w:16,h:11}],width:100}]};sc.pages='auto'}const bl=sc.data&&sc.data.blocks;if(bl)bl.forEach((b,i)=>{if(b&&b.type==='image'&&(b.images||[]).length===1&&b.images[0].slot==='運営体制図（指揮系統）'&&!b.images[0].dataUrl)bl[i]=OMTpl.orgDefault()})});if(p.info){p.info.vars=p.info.vars||[];['開催日','会場住所','会場名','主催'].forEach(k=>{if(!p.info.vars.some(v=>v.key===k))p.info.vars.unshift({key:k,value:''})})}if(!p.meta.id)p.meta.id=OMTpl.uid()+OMTpl.uid();if(!p.meta.created)p.meta.created=new Date().toISOString();return p}
 async function libIndex(){if(CLOUD)return CLIB.slice();try{const s=await idbGet('lib_index');return s?JSON.parse(s):[]}catch(e){return[]}}
 async function libSaveIndex(ix){await idbPut('lib_index',JSON.stringify(ix))}
 async function libPut(entry,project){
