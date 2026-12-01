@@ -313,7 +313,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-60</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-61</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35625,7 +35625,7 @@ function verCheck(){if(location.protocol!=='https:')return;const cur=($('#appVer
     b.innerHTML=`新しい版（ver ${m[1]}）が公開されています。今の内容は保存済みです。<button class="primary sm" onclick="location.reload()">再読み込みして最新にする</button>`;document.body.appendChild(b)}}).catch(()=>{})}
 setInterval(verCheck,3*60*1000);addEventListener('focus',verCheck);setTimeout(verCheck,8000);
 // 「スタッフリスト／トランシーバー系統」を「関係者・スタッフリスト」と「トランシーバー系統」の2ページに分ける
-function splitStaffRadio(p){const i=(p.sections||[]).findIndex(s=>s.kind==='table'&&s.title==='スタッフリスト／トランシーバー系統');if(i<0)return;
+function splitStaffRadio(p){const i=(p.sections||[]).findIndex(s=>s.kind==='table'&&/スタッフ/.test(s.title||'')&&/トランシーバー/.test(s.title||''));if(i<0)return;
   const s=p.sections[i],d=s.data||{},cols=d.columns||[],rk=cols.map((c,k)=>/^系統\s*\d*$/.test(String(c.name||'').trim())?k:-1).filter(k=>k>=0);
   const R=OMTpl.sectionCatalog().stdRadio();R.group=s.group;R.enabled=s.enabled;
   const nm=r=>{const role=(r[1]||'').trim(),who=(r[3]||'').trim();return role&&who?role+'：'+who:role||who};
@@ -35633,8 +35633,8 @@ function splitStaffRadio(p){const i=(p.sections||[]).findIndex(s=>s.kind==='tabl
   if(rk.length){const use={};(radioNote.join('').match(/系統(\d+)[：:]\s*([^／\n]*)/g)||[]).forEach(x=>{const m=x.match(/系統(\d+)[：:]\s*(.*)/);use[m[1]]=m[2].trim()});
     R.data.rows=rk.map(k=>{const n=String(cols[k].name).replace(/\D/g,'');const who=(d.rows||[]).filter(r=>String(r[k]||'').trim()).map(nm).filter(Boolean);return [cols[k].name,use[n]||'〔用途〕',who.join('、'),'','']});}
   d.columns=cols.filter((c,k)=>!rk.includes(k));d.rows=(d.rows||[]).map(r=>r.filter((v,k)=>!rk.includes(k)));d.after=keepNote.join('\n').trim();
-  s.title='関係者・スタッフリスト';p.sections.splice(i+1,0,R);
-  const fix=o=>{if(typeof o==='string')return o.replace(/「?スタッフリスト／トランシーバー系統」?/g,m=>m.startsWith('「')?'「トランシーバー系統」':'トランシーバー系統');if(Array.isArray(o))return o.map(fix);if(o&&typeof o==='object'){for(const k in o)if(k!=='dataUrl')o[k]=fix(o[k]);return o}return o};
+  s.title=String(s.title).replace(/\s*[／/・]?\s*トランシーバー系統?\s*/,'').trim()||'関係者・スタッフリスト';if(!p.sections.some(x=>x!==s&&/^トランシーバー/.test(x.title||'')))p.sections.splice(i+1,0,R);
+  const fix=o=>{if(typeof o==='string')return o.replace(/「?(関係者・)?スタッフリスト[／/・]トランシーバー系統」?/g,m=>m.startsWith('「')?'「トランシーバー系統」':'トランシーバー系統');if(Array.isArray(o))return o.map(fix);if(o&&typeof o==='object'){for(const k in o)if(k!=='dataUrl')o[k]=fix(o[k]);return o}return o};
   p.sections.forEach((x,j)=>{if(j!==i&&j!==i+1)fix(x)})}
 function toBlocks(img){const s=curSec();if(!s||s.kind!=='text')return;const body=(s.data&&s.data.body)||'';s.kind='blocks';s.data={blocks:[{type:'text',body},{type:'image',images:img?[{slot:img,w:16,h:11}]:[],width:100}]};s.pages='auto';save();render();toast('画像・表を足せる形にしました')}
 function blkAdd(t){const bl=curSec().data.blocks;bl.push(t==='text'?{type:'text',body:'■ 見出し\n・本文'}:t==='table'?{type:'table',header:true,columns:[{name:'項目',w:2,align:'left'},{name:'内容',w:5,align:'left'}],rows:[['','']]}:t==='image'?{type:'image',images:[],width:100}:t==='org'?OMTpl.orgDefault():{type:'schedule',dayId:(P.schedule.days[0]||{}).id});save();renderSecEd()}
