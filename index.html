@@ -114,6 +114,7 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 .radtbl td{border-top:1px solid #eee;padding:4px 8px;text-align:center}.radtbl td:first-child,.radtbl td:nth-child(2){text-align:left}.radtbl td.need{text-align:center}.radtbl td small{display:block;color:#999;font-size:10.5px}.radtbl input{width:16px;height:16px}.radtbl tr.none td{background:#fffbe6}.radtbl tr.off td{background:#f0f0f0;color:#999}.radtbl tr.off small{color:#bbb}.radtbl th.need,.radtbl td.need{width:44px;text-align:center}.radtbl tr.sep td{background:#e4e4e4;color:#555;font-weight:600;font-size:12px;text-align:left;padding:6px 10px}.radtbl select{font-size:12.5px;padding:3px 6px;min-width:110px}
 .impbar{display:flex;gap:10px;align-items:center;margin:2px 0 12px}
 .impsrc{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:12px}.impsrc>div{background:#f7f7f7;border-radius:8px;padding:12px}.impsrc p{margin:4px 0 8px}.impsrc textarea{width:100%;font-size:12px}
+.impcols{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.impcols label{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:4px 9px;font-size:12.5px;background:#fafafa;color:#999;cursor:pointer}.impcols label.on{background:#fff;color:#111;border-color:#bbb}.impcols label.seq{color:#111;background:#fff8e1;border-color:#f0d27a}
 .impopt{display:flex;gap:12px;flex-wrap:wrap}.impopt .f{min-width:220px}
 .imptbl{max-height:44vh;overflow:auto;border:1px solid var(--line);border-radius:6px}.imptbl table{border-collapse:collapse;font-size:12px;width:100%}
 .imptbl th{position:sticky;top:0;background:#f2f2f2;text-align:left;padding:6px;vertical-align:top;z-index:1}.imptbl th{min-width:110px}.imptbl th:first-child{min-width:0}.imptbl th select{font-size:11.5px;margin-top:4px;width:100%;max-width:170px}
@@ -317,7 +318,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-65</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-66</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31214,8 +31215,8 @@ MAX: 9026 };
         [['1', '主催', '{{主催}}', '', ''], ['2', '運営統括（D）', 'A&L', '{{運営統括}}', ''], ['3', '制作', 'A&L', '{{制作担当}}', ''], ['4', '進行', '', '', ''], ['5', '受付（AD）', '', '', ''], ['6', '受付ST', '', '', ''], ['7', '誘導（AD）', '', '', ''], ['8', '誘導ST', '', '', '']],
         '', '※本リストは点呼名簿を兼ねます。避難時はエリアごとに点呼し、ADが人数を運営統括へ報告。')),
       stdRadio: () => S('table', '体制・連絡', 'トランシーバー系統', tbl(
-        [['系統', 1.1, 'center'], ['用途', 2, 'left'], ['使用者（役割・氏名）', 4, 'left'], ['予備（2台持ち）', 2.5, 'left'], ['台数', 0.8, 'center'], ['備考', 1.6, 'left']],
-        [['系統1', '〔用途（例：全体）〕', '', '', '', ''], ['系統2', '〔用途（例：進行）〕', '', '', '', ''], ['系統3', '〔用途（例：誘導）〕', '', '', '', '']],
+        [['系統', 1.1, 'center'], ['用途', 2, 'left'], ['使用者（役割・氏名）', 4.5, 'left'], ['予備（2台持ち）', 2.8, 'left'], ['備考', 1.6, 'left']],
+        [['系統1', '〔用途（例：全体）〕', '', '', ''], ['系統2', '〔用途（例：進行）〕', '', '', ''], ['系統3', '〔用途（例：誘導）〕', '', '', '']],
         '', '※トランシーバーは開場前に受け取り、チャンネルと電池残量を確認してください。\n※撤収後は必ず返却してください。')),
       stdContacts: () => S('table', '体制・連絡', '緊急連絡先一覧', tbl(
         [['区分', 2, 'left'], ['連絡先／担当', 3, 'left'], ['電話番号', 2, 'left'], ['備考', 3, 'left']],
@@ -35654,6 +35655,7 @@ function LINKCOL(d,bi){if(bi!=null)return [];const R=radioSec(P);if(!(R&&R.data=
 // 各人の系統（radioAsg[key]={main,sub}）。使用者の欄・予備の欄はここから自動で作る
 function syncRadio(p){const R=radioSec(p);if(!R||R.data.link===false||!staffSec(p))return;const d=R.data,ppl=staffPeople(p);
   if(colIx(d.columns,/予備/)<0){const uc0=colIx(d.columns,/使用者/);d.columns.splice(uc0+1,0,{name:'予備（2台持ち）',w:2.5,align:'left'});(d.rows||[]).forEach(r=>r.splice(uc0+1,0,''))}
+  {const nc=colIx(d.columns,/^台数/);if(nc>=0&&(d.rows||[]).every(r=>!String(r[nc]||'').trim())){d.columns.splice(nc,1);(d.rows||[]).forEach(r=>r.splice(nc,1))}}
   const uc=colIx(d.columns,/使用者/),sc=colIx(d.columns,/予備/),sys=(d.rows||[]).map(r=>String(r[0]||''));
   if(!d.radioAsg){d.radioAsg={};const ex=d.radioEx||{};const any=Object.values(ex).some(a=>a&&a.length);
     if(any)ppl.forEach(x=>{const inc=sys.filter(sy=>!(ex[sy]||[]).includes(x.key));if(inc.length&&inc.length<sys.length)d.radioAsg[x.key]={main:inc[0],sub:inc[1]||''}});delete d.radioEx}
@@ -36542,7 +36544,12 @@ function impSheet(){const S=TIM.sheets[TIM.si],R=S.rows;
   // 「会社 / 名前（役割）」が横に並ぶ見出し行があれば「1列＝1人」で読む
   let pr=-1;for(let i=0;i<Math.min(R.length,20);i++){if(R[i].filter(x=>PERSON_RE.test(x)).length>=3){pr=i;break}}
   let hr=0,best=-1;for(let i=0;i<Math.min(R.length,15);i++){const n=R[i].filter(x=>x&&!/^[\d,.¥$]+$/.test(x)).length;if(n>best+1||(n>best&&i<3)){best=n;hr=i}}
-  TIM.hr=hr;TIM.pr=pr;TIM.mode=pr>=0?'cols':'rows';impAuto();impSkipEmpty();impRender()}
+  TIM.hr=hr;TIM.pr=pr;TIM.mode=pr>=0?'cols':'rows';if(!TIM.how2)TIM.how2='pick';impAuto();impColsInit();impSkipEmpty();impRender()}
+const CHECKONLY=/^[\s✔✓☑〇○◯●×✗✕\uFE0E\uFE0F]+$/;
+function impColsInit(){const {head,recs}=impRecords();const T=impTarget();TIM.seq=(T.columns||[]).some(c=>/^no\.?$|^番号$|^#$/i.test(String(c.name||'').trim()))||!(T.columns||[]).length;
+  TIM.cols=new Set(head.map((h,j)=>j).filter(j=>{const v=recs.map(r=>r[j]||'').filter(Boolean);if(!v.length)return false;const nn=v.filter(x=>!/^[\d,.\s]+$/.test(x));return !(nn.length&&nn.every(x=>CHECKONLY.test(x)))}))}
+const impPick=()=>TIM.mode==='rows'&&TIM.how2==='pick';
+function impPickCols(){const {head}=impRecords();return head.map((h,j)=>j).filter(j=>TIM.cols.has(j))}
 function impRecords(){const S=TIM.sheets[TIM.si],R=S.rows;
   if(TIM.mode==='cols'){const row=R[TIM.pr]||[];return {head:['所属','名前','役割'],recs:row.map(x=>PERSON_RE.exec(x)).filter(Boolean).map(m=>[m[1].trim(),m[2].trim(),m[3].trim()])}}
   const head=(R[TIM.hr]||[]).map((x,i)=>x||'（'+(i+1)+'列目）'),n=Math.max(...R.map(r=>r.length));while(head.length<n)head.push('（'+(head.length+1)+'列目）');
@@ -36552,8 +36559,9 @@ function impAuto(){const T=impTarget(),{head}=impRecords(),used=new Set();
   const kind=t=>{const k=IMP_KEYS.find(([re])=>re.test(t));return k?k[1]:-1};
   TIM.map=(T.columns||[]).map(c=>{const nm=c.name||'';if(/^no\.?$|^番号$|^#$/i.test(nm.trim()))return 'seq';const k=kind(nm);if(k<0||k===4)return '';
     let j=head.findIndex((h,i)=>!used.has(i)&&kind(h)===k);if(j<0)return '';used.add(j);return String(j)})}
-function impSkipEmpty(){const {recs}=impRecords();TIM.skip=new Set();recs.forEach((r,i)=>{if(!TIM.map.some(m=>m!==''&&m!=='seq'&&r[+m]))TIM.skip.add(i)})}
-function impRender(){const T=impTarget(),{head,recs}=impRecords(),S=TIM.sheets;
+function impSkipEmpty(){const {recs}=impRecords();TIM.skip=new Set();const pc=impPick()?impPickCols():null;
+  recs.forEach((r,i)=>{if(pc?!pc.some(j=>r[j]&&!/^[\d,.\s]+$/.test(r[j])):!TIM.map.some(m=>m!==''&&m!=='seq'&&r[+m]))TIM.skip.add(i)})}
+function impRender(){const T=impTarget(),{head,recs}=impRecords(),S=TIM.sheets;if(impPick())return impRenderPick();
   const val=(r,m,i)=>m==='seq'?String(i+1):m===''?'':(r[+m]||'');
   let kept=0;const pv=recs.map((r,i)=>{const on=!TIM.skip.has(i);const k=on?kept++:-1;return `<tr class="${on?'':'off'}"><td><input type="checkbox" ${on?'checked':''} onchange="this.checked?TIM.skip.delete(${i}):TIM.skip.add(${i});impRender()"></td>${(T.columns||[]).map((c,ci)=>`<td>${esc(on?val(r,TIM.map[ci],k):val(r,TIM.map[ci]==='seq'?'':TIM.map[ci],0))}</td>`).join('')}</tr>`}).join('');
   $('#timBody').innerHTML=`<div class="impopt">
@@ -36561,15 +36569,32 @@ function impRender(){const T=impTarget(),{head,recs}=impRecords(),S=TIM.sheets;
     ${TIM.pr>=0?`<label class="f"><span>読み方</span><select onchange="TIM.mode=this.value;impAuto();impSkipEmpty();impRender()"><option value="rows" ${TIM.mode==='rows'?'selected':''}>1行＝1人</option><option value="cols" ${TIM.mode==='cols'?'selected':''}>見出しの「会社 / 名前（役割）」から読む</option></select></label>`:''}
     ${TIM.mode==='rows'?`<label class="f"><span>見出しの行</span><select onchange="TIM.hr=+this.value;impAuto();impSkipEmpty();impRender()">${S[TIM.si].rows.slice(0,15).map((r,i)=>`<option value="${i}" ${i===TIM.hr?'selected':''}>${i+1}行目：${esc(r.filter(x=>x).slice(0,4).join('／').slice(0,40))}</option>`).join('')}</select></label>`:''}
     <label class="f"><span>入れ方</span><select onchange="TIM.how=this.value"><option value="replace" ${TIM.how==='replace'?'selected':''}>今の表の中身を置き換える</option><option value="append" ${TIM.how==='append'?'selected':''}>今の表の下に追加する</option></select></label></div>
+    ${TIM.mode==='rows'?impHow2():''}
     <p class="hint" style="margin:10px 0 4px">表の列ごとに、どの列の内容を入れるか選んでください。入れたくない行はチェックを外します。</p>
     <div class="imptbl"><table><thead><tr><th></th>${(T.columns||[]).map((c,ci)=>`<th>${esc(c.name)}<br><select onchange="TIM.map[${ci}]=this.value;impSkipEmpty();impRender()"><option value="">（空欄のまま）</option><option value="seq" ${TIM.map[ci]==='seq'?'selected':''}>（1から連番）</option>${head.map((h,j)=>`<option value="${j}" ${TIM.map[ci]===String(j)?'selected':''}>${esc(h.replace(/\n/g,' ').slice(0,24))}</option>`).join('')}</select></th>`).join('')}</tr></thead><tbody>${pv||'<tr><td colspan="99" class="hint">行がありません</td></tr>'}</tbody></table></div>
     <p class="hint">${kept}行を取り込みます</p>`;
   $('#timGo').disabled=!kept;}
-function impApply(){const T=impTarget(),{recs}=impRecords(),cols=T.columns||[];T.rows=T.rows||[];
+function impHow2(){return `<label class="f"><span>列の合わせ方</span><select onchange="TIM.how2=this.value;impSkipEmpty();impRender()"><option value="pick" ${TIM.how2==='pick'?'selected':''}>元の表の列を選んで、そのまま使う</option><option value="map" ${TIM.how2==='map'?'selected':''}>今の表の列に当てはめる</option></select></label>`}
+function impRenderPick(){const {head,recs}=impRecords(),S=TIM.sheets,pc=impPickCols();
+  let kept=0;const pv=recs.map((r,i)=>{const on=!TIM.skip.has(i);if(on)kept++;return `<tr class="${on?'':'off'}"><td><input type="checkbox" ${on?'checked':''} onchange="this.checked?TIM.skip.delete(${i}):TIM.skip.add(${i});impRender()"></td>${TIM.seq?`<td>${on?kept:''}</td>`:''}${pc.map(j=>`<td>${esc(r[j]||'')}</td>`).join('')}</tr>`}).join('');
+  $('#timBody').innerHTML=`<div class="impopt">
+    ${S.length>1?`<label class="f"><span>シート</span><select onchange="TIM.si=+this.value;impSheet()">${S.map((x,i)=>`<option value="${i}" ${i===TIM.si?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:''}
+    <label class="f"><span>見出しの行</span><select onchange="TIM.hr=+this.value;impAuto();impColsInit();impSkipEmpty();impRender()">${S[TIM.si].rows.slice(0,15).map((r,i)=>`<option value="${i}" ${i===TIM.hr?'selected':''}>${i+1}行目：${esc(r.filter(x=>x).slice(0,4).join('／').slice(0,40))}</option>`).join('')}</select></label>
+    ${impHow2()}</div>
+    <p class="hint" style="margin:10px 0 4px"><b>使う列</b>にチェックを入れてください（チェックの列がそのまま表の列になります）。入れたくない<b>行</b>は左のチェックを外します。</p>
+    <div class="impcols"><label class="seq"><input type="checkbox" ${TIM.seq?'checked':''} onchange="TIM.seq=this.checked;impRender()"> 先頭に NO.（連番）を付ける</label>${head.map((h,j)=>`<label class="${TIM.cols.has(j)?'on':''}"><input type="checkbox" ${TIM.cols.has(j)?'checked':''} onchange="this.checked?TIM.cols.add(${j}):TIM.cols.delete(${j});impSkipEmpty();impRender()"> ${esc(h.replace(/\n/g,' ').slice(0,20))}</label>`).join('')}</div>
+    <div class="imptbl"><table><thead><tr><th></th>${TIM.seq?'<th>NO.</th>':''}${pc.map(j=>`<th>${esc(head[j])}</th>`).join('')}</tr></thead><tbody>${pv||'<tr><td colspan="99" class="hint">行がありません</td></tr>'}</tbody></table></div>
+    <p class="hint">${pc.length}列・${kept}行を取り込みます。<b>今の表の列と中身は、この内容に置き換わります。</b>列名はあとから表の上で変えられます。</p>`;
+  $('#timGo').disabled=!kept||!pc.length;}
+function impApply(){if(impPick())return impApplyPick();const T=impTarget(),{recs}=impRecords(),cols=T.columns||[];T.rows=T.rows||[];
   const base=TIM.how==='append'?T.rows.length:0,out=[];let k=0;
   recs.forEach((r,i)=>{if(TIM.skip.has(i))return;k++;out.push(cols.map((c,ci)=>{const m=TIM.map[ci];return m==='seq'?String(base+k):m===''?'':(r[+m]||'')}))});
   if(TIM.how==='replace')T.rows=out;else T.rows.push(...out);
   $('#timModal').classList.remove('on');save();renderSecEd();renderSecListBadges&&renderSecListBadges();toast(out.length+'行を取り込みました')}
+function impApplyPick(){const T=impTarget(),{head,recs}=impRecords(),pc=impPickCols(),use=recs.filter((r,i)=>!TIM.skip.has(i));
+  const cols=pc.map(j=>{const L=Math.max(String(head[j]).length,...use.map(r=>String(r[j]||'').split('\n').reduce((a,l)=>Math.max(a,l.length),0)));return {name:head[j],w:Math.round(Math.max(0.8,Math.min(4,L/4))*10)/10,align:L<=3?'center':'left'}});
+  T.columns=(TIM.seq?[{name:'NO.',w:0.7,align:'center'}]:[]).concat(cols);T.rows=use.map((r,i)=>(TIM.seq?[String(i+1)]:[]).concat(pc.map(j=>r[j]||'')));
+  $('#timModal').classList.remove('on');save();renderSecEd();renderSecListBadges&&renderSecListBadges();toast(T.columns.length+'列・'+T.rows.length+'行を取り込みました')}
 // ---------- 大きさ（本文幅に対する％） ----------
 function sizeCtl(b,bi,target){const w=b.width||100;return `<label class="f szc"><span>大きさ（本文の横幅に対して）<b id="szv${bi}">${w}%</b></span><span class="szr"><button class="ghost sm" onclick="szStep(${bi},-10,'${target}')">－</button><input type="range" min="20" max="100" step="5" value="${w}" id="szr${bi}" oninput="szSet(${bi},this.value,'${target}')"><button class="ghost sm" onclick="szStep(${bi},10,'${target}')">＋</button></span></label>`}
 function szSet(bi,v,target){v=Math.max(20,Math.min(100,Number(v)||100));const b=curSec().data.blocks[bi];b.width=v;$('#szv'+bi).textContent=v+'%';$('#szr'+bi).value=v;const el=$('#'+target);if(/^imgs/.test(target)){clearTimeout(window._szT);window._szT=setTimeout(renderSecEd,120)}else if(el)el.style.maxWidth=Math.round(760*v/100)+'px';save()}
