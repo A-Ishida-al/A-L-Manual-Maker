@@ -318,7 +318,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-67</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-68</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35062,7 +35062,7 @@ function mailGmail() { const o = MAILM; const u = 'https://mail.google.com/mail/
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=(s)=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LS_KEY='omg_project_v1', LS_FONTS='omg_font_presets_v1', LS_TAB='omg_tab';
-let P=null, TAB=localStorage.getItem(LS_TAB)||'info', SEL=null, DAY=0;
+let P=null, TAB=localStorage.getItem(LS_TAB)||'info', SEL=localStorage.getItem('omg_sel')||null, DAY=+(localStorage.getItem('omg_day')||0);
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)}
 function closeModal(id){$('#'+id).classList.remove('on')}
@@ -35455,7 +35455,7 @@ function renderManual(){
     if(idx>=0){s.group=P.sections[idx].group;P.sections.splice(idx+1,0,s)}else P.sections.push(s);SEL=s.id;save();renderManual()};
   renderSecEd();renderSecListBadges();
   // 左の一覧のスクロール位置を保つ（押すたびに一番上へ戻らないように）
-  const li=$('.seclist .items');if(li)li.scrollTop=_ls;scrollTo(0,_wy);
+  const li=$('.seclist .items');if(li)li.scrollTop=_ls;
 }
 function curSec(){return P.sections.find(s=>s.id===SEL)}
 function renderSecEd(){
@@ -35679,6 +35679,18 @@ function radioReset(silent){const R=radioSec(P);if(!R)return false;R.data.radioA
 function radioNeed(pi,need){const d=curSec().data,x=staffPeople(P)[pi];if(!x)return;const o=new Set(d.radioOff||[]);need?o.delete(x.key):o.add(x.key);d.radioOff=[...o];save();renderSecEd()}
 function radioPick(pi,k,v){const d=curSec().data,x=staffPeople(P)[pi];if(!x)return;d.radioAsg=d.radioAsg||{};const a=d.radioAsg[x.key]=d.radioAsg[x.key]||{main:'',sub:''};a[k]=v;
   if(k==='main'&&!v)a.sub='';if(a.sub&&a.sub===a.main&&k==='sub'){toast('予備系統はメインと別の系統を選んでください');a.sub=''}if(!a.main&&!a.sub)delete d.radioAsg[x.key];save();renderSecEd()}
+// ---------- 画面を組み直しても、スクロール位置をそのままにする ----------
+// 同じ画面（タブ・ページ・日程が同じ）の更新なら位置を保つ。別の画面に移ったときだけ一番上へ。再読み込みしても、開いていたタブ・ページ・日程に戻る
+let KS=0;
+const viewKey=()=>TAB+'|'+(TAB==='manual'?SEL:'')+'|'+(TAB==='sched'?DAY:'');
+function ksSig(e){const c=(e.className&&typeof e.className==='string'?e.className.trim().split(/\s+/)[0]:'')||e.tagName;const all=[...document.querySelectorAll('#main .'+CSS.escape(c))];return c+'#'+Math.max(0,all.indexOf(e))}
+function ksCap(){if(KS++)return null;const m=$('#main');const els=m?[...m.querySelectorAll('div,table,ul,section')].filter(e=>e.scrollTop>0&&e.className).map(e=>({sig:ksSig(e),t:e.scrollTop})):[];return {v:viewKey(),y:scrollY,els}}
+let LASTV=null;
+function ksRest(c){if(--KS>0||!c)return;const vk=viewKey(),same=LASTV===null||LASTV===vk;LASTV=vk;
+  try{localStorage.setItem(LS_TAB,TAB);localStorage.setItem('omg_sel',SEL||'');localStorage.setItem('omg_day',String(DAY||0))}catch(e){}
+  c.els.forEach(o=>{if(!same&&!/^seclist|^items/.test(o.sig))return;const [cl,ix]=o.sig.split('#');const e=document.querySelectorAll('#main .'+CSS.escape(cl))[+ix];if(e)e.scrollTop=o.t});
+  if(same)scrollTo(0,c.y);else scrollTo(0,0)}
+['render','renderManual','renderSecEd','renderSched'].forEach(n=>{const f=window[n];if(typeof f!=='function')return;window[n]=function(...a){const c=ksCap();let r;try{r=f.apply(this,a)}catch(e){KS=Math.max(0,KS-1);throw e}if(r&&typeof r.then==='function')return r.finally(()=>ksRest(c));ksRest(c);return r}});
 function toBlocks(img){const s=curSec();if(!s||s.kind!=='text')return;const body=(s.data&&s.data.body)||'';s.kind='blocks';s.data={blocks:[{type:'text',body},{type:'image',images:img?[{slot:img,w:16,h:11}]:[],width:100}]};s.pages='auto';save();render();toast('画像・表を足せる形にしました')}
 function blkAdd(t){const bl=curSec().data.blocks;bl.push(t==='text'?{type:'text',body:'■ 見出し\n・本文'}:t==='table'?{type:'table',header:true,columns:[{name:'項目',w:2,align:'left'},{name:'内容',w:5,align:'left'}],rows:[['','']]}:t==='image'?{type:'image',images:[],width:100}:t==='org'?OMTpl.orgDefault():{type:'schedule',dayId:(P.schedule.days[0]||{}).id});save();renderSecEd()}
 function blkMv(i,dir){const a=curSec().data.blocks,j=i+dir;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();renderSecEd()}
