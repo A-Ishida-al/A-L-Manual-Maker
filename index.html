@@ -108,6 +108,10 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 .varwarn{background:#fff8e1;border:1px solid #f0d27a;border-radius:8px;padding:10px 12px;margin:10px 0;font-size:12.5px}.varwarn p{margin:0 0 6px}
 .varwarn .vw{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #eadca8;border-radius:6px;padding:4px 8px;margin:0 6px 6px 0}.varwarn .vw small{color:#888}.varwarn select{font-size:12px}
 .impurl{background:#fff8e1;border:1px solid #f0d27a;border-radius:8px;padding:12px 16px;font-size:13px}.impurl ol{margin:6px 0 8px;padding-left:20px}.impurl li{margin:3px 0}.impurl p{margin:6px 0}
+.linked{font-size:12px;background:#f3f6fa;border:1px dashed #c9d4e2;border-radius:4px;padding:5px 6px;min-height:28px;color:#333;white-space:pre-wrap}
+.radtbl{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:6px}.radtbl table{border-collapse:collapse;font-size:12.5px;width:100%}
+.radtbl th{position:sticky;top:0;background:#f2f2f2;padding:6px 8px;text-align:center;z-index:1;white-space:nowrap}.radtbl th:first-child{text-align:left}.radtbl th div{display:flex;gap:2px;justify-content:center;margin-top:3px}.radtbl th .sm{font-size:10.5px;padding:1px 6px}
+.radtbl td{border-top:1px solid #eee;padding:4px 8px;text-align:center}.radtbl td:first-child{text-align:left}.radtbl td small{display:block;color:#999;font-size:10.5px}.radtbl input{width:16px;height:16px}
 .impbar{display:flex;gap:10px;align-items:center;margin:2px 0 12px}
 .impsrc{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:12px}.impsrc>div{background:#f7f7f7;border-radius:8px;padding:12px}.impsrc p{margin:4px 0 8px}.impsrc textarea{width:100%;font-size:12px}
 .impopt{display:flex;gap:12px;flex-wrap:wrap}.impopt .f{min-width:220px}
@@ -313,7 +317,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-62</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-63</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35069,7 +35073,7 @@ let saveTimer, DB=null;
 function idb(){return new Promise((res)=>{try{const r=indexedDB.open('omg_db',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
 function idbGet(k){return new Promise((res)=>{if(!DB)return res(null);const t=DB.transaction('kv').objectStore('kv').get(k);t.onsuccess=()=>res(t.result||null);t.onerror=()=>res(null)})}
 function idbPut(k,v){return new Promise((res,rej)=>{if(!DB)return rej();const tx=DB.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=res;tx.onerror=rej})}
-function save(){if(!UNDO_APPLY&&P&&P.meta&&P.meta.pristine)delete P.meta.pristine;if(!UNDO_APPLY)localAuto();clearTimeout(window._bt);window._bt=setTimeout(()=>{if(TAB==='manual')renderSecListBadges()},500);if(!UNDO_APPLY)undoLater();if(CLOUD&&!UNDO_APPLY)cloudAuto();else if(CLOUD&&UNDO_APPLY&&me&&cloudReady)cloudAuto();clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{const js=JSON.stringify(P);try{await idbPut(LS_KEY,js);try{localStorage.removeItem(LS_KEY)}catch(e){}}catch(e){try{localStorage.setItem(LS_KEY,js)}catch(e2){toast('自動保存できませんでした。「作業データを保存」でファイル保存してください')}}},300)}
+function save(){try{syncRadio(P)}catch(e){console.warn(e)}if(!UNDO_APPLY&&P&&P.meta&&P.meta.pristine)delete P.meta.pristine;if(!UNDO_APPLY)localAuto();clearTimeout(window._bt);window._bt=setTimeout(()=>{if(TAB==='manual')renderSecListBadges()},500);if(!UNDO_APPLY)undoLater();if(CLOUD&&!UNDO_APPLY)cloudAuto();else if(CLOUD&&UNDO_APPLY&&me&&cloudReady)cloudAuto();clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{const js=JSON.stringify(P);try{await idbPut(LS_KEY,js);try{localStorage.removeItem(LS_KEY)}catch(e){}}catch(e){try{localStorage.setItem(LS_KEY,js)}catch(e2){toast('自動保存できませんでした。「作業データを保存」でファイル保存してください')}}},300)}
 async function load(){DB=await idb();try{const s=(await idbGet(LS_KEY))||localStorage.getItem(LS_KEY);if(s)return JSON.parse(s)}catch(e){}return null}
 
 // ---------- 初期化 ----------
@@ -35467,7 +35471,7 @@ function renderSecEd(){
   h+=todoCard(s);
   if(s.kind==='overview')h+=`<div class="card"><h2>実施概要</h2><p class="hint">「■ 名称」などの項目は「基本情報」タブで編集します。下は項目の後に続く注意事項です。</p>${textField('body',d.body,true)}</div>`;
   else if(s.kind==='text')h+=`<div class="card"><h2>本文</h2>${textField('body',d.body,true)}<div style="margin-top:10px;display:flex;gap:10px;align-items:center"><button class="sm" onclick="toBlocks()">＋ 画像・表も入れられるようにする</button><span class="hint">本文はそのまま残り、下に画像（地図・図面など）や表を足せるようになります</span></div></div>`;
-  else if(s.kind==='table')h+=tableEditor(d);
+  else if(s.kind==='table'){if(s===radioSec(P))h+=radioEditor(s);h+=tableEditor(d)}
   else if(s.kind==='image')h+=`<div class="card"><h2>画像の上の文章（任意）</h2>${textField('before',d.before)}</div>
     <div class="card"><h2>画像（図面・地図など。ページ幅に合わせて自動縮小）</h2><div class="imgs">${(d.images||[]).map((im,k)=>imgTile(im,'simg',k,'',`curSec().data.images`)).join('')}</div>
       <div class="pasteZone" data-paste="sec"><b>スクリーンショットを貼り付け：</b>この枠をクリックして ⌘V（WindowsはCtrl+V）／画像ファイルをここにドラッグ<button class="sm" onclick="event.stopPropagation();pasteFromClipboard('sec')">クリップボードから貼り付け</button></div>
@@ -35512,7 +35516,7 @@ function tableEditor(d,bi=null){
     <button class="ghost sm" onclick="tblCol(${k},'del',${bi})">×</button></div></td>`).join('')}<td style="width:60px"><button class="sm" onclick="tblCol(0,'add',${bi})">＋列</button></td></tr></table>
   <hr style="border:none;border-top:1px solid #eee;margin:10px 0">
   <table class="ed"><tr>${cols.map(c=>`<th>${esc(c.name)}</th>`).join('')}<th style="width:134px"></th></tr>
-  ${rows.map((r,ri)=>`<tr data-dnd="tbl" data-i="${ri}" data-a="${bi}">${cols.map((c,k)=>`<td><textarea oninput="${T}.rows[${ri}][${k}]=this.value;save()">${esc(r[k]||'')}</textarea></td>`).join('')}
+  ${rows.map((r,ri)=>`<tr data-dnd="tbl" data-i="${ri}" data-a="${bi}">${cols.map((c,k)=>k===LINKCOL(d,bi)?`<td><div class="linked" title="関係者・スタッフリストと連動しています。上の表で入れる人を選んでください">${esc(r[k]||'')||'<span class="hint">（なし）</span>'}</div></td>`:`<td><textarea oninput="${T}.rows[${ri}][${k}]=this.value;save()">${esc(r[k]||'')}</textarea></td>`).join('')}
     <td style="white-space:nowrap"><span class="dh" draggable="true" title="ドラッグで並べ替え">⠿</span><button class="ghost sm" onclick="tblRow(${ri},-1,${bi})">↑</button><button class="ghost sm" onclick="tblRow(${ri},1,${bi})">↓</button><button class="ghost sm" onclick="${T}.rows.splice(${ri},1);save();renderSecEd()">×</button></td></tr>`).join('')}
   </table>
   <div style="display:flex;gap:6px;margin-top:6px"><button class="sm" onclick="${T}.rows.push([]);save();renderSecEd()">＋ 行を追加</button><button class="sm" onclick="PASTE_BI=${bi};openModal('pasteModal');$('#pasteArea').value=''">Excelから貼り付け</button></div>
@@ -35636,6 +35640,28 @@ function splitStaffRadio(p){const i=(p.sections||[]).findIndex(s=>s.kind==='tabl
   s.title=String(s.title).replace(/\s*[／/・]?\s*トランシーバー系統?\s*/,'').trim()||'関係者・スタッフリスト';if(!p.sections.some(x=>x!==s&&/^トランシーバー/.test(x.title||'')))p.sections.splice(i+1,0,R);
   const fix=o=>{if(typeof o==='string')return o.replace(/「?(関係者・)?スタッフリスト[／/・]トランシーバー系統」?/g,m=>m.startsWith('「')?'「トランシーバー系統」':'トランシーバー系統');if(Array.isArray(o))return o.map(fix);if(o&&typeof o==='object'){for(const k in o)if(k!=='dataUrl')o[k]=fix(o[k]);return o}return o};
   p.sections.forEach((x,j)=>{if(j!==i&&j!==i+1)fix(x)})}
+// ---------- トランシーバー系統 ↔ 関係者・スタッフリストの連動 ----------
+const colIx=(cols,re)=>(cols||[]).findIndex(c=>re.test(String(c.name||'')));
+function radioSec(p){return p&&(p.sections||[]).find(x=>x.kind==='table'&&/^トランシーバー/.test(x.title||'')&&colIx(x.data&&x.data.columns,/使用者/)>=0)}
+function staffSec(p){const r=radioSec(p);return p&&(p.sections||[]).find(x=>x!==r&&x.kind==='table'&&/スタッフ|関係者/.test(x.title||'')&&colIx(x.data&&x.data.columns,/氏名|名前/)>=0)}
+function staffPeople(p){const S=staffSec(p);if(!S)return [];const c=S.data.columns,ir=colIx(c,/役割|ポジション|担当/),io=colIx(c,/所属|会社/),inm=colIx(c,/氏名|名前/),seen=new Set(),out=[];
+  (S.data.rows||[]).forEach(r=>{const role=ir>=0?String(r[ir]||'').trim():'',org=io>=0?String(r[io]||'').trim():'',name=inm>=0?String(r[inm]||'').trim():'';if(!role&&!name)return;
+    const key=name?name+'|'+org:'@'+role+'|'+org;if(seen.has(key))return;seen.add(key);out.push({key,role,org,name,label:role&&name?role+'：'+name:name||role})});return out}
+function LINKCOL(d,bi){if(bi!=null)return -1;const R=radioSec(P);return R&&R.data===d&&R.data.link!==false&&staffSec(P)?colIx(d.columns,/使用者/):-1}
+function syncRadio(p){const R=radioSec(p);if(!R||R.data.link===false||!staffSec(p))return;const d=R.data,uc=colIx(d.columns,/使用者/),ppl=staffPeople(p);
+  if(!d.radioEx){d.radioEx={};(d.rows||[]).forEach(r=>{const t=String(r[uc]||'');d.radioEx[r[0]||'']=t.trim()?ppl.filter(x=>!t.includes(x.name||x.role)).map(x=>x.key):[]})}
+  (d.rows||[]).forEach(r=>{const ex=d.radioEx[r[0]||'']||[];r[uc]=ppl.filter(x=>!ex.includes(x.key)).map(x=>x.label).join('、')})}
+function radioEditor(sec){const d=sec.data,S=staffSec(P);
+  if(!S)return `<div class="card"><h2>使用者</h2><p class="hint">「関係者・スタッフリスト」のページがないため、使用者は下の表に直接入力してください。</p></div>`;
+  if(d.link===false)return `<div class="card"><h2>使用者</h2><p class="hint">スタッフリストとの連動を止めています。使用者は下の表に直接入力してください。</p><button class="sm" onclick="curSec().data.link=true;delete curSec().data.radioEx;save();renderSecEd()">スタッフリストと連動する</button></div>`;
+  syncRadio(P);const ppl=staffPeople(P),sys=(d.rows||[]).map(r=>r[0]||''),ex=d.radioEx||{};
+  return `<div class="card"><h2>使用者（「${esc(S.title)}」と連動）</h2>
+    <p class="hint" style="margin:0 0 8px">スタッフリストに入っている人が、最初は全部の系統に入ります。<b>使わない人のチェックを外してください。</b>スタッフリストで人を追加・削除すると、ここにも自動で反映されます。</p>
+    <div class="radtbl"><table><thead><tr><th>役割／氏名</th>${sys.map((x,j)=>`<th>${esc(x)||'系統'+(j+1)}<div><button class="ghost sm" onclick="radioAll(${j},true)">全員</button><button class="ghost sm" onclick="radioAll(${j},false)">外す</button></div></th>`).join('')}</tr></thead>
+    <tbody>${ppl.map((p,pi)=>`<tr><td>${esc(p.label)}${p.org?`<small>${esc(p.org)}</small>`:''}</td>${sys.map((x,j)=>`<td><input type="checkbox" ${(ex[x]||[]).includes(p.key)?'':'checked'} onchange="radioSet(${j},${pi},this.checked)"></td>`).join('')}</tr>`).join('')||'<tr><td class="hint">スタッフリストに人がいません</td></tr>'}</tbody></table></div>
+    <p class="hint" style="margin-top:8px">系統を増やすときは、下の表に行を足して「系統」の欄に名前（例：系統4）を入れてください。<button class="ghost sm" onclick="if(confirm('連動を止めて、使用者を手で入力するようにしますか？'))(curSec().data.link=false,save(),renderSecEd())">連動を止める</button></p></div>`}
+function radioSet(j,pi,on){const d=curSec().data,sys=(d.rows[j]||[])[0]||'',key=(staffPeople(P)[pi]||{}).key;if(key==null)return;d.radioEx=d.radioEx||{};const a=d.radioEx[sys]=(d.radioEx[sys]||[]).filter(k=>k!==key);if(!on)a.push(key);save();renderSecEd()}
+function radioAll(j,on){const d=curSec().data,x=(d.rows[j]||[])[0]||'';d.radioEx=d.radioEx||{};d.radioEx[x]=on?[]:staffPeople(P).map(p=>p.key);save();renderSecEd()}
 function toBlocks(img){const s=curSec();if(!s||s.kind!=='text')return;const body=(s.data&&s.data.body)||'';s.kind='blocks';s.data={blocks:[{type:'text',body},{type:'image',images:img?[{slot:img,w:16,h:11}]:[],width:100}]};s.pages='auto';save();render();toast('画像・表を足せる形にしました')}
 function blkAdd(t){const bl=curSec().data.blocks;bl.push(t==='text'?{type:'text',body:'■ 見出し\n・本文'}:t==='table'?{type:'table',header:true,columns:[{name:'項目',w:2,align:'left'},{name:'内容',w:5,align:'left'}],rows:[['','']]}:t==='image'?{type:'image',images:[],width:100}:t==='org'?OMTpl.orgDefault():{type:'schedule',dayId:(P.schedule.days[0]||{}).id});save();renderSecEd()}
 function blkMv(i,dir){const a=curSec().data.blocks,j=i+dir;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();renderSecEd()}
@@ -36030,7 +36056,7 @@ async function applyImport(){if(P&&P.sections&&P.sections.length)await saveToHis
 // =========================================================
 // ライブラリ（書き出し履歴・テンプレート）
 // =========================================================
-function ensureMeta(p){p.meta=p.meta||{};splitStaffRadio(p);(p.sections||[]).forEach(sc=>{fixStrayBody(sc);if(/^会場レイアウト/.test(sc.title||'')&&sc.data&&sc.data.blocks)sc.data.blocks.forEach(b=>{if(b.type==='image'&&b.stack==null)b.stack=true});if(sc.kind==='text'&&sc.title==='地震・災害時対応'){sc.kind='blocks';sc.data={blocks:[{type:'text',body:(sc.data&&sc.data.body)||''},{type:'image',images:[{slot:'避難経路・非常口マップ',w:16,h:11}],width:100}]};sc.pages='auto'}const bl=sc.data&&sc.data.blocks;if(bl)bl.forEach((b,i)=>{if(b&&b.type==='image'&&(b.images||[]).length===1&&b.images[0].slot==='運営体制図（指揮系統）'&&!b.images[0].dataUrl)bl[i]=OMTpl.orgDefault()})});if(p.info){p.info.vars=p.info.vars||[];['開催日','会場住所','会場名','主催'].forEach(k=>{if(!p.info.vars.some(v=>v.key===k))p.info.vars.unshift({key:k,value:''})})}if(!p.meta.id)p.meta.id=OMTpl.uid()+OMTpl.uid();if(!p.meta.created)p.meta.created=new Date().toISOString();return p}
+function ensureMeta(p){p.meta=p.meta||{};splitStaffRadio(p);try{syncRadio(p)}catch(e){}(p.sections||[]).forEach(sc=>{fixStrayBody(sc);if(/^会場レイアウト/.test(sc.title||'')&&sc.data&&sc.data.blocks)sc.data.blocks.forEach(b=>{if(b.type==='image'&&b.stack==null)b.stack=true});if(sc.kind==='text'&&sc.title==='地震・災害時対応'){sc.kind='blocks';sc.data={blocks:[{type:'text',body:(sc.data&&sc.data.body)||''},{type:'image',images:[{slot:'避難経路・非常口マップ',w:16,h:11}],width:100}]};sc.pages='auto'}const bl=sc.data&&sc.data.blocks;if(bl)bl.forEach((b,i)=>{if(b&&b.type==='image'&&(b.images||[]).length===1&&b.images[0].slot==='運営体制図（指揮系統）'&&!b.images[0].dataUrl)bl[i]=OMTpl.orgDefault()})});if(p.info){p.info.vars=p.info.vars||[];['開催日','会場住所','会場名','主催'].forEach(k=>{if(!p.info.vars.some(v=>v.key===k))p.info.vars.unshift({key:k,value:''})})}if(!p.meta.id)p.meta.id=OMTpl.uid()+OMTpl.uid();if(!p.meta.created)p.meta.created=new Date().toISOString();return p}
 async function libIndex(){if(CLOUD)return CLIB.slice();try{const s=await idbGet('lib_index');return s?JSON.parse(s):[]}catch(e){return[]}}
 async function libSaveIndex(ix){await idbPut('lib_index',JSON.stringify(ix))}
 async function libPut(entry,project){
@@ -36639,7 +36665,7 @@ async function ensureBlockCrops(b){
       await applyCrop(im,{x:x/W,y:y/H,w:nw/W,h:nh/H},c.a);ch=true}catch(e){console.warn(e)}}
   return ch;
 }
-async function ensureAllCrops(){let ch=false;try{await document.fonts.ready}catch(e){}for(const s of P.sections||[])for(const b of (s.data&&s.data.blocks)||[]){if(b.type==='image'&&await ensureBlockCrops(b))ch=true;if(b.type==='org')orgPng(b)}if(ch)save();return ch}
+async function ensureAllCrops(){let ch=false;try{await document.fonts.ready}catch(e){}for(const s of P.sections||[])for(const b of (s.data&&s.data.blocks)||[]){if(b.type==='image'&&await ensureBlockCrops(b))ch=true;if(b.type==='org')orgPng(b)}try{syncRadio(P)}catch(e){}if(ch)save();return ch}
 let CROPBUSY=false;
 async function secCrops(){if(CROPBUSY)return;const s=curSec();if(!s||!s.data||!s.data.blocks)return;CROPBUSY=true;try{let ch=false;for(const b of s.data.blocks)if(b.type==='image'&&await ensureBlockCrops(b))ch=true;if(ch){save();if(TAB==='manual'&&curSec()===s)renderSecEd()}}finally{CROPBUSY=false}}
 // 画像ブロックの編集画面（ページと同じ並びで表示。境目と下端をドラッグして大きさを変える）
