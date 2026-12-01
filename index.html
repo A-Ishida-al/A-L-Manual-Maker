@@ -313,7 +313,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-58</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-59</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -501,6 +501,14 @@ body:not(.cloud) .cloudOnly{display:none!important}
   <div class="fdopt"><label><input type="checkbox" id="fdCase" onchange="findRun(true)"> 大文字と小文字を区別</label><label><input type="checkbox" id="fdWidth" onchange="findRun(true)"> 全角と半角を区別</label><span class="hint">対象：基本情報・香盤表・マニュアル構成のすべての文字　／　すべて置換：Alt（option）＋A</span></div>
   <div id="fdWhere"></div>
 </div>
+<div class="modal" id="mailModal"><div class="box" style="width:min(720px,94vw)">
+  <h2>招待メールを送る</h2><p class="hint" style="margin:0 0 10px">送信元：<span id="mlFrom"></span>　内容を確認・修正して「送信」を押してください（送ったメールはGmailの送信済みにも残ります）</p>
+  <label class="f"><span>宛先</span><input type="text" id="mlTo"></label>
+  <label class="f"><span>件名</span><input type="text" id="mlSu"></label>
+  <label class="f"><span>本文</span><textarea id="mlBody" style="min-height:260px;font-size:13px"></textarea></label>
+  <p class="hint" id="mlMsg" style="color:var(--red);min-height:1em"></p>
+  <div class="acts"><button class="ghost" onclick="mailGmail()">Gmailで開く</button><div style="flex:1"></div><button onclick="$('#mailModal').classList.remove('on')">キャンセル</button><button class="primary" id="mlSend" onclick="mailSend()">送信</button></div>
+</div></div>
 <div class="modal" id="confModal"><div class="box">
   <h3>ほかの人が先に更新しました</h3>
   <p class="hint cfMsg"></p><div class="cfList"></div>
@@ -34976,7 +34984,7 @@ async function addMembers() {
   let r = roles; added.forEach((e) => { r = rolesWith(e, role, r) });
   try {
     await putRoles(r); $('#memAdd').value = ''; toast(added.length + '名をメンバーに追加しました'); if (TAB === 'lib') renderLib();
-    if (confirm('追加した人に招待メールを送りますか？\n' + added.join('\n') + '\n\n（Gmailの作成画面が開きます。内容を確認して「送信」を押してください）')) inviteMail(added);
+    if (confirm('追加した人に招待メールを送りますか？\n' + added.join('\n') + '\n\n（送る前に文面を確認する画面が出ます）')) inviteMail(added);
   } catch (e) { toast('追加できませんでした（' + (e.code || e.message) + '）') }
 }
 async function setRole(email, role) {
@@ -34994,7 +35002,7 @@ async function loadLogins() {
   } catch (e) { L.innerHTML = `<li class="hint">読み込めませんでした（${esc(e.code || e.message)}）</li>` }
 }
 
-// 招待メール：Gmailの作成画面を、宛先・件名・本文を入れた状態で開く（送信はユーザーが押す）
+// 招待メール：アプリ内の確認画面で文面を見て、Gmail APIで送る
 const APP_URL = 'https://a-ishida-al.github.io/A-L-Manual-Maker/';
 function inviteMail(list) {
   const rl = list.map(roleOf), anyOwner = rl.includes('owner'), allView = rl.every((x) => x === 'view');
@@ -35011,9 +35019,35 @@ ${allView ? '・閲覧のみの権限でご招待しています。\n' : '・新
 
 よろしくお願いします。`;
   const u = 'https://mail.google.com/mail/?view=cm&fs=1' + (me ? '&authuser=' + encodeURIComponent(me.email) : '') + '&to=' + encodeURIComponent(list.join(',')) + '&su=' + encodeURIComponent(su) + '&body=' + encodeURIComponent(body);
-  const w = window.open(u, '_blank');
-  if (!w) toast('ポップアップがブロックされました。ブラウザの設定で、このサイトのポップアップを許可してください');
+  mailOpen({ to: list.join(', '), su, body, gmail: u });
 }
+// アプリの中でメールを確認して送る（Gmail API。送信元はログイン中の本人）
+function mailOpen(o) {
+  const m = $('#mailModal'); MAILM = o;
+  $('#mlTo').value = o.to; $('#mlSu').value = o.su; $('#mlBody').value = o.body; $('#mlFrom').textContent = me ? `${me.name}（${me.email}）` : '';
+  $('#mlMsg').textContent = ''; $('#mlSend').disabled = false; m.classList.add('on');
+}
+let MAILM = null;
+function b64u(str) { const b = new TextEncoder().encode(str); let s = ''; b.forEach((x) => (s += String.fromCharCode(x))); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function b64(str) { const b = new TextEncoder().encode(str); let s = ''; b.forEach((x) => (s += String.fromCharCode(x))); return btoa(s); }
+async function mailSend() {
+  const to = $('#mlTo').value.split(/[\s,、;；]+/).filter((x) => x.includes('@')), su = $('#mlSu').value, body = $('#mlBody').value, msg = (t) => ($('#mlMsg').textContent = t);
+  if (!to.length) { msg('宛先を入れてください'); return }
+  $('#mlSend').disabled = true; msg('送信しています…');
+  try {
+    let tok = await gToken('https://www.googleapis.com/auth/gmail.send');
+    const raw = [`From: =?UTF-8?B?${b64(me.name || '')}?= <${me.email}>`, `To: ${to.join(', ')}`, `Subject: =?UTF-8?B?${b64(su)}?=`, 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64(body).replace(/.{76}/g, '$&\r\n')].join('\r\n');
+    const go = (t) => fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw: b64u(raw) }) });
+    let r = await go(tok); if (r.status === 401) { tok = await gToken('https://www.googleapis.com/auth/gmail.send', true); r = await go(tok) }
+    if (!r.ok) { let e = ''; try { e = (await r.json()).error.message } catch (x) {} throw new Error(r.status + ' ' + e) }
+    $('#mailModal').classList.remove('on'); toast(to.join('、') + ' に招待メールを送りました');
+  } catch (e) {
+    console.error(e); $('#mlSend').disabled = false; const t = String(e.message || e);
+    msg(/popup|cancel/i.test(t) ? '許可の画面が閉じられました。もう一度「送信」を押してください' : '送れませんでした：' + t + '（「Gmailで開く」から送ることもできます）');
+  }
+}
+function mailGmail() { const o = MAILM; const u = 'https://mail.google.com/mail/?view=cm&fs=1' + (me ? '&authuser=' + encodeURIComponent(me.email) : '') + '&to=' + encodeURIComponent($('#mlTo').value) + '&su=' + encodeURIComponent($('#mlSu').value) + '&body=' + encodeURIComponent($('#mlBody').value);
+  const w = window.open(u, '_blank'); if (!w) toast('ポップアップがブロックされました'); else $('#mailModal').classList.remove('on'); }
 </script>
 <script>
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -36105,7 +36139,7 @@ async function fillMembers(){
   const all=[...roles.owners,...staff];
   $('#memTable').innerHTML=`<table class="memtbl"><thead><tr><th>名前</th><th>メールアドレス</th><th>権限</th><th></th></tr></thead><tbody>${all.map(e=>{const fx=FIXED_OWNERS.includes(e),r=roleOf(e);
     return `<tr><td><b>${esc(nm(e))}</b></td><td class="hint">${esc(e)}</td><td>${fx?'<span class="pill">オーナー（固定）</span>':`<select onchange="setRole('${esc(e)}',this.value)">${['view','edit','owner'].map(k=>`<option value="${k}" ${r===k?'selected':''}>${ROLE_L[k]}</option>`).join('')}</select>`}</td>
-    <td class="ops">${e!==me.email?`<button class="ghost sm" onclick="inviteMail(['${esc(e)}'])" title="招待メールを送る（Gmailが開きます）">✉ 招待メール</button>`:''}${fx?'':`<button class="ghost sm" onclick="setRole('${esc(e)}','')">外す</button>`}</td></tr>`}).join('')}</tbody></table>`;
+    <td class="ops">${e!==me.email?`<button class="ghost sm" onclick="inviteMail(['${esc(e)}'])" title="招待メールを送る">✉ 招待メール</button>`:''}${fx?'':`<button class="ghost sm" onclick="setRole('${esc(e)}','')">外す</button>`}</td></tr>`}).join('')}</tbody></table>`;
 }
 async function confirmLeave(){return confirm(CLOUD?'いま編集中のデータを閉じて切り替えます。よろしいですか？\n（編集内容は自動で共有に保存されています）':'いま編集中の内容を閉じて切り替えます。\n（いまの内容はライブラリに保存してから切り替えます）\nよろしいですか？')}
 async function libOpen(id){
@@ -36402,12 +36436,12 @@ async function impFile(inp){const f=inp.files[0];if(!f)return;try{
   impLoad(await readXlsx(await f.arrayBuffer()))}catch(e){console.error(e);toast('ファイルを読み込めませんでした（'+(e.message||e)+'）')}finally{inp.value=''}}
 const PERSON_RE=/^\s*([^/／\n]+?)\s*[/／]\s*([^\n(（]+?)\s*[\n\s]*[(（]([^)）]+)[)）]\s*$/;
 // GoogleドライブのURLから読み込む（ログイン中のアカウントの権限で読む）
-let DRV_TOKEN=null;
-async function drvToken(force){
-  if(!force&&DRV_TOKEN&&DRV_TOKEN.exp>Date.now())return DRV_TOKEN.t;
-  const pr=new firebase.auth.GoogleAuthProvider();pr.addScope('https://www.googleapis.com/auth/drive.readonly');pr.setCustomParameters({hd:DOMAIN,login_hint:me.email});
+const GTOK={};
+async function gToken(scope,force){const c=GTOK[scope];if(!force&&c&&c.exp>Date.now())return c.t;
+  const pr=new firebase.auth.GoogleAuthProvider();pr.addScope(scope);pr.setCustomParameters({hd:DOMAIN,login_hint:me.email});
   const r=await firebase.auth().currentUser.reauthenticateWithPopup(pr);const t=r.credential&&r.credential.accessToken;if(!t)throw new Error('許可を取得できませんでした');
-  DRV_TOKEN={t,exp:Date.now()+50*60*1000};return t}
+  GTOK[scope]={t,exp:Date.now()+50*60*1000};return t}
+const drvToken=f=>gToken('https://www.googleapis.com/auth/drive.readonly',f);
 async function impFromDrive(){
   const u=TIM.url||'',m=u.match(/\/d\/([\w-]{20,})/)||u.match(/[?&]id=([\w-]{20,})/),gid=(u.match(/gid=(\d+)/)||[])[1];if(!m){toast('URLからファイルを特定できませんでした');return}
   const id=m[1],msg=t=>{const e=$('#impDrvMsg');if(e)e.textContent=t};
