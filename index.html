@@ -80,7 +80,7 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 .szc{flex:0 0 300px}.szc b{margin-left:6px;color:var(--red)}.szr{display:flex;align-items:center;gap:6px}.szr input{flex:1}
 .orged{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fcfcfc}
 .orgrow{display:flex;align-items:flex-start;gap:6px;padding:4px 0 4px calc(var(--d)*28px);border-bottom:1px dashed #eee}.orgrow:last-child{border-bottom:0}
-.orgrow .og{width:14px;color:#aaa;padding-top:6px}.orgrow .orole{flex:0 0 170px;font-weight:600}.orgrow .oname{flex:1;min-width:140px;resize:vertical;min-height:30px;font-size:12.5px}
+.orgrow .og{width:14px;color:#aaa;padding-top:6px}.orgrow .orole{flex:0 0 170px;font-weight:600;resize:vertical;min-height:30px;font-size:12.5px;font-family:inherit}.orgrow .oname{flex:1;min-width:140px;resize:vertical;min-height:30px;font-size:12.5px}
 .orgrow .oops{display:flex;gap:3px;flex-wrap:wrap;flex:0 0 auto}.orgrow .oops .sm{padding:3px 7px}
 .orgpv{border:1px solid var(--line);border-radius:8px;padding:10px;background:#fff;margin:0 auto}.orgpv img{width:100%;display:block;cursor:grab;touch-action:none;user-select:none}.orgcv{position:relative}
 .orghl{position:absolute;pointer-events:none;border:3px solid var(--red);border-radius:3px;box-sizing:border-box;background:rgba(200,30,30,.08)}
@@ -313,7 +313,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-57</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-58</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -36490,8 +36490,8 @@ function orgFind(b,id){let r=null;orgEach(b.nodes,(n,d,par,arr,i)=>{if(n.id===id
 function orgEditor(b,bi){
   let rows='';
   orgEach(b.nodes,(n,d,par,arr,i)=>{rows+=`<div class="orgrow" style="--d:${d}"><span class="og">${d?'└':''}</span>
-    <input type="text" class="orole" value="${esc(n.role||'')}" placeholder="役職名" oninput="orgSet(${bi},'${n.id}','role',this.value)">
-    <textarea class="oname" rows="${Math.max(1,String(n.name||'').split('\n').length)}" placeholder="名前（改行で2行に）" oninput="this.rows=Math.max(1,this.value.split('\\n').length);orgSet(${bi},'${n.id}','name',this.value)">${esc(n.name||'')}</textarea>
+    <textarea class="orole" rows="${Math.max(1,String(n.role||'').split('\n').length)}" placeholder="役職名（改行できます）" oninput="this.rows=Math.max(1,this.value.split('\\n').length);orgSet(${bi},'${n.id}','role',this.value)">${esc(n.role||'')}</textarea>
+    <textarea class="oname" rows="${Math.max(1,String(n.name||'').split('\n').length)}" placeholder="名前（改行できます）" oninput="this.rows=Math.max(1,this.value.split('\\n').length);orgSet(${bi},'${n.id}','name',this.value)">${esc(n.name||'')}</textarea>
     <span class="oops"><button class="sm" onclick="orgOp(${bi},'${n.id}','child')" title="この下に枝分かれを追加">＋ 下に枝分かれ</button><button class="sm" onclick="orgOp(${bi},'${n.id}','sib')" title="同じ階層に追加">＋ 横に追加</button>
     <button class="ghost sm" onclick="orgOp(${bi},'${n.id}','up')" title="上へ" ${i===0?'disabled':''}>↑</button><button class="ghost sm" onclick="orgOp(${bi},'${n.id}','down')" title="下へ" ${i===arr.length-1?'disabled':''}>↓</button>
     <button class="ghost sm" onclick="orgOp(${bi},'${n.id}','out')" title="ひとつ上の階層へ" ${d===0?'disabled':''}>←</button><button class="ghost sm" onclick="orgOp(${bi},'${n.id}','in')" title="すぐ上の項目の下へ（階層を下げる）" ${i===0?'disabled':''}>→</button>
