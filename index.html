@@ -318,7 +318,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.01-69</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.02-70</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -36708,10 +36708,14 @@ async function applyCrop(im,c,A){
 }
 function centerCrop(W,H,r){const a=W/H;return a>r?{w:r/a,h:1,x:(1-r/a)/2,y:0}:{w:1,h:a/r,x:0,y:(1-a/r)/2}}
 // 段の並びと、各画像の枠の形（横÷縦）
-function layCells(b){const out=[];OMGen.imgLayout(b).forEach(({idx,L})=>{const G=OMGen.GAPF;b.images[idx[0]].lay=L;if(idx.length===2){out.push({k:idx[0],a:(1-G)*L.wl/L.h},{k:idx[1],a:(1-G)*(1-L.wl)/L.h})}else out.push({k:idx[0],a:1/L.h})});return out}
+function layCells(b){const out=[];OMGen.imgLayout(b).forEach(({idx,L})=>{const G=OMGen.GAPF;if(idx.every(i=>b.images[i]&&b.images[i].dataUrl))b.images[idx[0]].lay=L;else delete b.images[idx[0]].lay;if(idx.length===2){out.push({k:idx[0],a:(1-G)*L.wl/L.h},{k:idx[1],a:(1-G)*(1-L.wl)/L.h})}else out.push({k:idx[0],a:1/L.h})});return out}
 // 枠の形が変わった画像を切り抜き直す（中心と拡大率はできるだけ保つ）
 async function ensureBlockCrops(b){
   let ch=false;
+  // 画像の枠（点線）の形のまま切り抜かれてしまった1枚だけの段は、元の形に戻す
+  OMGen.imgLayout(b).forEach(({idx,L})=>{if(idx.length!==1)return;const im=b.images[idx[0]];if(!im||!im.dataUrl||!im.src||im.manual||!im.lay)return;
+    const slotH=[9/16,10/16,11/16,12/16,13/16];if(!slotH.some(h=>Math.abs(h-im.lay.h)<1e-6))return;const sa=im.src.w/im.src.h;if(!sa||Math.abs(sa*im.lay.h-1)<0.01)return;
+    im.dataUrl=im.src.dataUrl;im.w=im.src.w;im.h=im.src.h;delete im.src;delete im.crop;delete im.ar;delete im.lay;delete im._h;delete im._hl;ch=true});
   for(const c of layCells(b)){const im=b.images[c.k];if(!im||!im.dataUrl||(im.ar&&Math.abs(im.ar-c.a)/c.a<0.01))continue;
     try{const s0=imgSrc(im);let W=s0.w,H=s0.h;if(!W||!H){const el=await loadImg(s0.dataUrl);W=el.naturalWidth;H=el.naturalHeight}
       const o=im.src&&im.crop?im.crop:{x:0,y:0,w:1,h:1},cx=(o.x+o.w/2)*W,cy=(o.y+o.h/2)*H;let nh=o.h*H,nw=nh*c.a;
@@ -36774,12 +36778,12 @@ function cropClamp(){const C=CROP,s=C.s0*C.z;C.ox=Math.min(0,Math.max(C.VW-C.W*s
 function cropDraw(){const C=CROP;cropClamp();const s=C.s0*C.z,i=$('#cropModal .cropVp img');i.style.width=C.W*s+'px';i.style.height=C.H*s+'px';i.style.left=C.ox+'px';i.style.top=C.oy+'px'}
 function cropZoom(z,cx,cy){const C=CROP;z=Math.max(1,Math.min(6,z));if(cx==null){cx=C.VW/2;cy=C.VH/2}const k=z/C.z;C.ox=cx-(cx-C.ox)*k;C.oy=cy-(cy-C.oy)*k;C.z=z;$('#cropZ').value=z;cropDraw()}
 async function cropOk(){const C=CROP,s=C.s0*C.z,c={x:-C.ox/(C.W*s),y:-C.oy/(C.H*s),w:C.VW/(C.W*s),h:C.VH/(C.H*s)};
-  const im=curSec().data.blocks[C.bi].images[C.k];await applyCrop(im,c,C.rt);$('#cropModal').classList.remove('on');CROP=null;save();renderSecEd();toast('トリミングしました')}
+  const im=curSec().data.blocks[C.bi].images[C.k];await applyCrop(im,c,C.rt);im.manual=true;$('#cropModal').classList.remove('on');CROP=null;save();renderSecEd();toast('トリミングしました')}
 function cropReset(){const C=CROP;C.z=1;const c=centerCrop(C.W,C.H,C.VW/C.VH);C.ox=-c.x*C.W*C.s0;C.oy=-c.y*C.H*C.s0;$('#cropZ').value=1;cropDraw()}
 document.addEventListener('pointerdown',e=>{const vp=e.target.closest&&e.target.closest('#cropModal .cropVp');if(!vp||!CROP)return;e.preventDefault();const sx=e.clientX,sy=e.clientY,ox=CROP.ox,oy=CROP.oy;
   const mv=ev=>{CROP.ox=ox+ev.clientX-sx;CROP.oy=oy+ev.clientY-sy;cropDraw()},up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
 document.addEventListener('wheel',e=>{const vp=e.target.closest&&e.target.closest('#cropModal .cropVp');if(!vp||!CROP)return;e.preventDefault();const r=vp.getBoundingClientRect();cropZoom(CROP.z*(e.deltaY<0?1.1:1/1.1),e.clientX-r.left,e.clientY-r.top)},{passive:false});
-async function imgReplace(arr,k,inp){const f=inp.files[0];if(!f)return;try{const old=arr[k]||{};const a=await readImages(f);if(!a.length)return;arr[k]=a[0];if(old.slot)arr[k].slot=old.slot;if(old.lay)arr[k].lay=old.lay;if(old.solo)arr[k].solo=true;if(a.length>1)arr.splice(k+1,0,...a.slice(1));save();reImgs();toast('画像を差し替えました')}catch(e){toast('画像を読み込めませんでした')}}
+async function imgReplace(arr,k,inp){const f=inp.files[0];if(!f)return;try{const old=arr[k]||{};const a=await readImages(f);if(!a.length)return;arr[k]=a[0];if(old.slot)arr[k].slot=old.slot;if(old.lay&&old.dataUrl&&old.lay.n===2)arr[k].lay=old.lay;if(old.solo)arr[k].solo=true;if(a.length>1)arr.splice(k+1,0,...a.slice(1));save();reImgs();toast('画像を差し替えました')}catch(e){toast('画像を読み込めませんでした')}}
 document.addEventListener('dragstart',e=>{
   const ch=e.target.closest&&e.target.closest('.ch');
   if(ch){const td=ch.closest('td[data-cell]');DRAG={cell:td.dataset.cell.split(',').map(Number)};td.classList.add('dragging');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain','c');e.dataTransfer.setDragImage(td,10,10)}catch(x){}return}
