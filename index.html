@@ -318,7 +318,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.02-70</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.02-71</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35648,9 +35648,11 @@ function splitStaffRadio(p){const i=(p.sections||[]).findIndex(s=>s.kind==='tabl
 const colIx=(cols,re)=>(cols||[]).findIndex(c=>re.test(String(c.name||'')));
 function radioSec(p){return p&&(p.sections||[]).find(x=>x.kind==='table'&&/^トランシーバー/.test(x.title||'')&&colIx(x.data&&x.data.columns,/使用者/)>=0)}
 function staffSec(p){const r=radioSec(p);return p&&(p.sections||[]).find(x=>x!==r&&x.kind==='table'&&/スタッフ|関係者/.test(x.title||'')&&colIx(x.data&&x.data.columns,/氏名|名前/)>=0)}
-function staffPeople(p){const S=staffSec(p);if(!S)return [];const c=S.data.columns,ir=colIx(c,/役割|ポジション|担当/),io=colIx(c,/所属|会社/),inm=colIx(c,/氏名|名前/),seen=new Set(),out=[];
-  (S.data.rows||[]).forEach(r=>{const role=ir>=0?String(r[ir]||'').trim():'',org=io>=0?String(r[io]||'').trim():'',name=inm>=0?String(r[inm]||'').trim():'';if(!role&&!name)return;
-    const key=name?name+'|'+org:'@'+role+'|'+org;if(seen.has(key))return;seen.add(key);out.push({key,role,org,name,label:role&&name?role+'：'+name:name||role})});return out}
+function staffPeople(p){const S=staffSec(p);if(!S)return [];const c=S.data.columns,ir=colIx(c,/役割|ポジション|担当/),ik=colIx(c,/区分|部署|チーム|職種/),io=colIx(c,/所属|会社/),inm=colIx(c,/氏名|名前/),seen=new Set(),out=[];
+  const g=(r,k)=>k>=0?String(r[k]||'').trim():'';const rows=(S.data.rows||[]).map(r=>{const org=g(r,io),name=g(r,inm);let role=g(r,ir)||g(r,ik);if(!role&&!name&&!org)return null;return {role,org,name}}).filter(Boolean);
+  const tot={},cnt={};rows.forEach(x=>{if(!x.name){const b=(x.role||x.org||'スタッフ')+'|'+x.org;tot[b]=(tot[b]||0)+1}});
+  rows.forEach(x=>{if(x.name){const key=x.name+'|'+x.org;if(seen.has(key))return;seen.add(key);out.push({key,role:x.role,org:x.org,name:x.name,label:x.role?x.role+'：'+x.name:x.name});return}
+    const base=x.role||x.org||'スタッフ',b=base+'|'+x.org,n=cnt[b]=(cnt[b]||0)+1;out.push({key:'@'+b+'#'+n,role:base,org:x.org,name:'',label:base+(tot[b]>1?'（'+n+'）':'')})});return out}
 function LINKCOL(d,bi){if(bi!=null)return [];const R=radioSec(P);if(!(R&&R.data===d&&R.data.link!==false&&staffSec(P)))return [];return [colIx(d.columns,/使用者/),colIx(d.columns,/予備/)].filter(k=>k>=0)}
 // 各人の系統（radioAsg[key]={main,sub}）。使用者の欄・予備の欄はここから自動で作る
 function syncRadio(p){const R=radioSec(p);if(!R||R.data.link===false||!staffSec(p))return;const d=R.data,ppl=staffPeople(p);
