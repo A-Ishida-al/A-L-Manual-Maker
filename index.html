@@ -36679,7 +36679,7 @@ function impSheet(){const S=TIM.sheets[TIM.si],R=S.rows;
   TIM.hr=hr;TIM.pr=pr;TIM.mode=pr>=0?'cols':'rows';if(!TIM.how2)TIM.how2='pick';impAuto();impColsInit();impSkipEmpty();impRender()}
 const CHECKONLY=/^[\s✔✓☑〇○◯●×✗✕\uFE0E\uFE0F]+$/;
 function impColsInit(){const {head,recs}=impRecords();const T=impTarget();TIM.seq=(T.columns||[]).some(c=>/^no\.?$|^番号$|^#$/i.test(String(c.name||'').trim()))||!(T.columns||[]).length;
-  TIM.cols=new Set(head.map((h,j)=>j).filter(j=>{if(TIM.seq&&/^no\.?$|^番号$|^#$/i.test(String(h||'').trim()))return false;const v=recs.map(r=>r[j]||'').filter(Boolean);if(!v.length)return false;const nn=v.filter(x=>!/^[\d,.\s]+$/.test(x));return !(nn.length&&nn.every(x=>CHECKONLY.test(x)))}))}
+  TIM.cols=new Set(head.map((h,j)=>j).filter(j=>{if(TIM.seq&&/^no\.?$|^番号$|^#$/i.test(String(head[j]||'').trim()))return false;const v=recs.map(r=>r[j]||'').filter(Boolean);if(!v.length)return false;const nn=v.filter(x=>!/^[\d,.\s]+$/.test(x));return !(nn.length&&nn.every(x=>CHECKONLY.test(x)))}))}
 const impPick=()=>TIM.mode==='rows'&&TIM.how2==='pick';
 function impPickCols(){const {head}=impRecords();return head.map((h,j)=>j).filter(j=>TIM.cols.has(j))}
 function impRecords(){const S=TIM.sheets[TIM.si],R=S.rows;
