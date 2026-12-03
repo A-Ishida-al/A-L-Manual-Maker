@@ -104,6 +104,7 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 #fdWhere{font-size:12px;border-top:1px solid #eee;padding-top:6px;display:flex;flex-direction:column;gap:2px}#fdWhere:empty{display:none}#fdWhere span{color:#555;word-break:break-all}#fdWhere mark{background:#ffe066;padding:0 1px}
 .findhit{outline:3px solid #ffcc00!important;outline-offset:1px;box-shadow:0 0 0 6px rgba(255,204,0,.25)!important}
 .lcaps{display:flex}.lcaps input{font-size:12px;padding:4px 6px;text-align:center}
+.impmerge{margin:10px 0 0;padding:10px 12px;background:#fff8e6;border:1px solid #f1d08a;border-radius:8px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px}.impmerge .f{margin:0;display:flex;gap:8px;align-items:center}.impmerge .f span{white-space:nowrap}.impmerge select{width:auto}
 .hcol{display:inline-flex;gap:4px;align-items:center}.hsw{display:inline-block;width:18px;height:18px;border:1px solid #aaa;border-radius:4px}.csw.sm2{width:20px;height:20px;min-width:20px;border-radius:4px;border-color:#bbb}.csw.sm2.on{outline:2px solid #333;outline-offset:1px}.vopt label{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}.vopt select{width:auto;padding:2px 6px}.vopt{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:-2px 0 8px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}
 .imgcol{display:flex;gap:4px;align-items:center;font-size:11px;color:#555;margin-top:3px}
 .tcimg{position:relative;border:1px dashed #c9c9c9;border-radius:4px;min-height:58px;display:flex;align-items:center;justify-content:center;background:#fafafa;cursor:pointer;padding:3px}
@@ -333,7 +334,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.03-88</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.03-89</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -36602,7 +36603,7 @@ function reImgs(){if(TAB==='manual')renderSecEd();else render()}
 // ---------- Excel・スプレッドシートから表に取り込む ----------
 let TIM=null;
 function impTarget(){return TIM.bi==null?curSec().data:curSec().data.blocks[TIM.bi]}
-function openImp(bi){TIM={bi,sheets:[],si:0,hr:0,map:[],mode:'rows',skip:new Set(),how:'replace'};$('#timPaste').value='';$('#timBody').innerHTML='';$('#timGo').disabled=true;$('#timModal').classList.add('on');setTimeout(()=>$('#timPaste').focus(),50)}
+function openImp(bi){TIM={bi,sheets:[],si:0,hr:0,map:[],mode:'rows',skip:new Set(),how:'replace',how3:null,rad:null};$('#timPaste').value='';$('#timBody').innerHTML='';$('#timGo').disabled=true;$('#timModal').classList.add('on');setTimeout(()=>$('#timPaste').focus(),50)}
 function parseDelim(t,d){const rows=[];let row=[],c='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
   else if(ch==='"'&&c==='')q=true;else if(ch===d){row.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(c);rows.push(row);row=[];c=''}else c+=ch}
   if(c!==''||row.length){row.push(c);rows.push(row)}return rows}
@@ -36678,7 +36679,7 @@ function impSheet(){const S=TIM.sheets[TIM.si],R=S.rows;
   TIM.hr=hr;TIM.pr=pr;TIM.mode=pr>=0?'cols':'rows';if(!TIM.how2)TIM.how2='pick';impAuto();impColsInit();impSkipEmpty();impRender()}
 const CHECKONLY=/^[\s✔✓☑〇○◯●×✗✕\uFE0E\uFE0F]+$/;
 function impColsInit(){const {head,recs}=impRecords();const T=impTarget();TIM.seq=(T.columns||[]).some(c=>/^no\.?$|^番号$|^#$/i.test(String(c.name||'').trim()))||!(T.columns||[]).length;
-  TIM.cols=new Set(head.map((h,j)=>j).filter(j=>{const v=recs.map(r=>r[j]||'').filter(Boolean);if(!v.length)return false;const nn=v.filter(x=>!/^[\d,.\s]+$/.test(x));return !(nn.length&&nn.every(x=>CHECKONLY.test(x)))}))}
+  TIM.cols=new Set(head.map((h,j)=>j).filter(j=>{if(TIM.seq&&/^no\.?$|^番号$|^#$/i.test(String(h||'').trim()))return false;const v=recs.map(r=>r[j]||'').filter(Boolean);if(!v.length)return false;const nn=v.filter(x=>!/^[\d,.\s]+$/.test(x));return !(nn.length&&nn.every(x=>CHECKONLY.test(x)))}))}
 const impPick=()=>TIM.mode==='rows'&&TIM.how2==='pick';
 function impPickCols(){const {head}=impRecords();return head.map((h,j)=>j).filter(j=>TIM.cols.has(j))}
 function impRecords(){const S=TIM.sheets[TIM.si],R=S.rows;
@@ -36699,12 +36700,48 @@ function impRender(){const T=impTarget(),{head,recs}=impRecords(),S=TIM.sheets;i
     ${S.length>1?`<label class="f"><span>シート</span><select onchange="TIM.si=+this.value;impSheet()">${S.map((x,i)=>`<option value="${i}" ${i===TIM.si?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:''}
     ${TIM.pr>=0?`<label class="f"><span>読み方</span><select onchange="TIM.mode=this.value;impAuto();impSkipEmpty();impRender()"><option value="rows" ${TIM.mode==='rows'?'selected':''}>1行＝1人</option><option value="cols" ${TIM.mode==='cols'?'selected':''}>見出しの「会社 / 名前（役割）」から読む</option></select></label>`:''}
     ${TIM.mode==='rows'?`<label class="f"><span>見出しの行</span><select onchange="TIM.hr=+this.value;impAuto();impSkipEmpty();impRender()">${S[TIM.si].rows.slice(0,15).map((r,i)=>`<option value="${i}" ${i===TIM.hr?'selected':''}>${i+1}行目：${esc(r.filter(x=>x).slice(0,4).join('／').slice(0,40))}</option>`).join('')}</select></label>`:''}
-    <label class="f"><span>入れ方</span><select onchange="TIM.how=this.value"><option value="replace" ${TIM.how==='replace'?'selected':''}>今の表の中身を置き換える</option><option value="append" ${TIM.how==='append'?'selected':''}>今の表の下に追加する</option></select></label></div>
+    <label class="f"><span>入れ方</span><select onchange="TIM.how=this.value;impRender()"><option value="replace" ${TIM.how==='replace'?'selected':''}>今の表の中身を置き換える</option><option value="append" ${TIM.how==='append'?'selected':''}>今の表の下に追加する</option></select></label></div>
     ${TIM.mode==='rows'?impHow2():''}
     <p class="hint" style="margin:10px 0 4px">表の列ごとに、どの列の内容を入れるか選んでください。入れたくない行はチェックを外します。</p>
     <div class="imptbl"><table><thead><tr><th></th>${(T.columns||[]).map((c,ci)=>`<th>${esc(c.name)}<br><select onchange="TIM.map[${ci}]=this.value;impSkipEmpty();impRender()"><option value="">（空欄のまま）</option><option value="seq" ${TIM.map[ci]==='seq'?'selected':''}>（1から連番）</option>${head.map((h,j)=>`<option value="${j}" ${TIM.map[ci]===String(j)?'selected':''}>${esc(h.replace(/\n/g,' ').slice(0,24))}</option>`).join('')}</select></th>`).join('')}</tr></thead><tbody>${pv||'<tr><td colspan="99" class="hint">行がありません</td></tr>'}</tbody></table></div>
-    <p class="hint">${kept}行を取り込みます</p>`;
+    ${TIM.how==='append'?'':impMergeUI()}
+    <p class="hint">${TIM.how!=='append'&&TIM.how3==='merge'?`${kept}行を読み込み、追加・変更のあった所だけ今の表に反映します。`:`${kept}行を取り込みます`}</p>`;
   $('#timGo').disabled=!kept;}
+// ---------- 取り込み：今の表とほぼ同じなら「更新分だけ反映」 ----------
+const IMP_SEQ=/^no\.?$|^番号$|^#$/i,impNorm=x=>String(x??'').replace(/[\s　]+/g,'').toLowerCase();
+function impNew(){// 取り込み後の列名と行（連番列は除く）
+  const T=impTarget(),{head,recs}=impRecords();
+  if(impPick()){const pc=impPickCols().filter(j=>!IMP_SEQ.test(String(head[j]||'').trim()));return {names:pc.map(j=>head[j]),rows:recs.filter((r,i)=>!TIM.skip.has(i)).map(r=>pc.map(j=>r[j]||''))}}
+  const cs=(T.columns||[]).map((c,ci)=>ci).filter(ci=>TIM.map[ci]!=='seq');
+  return {names:cs.map(ci=>T.columns[ci].name),rows:recs.filter((r,i)=>!TIM.skip.has(i)).map(r=>cs.map(ci=>{const m=TIM.map[ci];return m===''?'':(r[+m]||'')}))}}
+function impKeyer(names){const ni=names.findIndex(n=>/氏名|名前|name/i.test(n||''));
+  return r=>{const v=ni>=0?impNorm(r[ni]):'';return v?'N:'+v:'R:'+r.map(impNorm).join('|')}}
+function impDiff(){const T=impTarget(),cols=T.columns||[],nw=impNew();if(!nw.rows.length)return null;
+  const tix=nw.names.map(n=>cols.findIndex(c=>impNorm(c.name)===impNorm(n)));if(tix.some(i=>i<0))return null;// 列が合わない＝別のリスト
+  const cur=(T.rows||[]).filter(r=>r.some((v,i)=>!IMP_SEQ.test(String((cols[i]||{}).name||'').trim())&&v&&(typeof v==='object'?v.dataUrl:String(v).trim())));if(!cur.length)return null;
+  const key=impKeyer(nw.names),curKey=r=>key(tix.map(i=>typeof r[i]==='object'?'':r[i]||'')),nk=new Map();nw.rows.forEach(r=>nk.set(key(r),r));
+  let same=0,chg=0;const ck=new Set();cur.forEach(r=>{const k=curKey(r);ck.add(k);const n=nk.get(k);if(!n)return;same++;if(n.some((v,j)=>typeof r[tix[j]]!=='object'&&impNorm(v)!==impNorm(r[tix[j]])))chg++});
+  const add=nw.rows.filter(r=>!ck.has(key(r))).length,gone=cur.length-same;
+  return {similar:same/cur.length>=0.5,same,chg,add,gone,tix,nw,key,curKey}}
+function impMerge(D){const T=impTarget(),cols=T.columns||[];let last=-1;
+  const idx=new Map();T.rows.forEach((r,i)=>{const k=D.curKey(r);if(!idx.has(k))idx.set(k,i)});
+  D.nw.rows.forEach(n=>{const k=D.key(n);const i=idx.has(k)?idx.get(k):-1;
+    if(i>=0){const r=T.rows[i];D.tix.forEach((ti,j)=>{if(typeof r[ti]!=='object')r[ti]=n[j]});last=i;return}
+    const r=cols.map(()=>'');D.tix.forEach((ti,j)=>r[ti]=n[j]);T.rows.splice(last+1,0,r);last++;
+    idx.forEach((v,kk)=>{if(v>=last)idx.set(kk,v+1)});idx.set(k,last)});
+  const si=cols.findIndex(c=>IMP_SEQ.test(String(c.name||'').trim()));if(si>=0){let n=0;T.rows.forEach(r=>{if(r.some((v,i)=>i!==si&&v&&(typeof v==='object'?v.dataUrl:String(v).trim())))r[si]=String(++n)})}}
+function impMergeUI(){const D=TIM.diff=impDiff(),T=impTarget(),stf=staffSec(P)&&staffSec(P).data===T&&radioSec(P);
+  if(!D||!D.similar){TIM.how3='new'}else if(!TIM.how3)TIM.how3='merge';
+  const how=D&&D.similar?`<div class="impmerge"><b>今の表とほぼ同じリストです</b>（一致 ${D.same}件／追加 ${D.add}件／内容が変わった ${D.chg}件${D.gone?`／元のリストにない ${D.gone}件`:''}）
+    <label class="f"><span>入れ方</span><select onchange="TIM.how3=this.value;TIM.rad=null;impRender()"><option value="merge" ${TIM.how3==='merge'?'selected':''}>追加・変更のあった所だけ更新する（今の表を残す）</option><option value="new" ${TIM.how3==='new'?'selected':''}>新規で取り込む（今の表を置き換え）</option></select></label>
+    ${TIM.how3==='merge'?`<span class="hint">今の表の並び・写真・手で直した列はそのままです。${D.gone?'元のリストにない行は消さずに残します。':''}</span>`:''}</div>`:'';
+  const rad=TIM.rad||(TIM.how3==='merge'?'keep':'reset');
+  const rr=stf?`<div class="impmerge"><label class="f"><span>トランシーバー系統</span><select onchange="TIM.rad=this.value"><option value="keep" ${rad==='keep'?'selected':''}>今の割り当てを残して、追加・変更を反映する</option><option value="reset" ${rad==='reset'?'selected':''}>割り当てをリセットする</option></select></label></div>`:'';
+  return how+rr}
+function impRadAfter(){const T=impTarget(),stf=staffSec(P)&&staffSec(P).data===T&&radioSec(P);if(!stf)return '';
+  const rad=TIM.rad||(TIM.how3==='merge'?'keep':'reset');if(rad==='reset'){radioReset(true);return '（トランシーバー系統の割り当てはリセットしました）'}return '（トランシーバー系統は今の割り当てを残して反映しました）'}
+function impDoMerge(){impMerge(TIM.diff);const D=TIM.diff,msg=impRadAfter();$('#timModal').classList.remove('on');save();renderSecEd();renderSecListBadges&&renderSecListBadges();
+  toast(`更新しました：追加 ${D.add}件・変更 ${D.chg}件`+msg)}
 function impHow2(){return `<label class="f"><span>列の合わせ方</span><select onchange="TIM.how2=this.value;impSkipEmpty();impRender()"><option value="pick" ${TIM.how2==='pick'?'selected':''}>元の表の列を選んで、そのまま使う</option><option value="map" ${TIM.how2==='map'?'selected':''}>今の表の列に当てはめる</option></select></label>`}
 function impRenderPick(){const {head,recs}=impRecords(),S=TIM.sheets,pc=impPickCols();
   let kept=0;const pv=recs.map((r,i)=>{const on=!TIM.skip.has(i);if(on)kept++;return `<tr class="${on?'':'off'}"><td><input type="checkbox" ${on?'checked':''} onchange="this.checked?TIM.skip.delete(${i}):TIM.skip.add(${i});impRender()"></td>${TIM.seq?`<td>${on?kept:''}</td>`:''}${pc.map(j=>`<td>${esc(r[j]||'')}</td>`).join('')}</tr>`}).join('');
@@ -36715,19 +36752,20 @@ function impRenderPick(){const {head,recs}=impRecords(),S=TIM.sheets,pc=impPickC
     <p class="hint" style="margin:10px 0 4px"><b>使う列</b>にチェックを入れてください（チェックの列がそのまま表の列になります）。入れたくない<b>行</b>は左のチェックを外します。</p>
     <div class="impcols"><label class="seq"><input type="checkbox" ${TIM.seq?'checked':''} onchange="TIM.seq=this.checked;impRender()"> 先頭に NO.（連番）を付ける</label>${head.map((h,j)=>`<label class="${TIM.cols.has(j)?'on':''}"><input type="checkbox" ${TIM.cols.has(j)?'checked':''} onchange="this.checked?TIM.cols.add(${j}):TIM.cols.delete(${j});impSkipEmpty();impRender()"> ${esc(h.replace(/\n/g,' ').slice(0,20))}</label>`).join('')}</div>
     <div class="imptbl"><table><thead><tr><th></th>${TIM.seq?'<th>NO.</th>':''}${pc.map(j=>`<th>${esc(head[j])}</th>`).join('')}</tr></thead><tbody>${pv||'<tr><td colspan="99" class="hint">行がありません</td></tr>'}</tbody></table></div>
-    <p class="hint">${pc.length}列・${kept}行を取り込みます。<b>今の表の列と中身は、この内容に置き換わります。</b>列名はあとから表の上で変えられます。</p>`;
+    ${impMergeUI()}
+    <p class="hint">${TIM.how3==='merge'?`${kept}行を読み込み、追加・変更のあった所だけ今の表に反映します。`:`${pc.length}列・${kept}行を取り込みます。<b>今の表の列と中身は、この内容に置き換わります。</b>列名はあとから表の上で変えられます。`}</p>`;
   $('#timGo').disabled=!kept||!pc.length;}
-function impApply(){if(impPick())return impApplyPick();const T=impTarget(),{recs}=impRecords(),cols=T.columns||[];T.rows=T.rows||[];
+function impApply(){if((impPick()||TIM.how!=='append')&&TIM.how3==='merge'&&TIM.diff&&TIM.diff.similar)return impDoMerge();if(impPick())return impApplyPick();const T=impTarget(),{recs}=impRecords(),cols=T.columns||[];T.rows=T.rows||[];
   const base=TIM.how==='append'?T.rows.length:0,out=[];let k=0;
   recs.forEach((r,i)=>{if(TIM.skip.has(i))return;k++;out.push(cols.map((c,ci)=>{const m=TIM.map[ci];return m==='seq'?String(base+k):m===''?'':(r[+m]||'')}))});
-  const rr=TIM.how==='replace'&&staffSec(P)&&staffSec(P).data===T&&radioReset(true);
+  const msg=TIM.how==='replace'?impRadAfter():'';
   if(TIM.how==='replace')T.rows=out;else T.rows.push(...out);
-  $('#timModal').classList.remove('on');save();renderSecEd();renderSecListBadges&&renderSecListBadges();toast(out.length+'行を取り込みました')}
+  $('#timModal').classList.remove('on');save();renderSecEd();renderSecListBadges&&renderSecListBadges();toast(out.length+'行を取り込みました'+msg)}
 function impApplyPick(){const T=impTarget(),{head,recs}=impRecords(),pc=impPickCols(),use=recs.filter((r,i)=>!TIM.skip.has(i));
   const cols=pc.map(j=>{const L=Math.max(String(head[j]).length,...use.map(r=>String(r[j]||'').split('\n').reduce((a,l)=>Math.max(a,l.length),0)));return {name:head[j],w:Math.round(Math.max(0.8,Math.min(4,L/4))*10)/10,align:L<=3?'center':'left'}});
   T.columns=(TIM.seq?[{name:'NO.',w:0.7,align:'center'}]:[]).concat(cols);T.rows=use.map((r,i)=>(TIM.seq?[String(i+1)]:[]).concat(pc.map(j=>r[j]||'')));
-  const rr=staffSec(P)&&staffSec(P).data===T&&radioReset(true);
-  $('#timModal').classList.remove('on');save();renderSecEd();renderSecListBadges&&renderSecListBadges();toast(T.columns.length+'列・'+T.rows.length+'行を取り込みました'+(rr?'（トランシーバー系統の割り当てはリセットしました）':''))}
+  const msg=impRadAfter();
+  $('#timModal').classList.remove('on');save();renderSecEd();renderSecListBadges&&renderSecListBadges();toast(T.columns.length+'列・'+T.rows.length+'行を取り込みました'+msg)}
 // ---------- 大きさ（本文幅に対する％） ----------
 function sizeCtl(b,bi,target){const w=b.width||100;return `<label class="f szc"><span>大きさ（本文の横幅に対して）<b id="szv${bi}">${w}%</b></span><span class="szr"><button class="ghost sm" onclick="szStep(${bi},-10,'${target}')">－</button><input type="range" min="20" max="100" step="5" value="${w}" id="szr${bi}" oninput="szSet(${bi},this.value,'${target}')"><button class="ghost sm" onclick="szStep(${bi},10,'${target}')">＋</button></span></label>`}
 function szSet(bi,v,target){v=Math.max(20,Math.min(100,Number(v)||100));const b=curSec().data.blocks[bi];b.width=v;$('#szv'+bi).textContent=v+'%';$('#szr'+bi).value=v;const el=$('#'+target);if(/^imgs/.test(target)){clearTimeout(window._szT);window._szT=setTimeout(renderSecEd,120)}else if(el)el.style.maxWidth=Math.round(760*v/100)+'px';save()}
