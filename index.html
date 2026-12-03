@@ -104,7 +104,7 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 #fdWhere{font-size:12px;border-top:1px solid #eee;padding-top:6px;display:flex;flex-direction:column;gap:2px}#fdWhere:empty{display:none}#fdWhere span{color:#555;word-break:break-all}#fdWhere mark{background:#ffe066;padding:0 1px}
 .findhit{outline:3px solid #ffcc00!important;outline-offset:1px;box-shadow:0 0 0 6px rgba(255,204,0,.25)!important}
 .lcaps{display:flex}.lcaps input{font-size:12px;padding:4px 6px;text-align:center}
-.vopt{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:-2px 0 8px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}
+.tdir{display:inline-flex;gap:10px;align-items:center}.vopt label{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}.vopt select{width:auto;padding:2px 6px}.vopt{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:-2px 0 8px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}
 .imgcol{display:flex;gap:4px;align-items:center;font-size:11px;color:#555;margin-top:3px}
 .tcimg{position:relative;border:1px dashed #c9c9c9;border-radius:4px;min-height:58px;display:flex;align-items:center;justify-content:center;background:#fafafa;cursor:pointer;padding:3px}
 .tcimg img{max-width:100%;max-height:110px;display:block}.tcimg.empty span{font-size:10.5px;color:#999;text-align:center;line-height:1.4}.tcimg.on,.tcimg.drag{outline:2px solid var(--red)}
@@ -333,7 +333,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.03-82</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.03-83</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35601,7 +35601,7 @@ function tableEditor(d,bi=null){
   const T=bi==null?'curSec().data':`curSec().data.blocks[${bi}]`;
   const cols=d.columns||[],rows=d.rows||(d.rows=[]);
   const opts=bi==null?'':`<div style="display:flex;gap:14px;margin-bottom:8px"><label><input type="checkbox" ${d.header!==false?'checked':''} onchange="${T}.header=this.checked;save();renderSecEd()"> 1行目を見出し行にする</label><label><input type="checkbox" ${d.firstColShade?'checked':''} onchange="${T}.firstColShade=this.checked;save()"> 左端の列に色を付ける（項目：内容 の表）</label></div>`;
-  const vopt=bi==null?'':`<div class="vopt"><label><input type="checkbox" ${d.num?'checked':''} onchange="${T}.num=this.checked;save()"> <b>番号（No.1, No.2…）を付ける</b></label><label><input type="checkbox" ${d.vertical?'checked':''} onchange="${T}.vertical=this.checked;save();renderSecEd()"> <b>縦の表にする</b>（1件を縦1列に並べ、横に足していく。写真つきの一覧向き）</label>${d.vertical?`<label>横に <select onchange="${T}.perRow=Number(this.value);save()">${[2,3,4,5].map(n=>`<option ${(d.perRow||2)===n?'selected':''}>${n}</option>`).join('')}</select> 件で次の段へ</label><label><input type="checkbox" ${d.labels!==false?'checked':''} onchange="${T}.labels=this.checked;save()"> 左端に項目名（写真・数量など）を出す</label>`:''}</div>`;
+  const vopt=bi==null?'':`<div class="vopt"><span class="tdir"><b>表の向き：</b><label><input type="radio" name="tdir${bi}" ${!d.vertical?'checked':''} onchange="${T}.vertical=false;save();renderSecEd()"> 横（1件＝1行）</label><label><input type="radio" name="tdir${bi}" ${d.vertical?'checked':''} onchange="${T}.vertical=true;save();renderSecEd()"> 縦（1件＝1列、横に足していく）</label></span>${d.vertical?`<label>横に <select onchange="${T}.perRow=Number(this.value);save()">${[2,3,4,5].map(n=>`<option ${(d.perRow||2)===n?'selected':''}>${n}</option>`).join('')}</select> 件で次の段へ</label><label><input type="checkbox" ${d.labels!==false?'checked':''} onchange="${T}.labels=this.checked;save()"> 左端に項目名（写真・数量など）を出す</label>`:''}<label><input type="checkbox" ${d.num?'checked':''} onchange="${T}.num=this.checked;save()"> 番号（No.1, No.2…）を付ける</label></div>`;
   const core=`${opts}${vopt}
   <div class="impbar"><button class="sm" onclick="openImp(${bi})">📥 Excel・スプレッドシートから取り込む</button><span class="hint">すでに作ってあるリストを読み込んで、この表を埋めます</span></div>
   <div class="hint" style="margin-bottom:6px">列名・幅の比率・揃え</div>
