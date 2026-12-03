@@ -333,7 +333,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.03-86</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.03-87</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31849,7 +31849,7 @@ MAX: 9026 };
             if (!row) { kids.push(cell([P([R('')])], { w })); continue; }
             const v = row[ci];
             if (v && typeof v === 'object') kids.push(cell([(v.dataUrl && image(v, w - 160, Math.round(CH * 0.16), AlignmentType.CENTER)) || P([R('')])], { w, valign: VerticalAlign.CENTER }));
-            else kids.push(cell(cellParas(sub(c.img ? '' : (v || ''), V), ts, ci === 1 || c.align === 'center' ? AlignmentType.CENTER : AlignmentType.LEFT, ci === 1 && !c.img), { w, valign: VerticalAlign.CENTER }));
+            else kids.push(cell(cellParas(sub(c.img ? '' : (v || ''), V), ts, AlignmentType.CENTER, ci === 1 && !c.img), { w, valign: VerticalAlign.CENTER }));
           }
           trs.push(new TableRow(c.img ? { cantSplit: true, height: { value: vertImgMin(iw), rule: HeightRule.ATLEAST }, children: kids } : { cantSplit: true, children: kids }));
         });
