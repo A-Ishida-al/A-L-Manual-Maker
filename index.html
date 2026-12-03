@@ -103,6 +103,7 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 #findBar .fdopt{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:12px;color:#444;margin:2px 0 4px}#findBar .fdopt .hint{font-size:11px}
 #fdWhere{font-size:12px;border-top:1px solid #eee;padding-top:6px;display:flex;flex-direction:column;gap:2px}#fdWhere:empty{display:none}#fdWhere span{color:#555;word-break:break-all}#fdWhere mark{background:#ffe066;padding:0 1px}
 .findhit{outline:3px solid #ffcc00!important;outline-offset:1px;box-shadow:0 0 0 6px rgba(255,204,0,.25)!important}
+.lcaps{display:flex}.lcaps input{font-size:12px;padding:4px 6px;text-align:center}
 .toend{display:block;margin:6px 0 0;font-size:13px}.toendmk{color:#666;font-size:10px}
 .todo .tr input.ready{border-color:#e0b100;box-shadow:0 0 0 3px rgba(255,214,0,.25)}
 .varpanel{border-top:1px solid #eee;background:#fafafa}.vph{display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:pointer;font-size:12.5px}.vph .hint{font-size:11px;flex:1}.vph i{font-style:normal;color:#888}
@@ -327,7 +328,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.03-76</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.03-77</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31197,9 +31198,10 @@ MAX: 9026 };
       floor: () => S('image', '運営オペレーション', 'ブース図面', { images: [], before: '', after: '' }),
       guide: () => S('image', '運営オペレーション', '誘導計画', { images: [], before: '', after: '■ 混雑時の対応\n・列整理を行い待機列を作る。\n・整理券配布も行う。' }),
       crowd: () => S('text', '運営オペレーション', '混雑時対応・待機列運用', { body: TXT.crowd }),
-      distribution: () => S('table', '展示・配布物', '配布物 一覧・配布フロー', tbl(
-        [['配布物', 3, 'left'], ['総数', 1.5, 'center'], ['配布場所', 2, 'left'], ['配布方法・条件', 4, 'left']], [['', '', '', '']],
-        '', '■ 配布のポイント\n・毎朝の朝礼で残数を共有し、閉場後に実配布数と残数を記録する。\n・申請にない配布物を勝手に配らないこと（事務局規定）。')),
+      distribution: () => S('blocks', '展示・配布物', '配布物 一覧・配布フロー', { blocks: [
+        { type: 'table', header: true, ...tbl([['配布物', 3, 'left'], ['総数', 1.5, 'center'], ['配布場所', 2, 'left'], ['配布方法・条件', 4, 'left']], [['', '', '', '']]) },
+        { type: 'image', images: [{ slot: '配布物の写真', w: 16, h: 10 }], width: 100, caps: true },
+        { type: 'text', body: '■ 配布のポイント\n・毎朝の朝礼で残数を共有し、閉場後に実配布数と残数を記録する。\n・申請にない配布物を勝手に配らないこと（事務局規定）。' }] }, { pages: 'auto' }),
       bento: () => S('table', '資料', 'お弁当', tbl(
         [['メニュー', 3, 'left'], ['日付1', 1, 'center'], ['日付2', 1, 'center'], ['日付3', 1, 'center'], ['合計', 1, 'center']], [['', '', '', '', '']],
         '※当日 10:30〜12:00 の間にブースまでお届けします。\n※空箱やゴミの回収はいたしません。\n※現地受取担当：{{運営統括}}（{{運営統括TEL}}）')),
@@ -31259,10 +31261,10 @@ MAX: 9026 };
         { type: 'image', images: [{ slot: '誘導計画図（待機列・導線）', w: 16, h: 9 }], width: 100 },
         { type: 'text', body: TXT.stdGuide }] }, { pages: 'auto' }),
       stdStage: () => S('text', '運営オペレーション', 'ステージ進行', { body: TXT.stdStage }),
-      stdDistribution: () => S('table', '運営オペレーション', '配布物一覧', tbl(
-        [['配布物', 3, 'left'], ['数量', 1.2, 'center'], ['配布場所', 2, 'left'], ['配布対象・条件', 4, 'left']],
-        [['〔配布物名〕', '', '受付', '〔例：当選者全員に1つずつ〕'], ['', '', '', '']],
-        '', '■ 配布のポイント\n・配布物は開場前に数量を確認し、閉場後に実配布数と残数を運営統括へ報告する。\n・決められた条件以外で配布しないこと。')),
+      stdDistribution: () => S('blocks', '運営オペレーション', '配布物一覧', { blocks: [
+        { type: 'table', header: true, ...tbl([['配布物', 3, 'left'], ['数量', 1.2, 'center'], ['配布場所', 2, 'left'], ['配布対象・条件', 4, 'left']], [['〔配布物名〕', '', '受付', '〔例：当選者全員に1つずつ〕'], ['', '', '', '']]) },
+        { type: 'image', images: [{ slot: '配布物の写真', w: 16, h: 10 }], width: 100, caps: true },
+        { type: 'text', body: '■ 配布のポイント\n・配布物は開場前に数量を確認し、閉場後に実配布数と残数を運営統括へ報告する。\n・決められた条件以外で配布しないこと。' }] }, { pages: 'auto' }),
       stdSign: () => S('blocks', '運営オペレーション', '制作物・サイン計画', { blocks: [
         { type: 'image', images: [{ slot: 'サイン・制作物1', w: 4, h: 3 }, { slot: 'サイン・制作物2', w: 4, h: 3 }, { slot: 'サイン・制作物3', w: 4, h: 3 }], width: 100 },
         { type: 'table', columns: [{ name: '制作物', w: 3, align: 'left' }, { name: 'サイズ', w: 1.5, align: 'center' }, { name: '数量', w: 1, align: 'center' }, { name: '設置場所', w: 3, align: 'left' }], rows: [['〔受付サイン〕', '', '', ''], ['〔最後尾サイン〕', '', '', ''], ['〔撮影禁止サイン〕', '', '', '']], header: true }] }, { pages: 'auto' }),
@@ -31948,6 +31950,7 @@ MAX: 9026 };
       if (!rows.length) return [];
       const totalW = Math.round(CW * Math.min(100, Math.max(10, Number(b.width) || 100)) / 100);
       // 縦に1枚ずつの場合、2枚以上なら1ページに2枚入る高さまでにする
+      const capP = (im) => (b.caps && im && String(im.cap || '').trim() ? P([R(String(im.cap).trim(), { size: BASE - 0.5 })], { size: BASE, align: AlignmentType.CENTER, before: 40 }) : null);
       const maxH = Math.round(CH * (b.stack && rows.length >= 2 ? 0.44 : 0.85)), out = [];
       rows.forEach(({ idx, L }) => {
         let tw = totalW, H = Math.round(L.h * totalW);
@@ -31956,13 +31959,13 @@ MAX: 9026 };
         const fit = (im, w, h) => (im.slot && !im.dataUrl ? { ...im, w, h } : im);
         if (idx.length === 1) {
           const p = image(fit(ims[idx[0]], tw, H), tw, H, b.align === 'left' ? AlignmentType.LEFT : AlignmentType.CENTER);
-          if (p) out.push(p, spacer(Math.max(60, gap)));
+          if (p) { out.push(p); if (capP(ims[idx[0]])) out.push(capP(ims[idx[0]])); out.push(spacer(Math.max(60, gap))); }
           return;
         }
         const w1 = Math.round((tw - gap) * L.wl), w2 = tw - gap - w1;
-        const cells = [cell([image(fit(ims[idx[0]], w1, H), w1, H) || P([R('')])], { w: w1, ml: 0, mr: 0, mt: 0, mb: 0, valign: VerticalAlign.TOP }),
+        const cells = [cell([image(fit(ims[idx[0]], w1, H), w1, H) || P([R('')]), ...(capP(ims[idx[0]]) ? [capP(ims[idx[0]])] : [])], { w: w1, ml: 0, mr: 0, mt: 0, mb: 0, valign: VerticalAlign.TOP }),
           cell([P([R('')])], { w: gap, ml: 0, mr: 0, mt: 0, mb: 0 }),
-          cell([image(fit(ims[idx[1]], w2, H), w2, H) || P([R('')])], { w: w2, ml: 0, mr: 0, mt: 0, mb: 0, valign: VerticalAlign.TOP })];
+          cell([image(fit(ims[idx[1]], w2, H), w2, H) || P([R('')]), ...(capP(ims[idx[1]]) ? [capP(ims[idx[1]])] : [])], { w: w2, ml: 0, mr: 0, mt: 0, mb: 0, valign: VerticalAlign.TOP })];
         out.push(fixedTable([w1, gap, w2], [new TableRow({ cantSplit: true, children: cells })], { borders: allBorders(NONE), align: AlignmentType.CENTER }), spacer(Math.max(60, gap)));
       });
       return out;
@@ -36120,7 +36123,7 @@ async function applyImport(){if(P&&P.sections&&P.sections.length)await saveToHis
 // =========================================================
 // ライブラリ（書き出し履歴・テンプレート）
 // =========================================================
-function ensureMeta(p){p.meta=p.meta||{};splitStaffRadio(p);try{syncRadio(p)}catch(e){}(p.sections||[]).forEach(sc=>{fixStrayBody(sc);if(/^会場レイアウト/.test(sc.title||'')&&sc.data&&sc.data.blocks)sc.data.blocks.forEach(b=>{if(b.type==='image'&&b.stack==null)b.stack=true});if(sc.kind==='text'&&sc.title==='地震・災害時対応'){sc.kind='blocks';sc.data={blocks:[{type:'text',body:(sc.data&&sc.data.body)||''},{type:'image',images:[{slot:'避難経路・非常口マップ',w:16,h:11}],width:100}]};sc.pages='auto'}const bl=sc.data&&sc.data.blocks;if(bl)bl.forEach((b,i)=>{if(b&&b.type==='image'&&(b.images||[]).length===1&&b.images[0].slot==='運営体制図（指揮系統）'&&!b.images[0].dataUrl)bl[i]=OMTpl.orgDefault()})});if(p.info){p.info.vars=p.info.vars||[];['開催日','会場住所','会場名','主催'].forEach(k=>{if(!p.info.vars.some(v=>v.key===k))p.info.vars.unshift({key:k,value:''})})}if(!p.meta.id)p.meta.id=OMTpl.uid()+OMTpl.uid();if(!p.meta.created)p.meta.created=new Date().toISOString();return p}
+function ensureMeta(p){p.meta=p.meta||{};(p.sections||[]).forEach(sc=>{if(sc.kind==='table'&&/配布物/.test(sc.title||'')){const d=sc.data||{},bl=[];if(String(d.before||'').trim())bl.push({type:'text',body:d.before});bl.push({type:'table',columns:d.columns||[],rows:d.rows||[],header:d.header!==false});bl.push({type:'image',images:[{slot:'配布物の写真',w:16,h:10}],width:100,caps:true});if(String(d.after||'').trim())bl.push({type:'text',body:d.after});sc.kind='blocks';sc.data={blocks:bl};sc.pages='auto'}});splitStaffRadio(p);try{syncRadio(p)}catch(e){}(p.sections||[]).forEach(sc=>{fixStrayBody(sc);if(/^会場レイアウト/.test(sc.title||'')&&sc.data&&sc.data.blocks)sc.data.blocks.forEach(b=>{if(b.type==='image'&&b.stack==null)b.stack=true});if(sc.kind==='text'&&sc.title==='地震・災害時対応'){sc.kind='blocks';sc.data={blocks:[{type:'text',body:(sc.data&&sc.data.body)||''},{type:'image',images:[{slot:'避難経路・非常口マップ',w:16,h:11}],width:100}]};sc.pages='auto'}const bl=sc.data&&sc.data.blocks;if(bl)bl.forEach((b,i)=>{if(b&&b.type==='image'&&(b.images||[]).length===1&&b.images[0].slot==='運営体制図（指揮系統）'&&!b.images[0].dataUrl)bl[i]=OMTpl.orgDefault()})});if(p.info){p.info.vars=p.info.vars||[];['開催日','会場住所','会場名','主催'].forEach(k=>{if(!p.info.vars.some(v=>v.key===k))p.info.vars.unshift({key:k,value:''})})}if(!p.meta.id)p.meta.id=OMTpl.uid()+OMTpl.uid();if(!p.meta.created)p.meta.created=new Date().toISOString();return p}
 async function libIndex(){if(CLOUD)return CLIB.slice();try{const s=await idbGet('lib_index');return s?JSON.parse(s):[]}catch(e){return[]}}
 async function libSaveIndex(ix){await idbPut('lib_index',JSON.stringify(ix))}
 async function libPut(entry,project){
@@ -36769,9 +36772,10 @@ function layEditor(b,bi){
     h+=`<div class="lrow2" style="height:${H}px;margin-bottom:${G}px">`;
     idx.forEach((k,p)=>{const w=idx.length===2?Math.round((EW-G)*(p?1-L.wl:L.wl)):EW;h+=layCell(b,bi,k,w,idx.length);
       if(p===0&&idx.length===2)h+=`<div class="ldiv" style="width:${G}px" onpointerdown="layDrag(event,${bi},${idx[0]},'w')" title="左右にドラッグして幅を変える"><i></i></div>`});
-    h+=`<div class="lbot" onpointerdown="layDrag(event,${bi},${idx[0]},'h')" title="上下にドラッグして高さを変える"><i></i></div></div>`});
+    h+=`<div class="lbot" onpointerdown="layDrag(event,${bi},${idx[0]},'h')" title="上下にドラッグして高さを変える"><i></i></div></div>`;
+    if(b.caps)h+=`<div class="lcaps" style="gap:${G}px;margin:-${Math.max(0,G-4)}px 0 ${G}px">${idx.map((k,p)=>{const w=idx.length===2?Math.round((EW-G)*(p?1-L.wl:L.wl)):EW;return `<input type="text" style="width:${w}px" placeholder="写真の説明（例：ステッカー）" value="${esc((b.images[k]||{}).cap||'')}" oninput="curSec().data.blocks[${bi}].images[${k}].cap=this.value;save()">`}).join('')}</div>`});
   if(!rows.length)h+='<p class="hint" style="padding:20px">画像がありません。下の枠に貼り付けるか、ファイルを選んでください。</p>';
-  h+=`</div><label class="stk"><input type="checkbox" ${b.stack?'checked':''} onchange="curSec().data.blocks[${bi}].stack=this.checked;save();renderSecEd()"> 横に並べず、縦に1枚ずつ大きく貼る（平面図・地図など。2枚以上は1ページに2枚入る大きさになります）</label>
+  h+=`</div><label class="stk"><input type="checkbox" ${b.caps?'checked':''} onchange="curSec().data.blocks[${bi}].caps=this.checked;save();renderSecEd()"> 写真の下に説明（品名など）を入れる</label><label class="stk" style="margin-top:4px"><input type="checkbox" ${b.stack?'checked':''} onchange="curSec().data.blocks[${bi}].stack=this.checked;save();renderSecEd()"> 横に並べず、縦に1枚ずつ大きく貼る（平面図・地図など。2枚以上は1ページに2枚入る大きさになります）</label>
     <div class="row" style="margin-top:12px;align-items:flex-end;gap:12px">${sizeCtl(b,bi,'imgs'+bi)}
     <div class="hint" style="flex:1">1段に2枚まで並びます。画像の<b>あいだの線</b>を左右にドラッグすると幅、<b>段の下の線</b>を上下にドラッグすると高さが変わります（はみ出た部分は自動で切り抜き）。写す範囲は「トリミング」で調整します。<br>
     <input type="file" accept="image/*,application/pdf,.pdf" multiple onchange="blkAddImgs(${bi},this)"> <button class="ghost sm" onclick="layReset(${bi})">並びを最初の状態に戻す</button></div></div>`;
