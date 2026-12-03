@@ -104,6 +104,10 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 #fdWhere{font-size:12px;border-top:1px solid #eee;padding-top:6px;display:flex;flex-direction:column;gap:2px}#fdWhere:empty{display:none}#fdWhere span{color:#555;word-break:break-all}#fdWhere mark{background:#ffe066;padding:0 1px}
 .findhit{outline:3px solid #ffcc00!important;outline-offset:1px;box-shadow:0 0 0 6px rgba(255,204,0,.25)!important}
 .lcaps{display:flex}.lcaps input{font-size:12px;padding:4px 6px;text-align:center}
+.imgcol{display:flex;gap:4px;align-items:center;font-size:11px;color:#555;margin-top:3px}
+.tcimg{position:relative;border:1px dashed #c9c9c9;border-radius:4px;min-height:58px;display:flex;align-items:center;justify-content:center;background:#fafafa;cursor:pointer;padding:3px}
+.tcimg img{max-width:100%;max-height:110px;display:block}.tcimg.empty span{font-size:10.5px;color:#999;text-align:center;line-height:1.4}.tcimg.on,.tcimg.drag{outline:2px solid var(--red)}
+.tcimg .tcops{position:absolute;right:3px;bottom:3px;display:none;gap:3px}.tcimg:hover .tcops{display:flex}.tcimg .tcops .sm{padding:1px 6px;font-size:10.5px;background:#fff}
 .toend{display:block;margin:6px 0 0;font-size:13px}.toendmk{color:#666;font-size:10px}
 .todo .tr input.ready{border-color:#e0b100;box-shadow:0 0 0 3px rgba(255,214,0,.25)}
 .varpanel{border-top:1px solid #eee;background:#fafafa}.vph{display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:pointer;font-size:12.5px}.vph .hint{font-size:11px;flex:1}.vph i{font-style:normal;color:#888}
@@ -328,7 +332,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.03-77</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.03-78</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31173,7 +31177,7 @@ MAX: 9026 };
       N('誘導（AD）', '〔氏名〕', [N('誘導スタッフ', '〔人数〕名')])])])] };
   }
   const S = (kind, group, title, data = {}, extra = {}) => ({ id: uid(), kind, group, title, enabled: true, pages: 1, data, ...extra });
-  const tbl = (cols, rows, before = '', after = '') => ({ columns: cols.map(([name, w, align]) => ({ name, w, align })), rows, before, after });
+  const tbl = (cols, rows, before = '', after = '') => ({ columns: cols.map(([name, w, align, img]) => (img ? { name, w, align, img: true } : { name, w, align })), rows, before, after });
 
   function sectionCatalog() {
     return {
@@ -31199,8 +31203,7 @@ MAX: 9026 };
       guide: () => S('image', '運営オペレーション', '誘導計画', { images: [], before: '', after: '■ 混雑時の対応\n・列整理を行い待機列を作る。\n・整理券配布も行う。' }),
       crowd: () => S('text', '運営オペレーション', '混雑時対応・待機列運用', { body: TXT.crowd }),
       distribution: () => S('blocks', '展示・配布物', '配布物 一覧・配布フロー', { blocks: [
-        { type: 'table', header: true, ...tbl([['配布物', 3, 'left'], ['総数', 1.5, 'center'], ['配布場所', 2, 'left'], ['配布方法・条件', 4, 'left']], [['', '', '', '']]) },
-        { type: 'image', images: [{ slot: '配布物の写真', w: 16, h: 10 }], width: 100, caps: true },
+        { type: 'table', header: true, ...tbl([['写真', 1.6, 'center', true], ['配布物', 3, 'left'], ['総数', 1.5, 'center'], ['配布場所', 2, 'left'], ['配布方法・条件', 4, 'left']], [['', '', '', '', '']]) },
         { type: 'text', body: '■ 配布のポイント\n・毎朝の朝礼で残数を共有し、閉場後に実配布数と残数を記録する。\n・申請にない配布物を勝手に配らないこと（事務局規定）。' }] }, { pages: 'auto' }),
       bento: () => S('table', '資料', 'お弁当', tbl(
         [['メニュー', 3, 'left'], ['日付1', 1, 'center'], ['日付2', 1, 'center'], ['日付3', 1, 'center'], ['合計', 1, 'center']], [['', '', '', '', '']],
@@ -31262,8 +31265,7 @@ MAX: 9026 };
         { type: 'text', body: TXT.stdGuide }] }, { pages: 'auto' }),
       stdStage: () => S('text', '運営オペレーション', 'ステージ進行', { body: TXT.stdStage }),
       stdDistribution: () => S('blocks', '運営オペレーション', '配布物一覧', { blocks: [
-        { type: 'table', header: true, ...tbl([['配布物', 3, 'left'], ['数量', 1.2, 'center'], ['配布場所', 2, 'left'], ['配布対象・条件', 4, 'left']], [['〔配布物名〕', '', '受付', '〔例：当選者全員に1つずつ〕'], ['', '', '', '']]) },
-        { type: 'image', images: [{ slot: '配布物の写真', w: 16, h: 10 }], width: 100, caps: true },
+        { type: 'table', header: true, ...tbl([['写真', 1.6, 'center', true], ['配布物', 3, 'left'], ['数量', 1.2, 'center'], ['配布場所', 2, 'left'], ['配布対象・条件', 4, 'left']], [['', '〔配布物名〕', '', '受付', '〔例：当選者全員に1つずつ〕'], ['', '', '', '', '']]) },
         { type: 'text', body: '■ 配布のポイント\n・配布物は開場前に数量を確認し、閉場後に実配布数と残数を運営統括へ報告する。\n・決められた条件以外で配布しないこと。' }] }, { pages: 'auto' }),
       stdSign: () => S('blocks', '運営オペレーション', '制作物・サイン計画', { blocks: [
         { type: 'image', images: [{ slot: 'サイン・制作物1', w: 4, h: 3 }, { slot: 'サイン・制作物2', w: 4, h: 3 }, { slot: 'サイン・制作物3', w: 4, h: 3 }], width: 100 },
@@ -31804,8 +31806,10 @@ MAX: 9026 };
         (d.rows || []).forEach((row) => {
           trs.push(new TableRow({
             cantSplit: true,
-            children: cols.map((c, i) => cell(cellParas(sub(row[i] || '', V), ts, c.align === 'center' ? AlignmentType.CENTER : AlignmentType.LEFT, d.firstColShade && i === 0),
-              { w: widths[i], fill: d.firstColShade && i === 0 ? 'EDEDED' : undefined })),
+            children: cols.map((c, i) => { const v = row[i];
+              if (v && typeof v === 'object') return cell([(v.dataUrl && image(v, widths[i] - 120, Math.round(CH * 0.2), AlignmentType.CENTER)) || P([R('')])], { w: widths[i], valign: VerticalAlign.CENTER });
+              return cell(cellParas(sub(c.img ? '' : (v || ''), V), ts, c.align === 'center' ? AlignmentType.CENTER : AlignmentType.LEFT, d.firstColShade && i === 0),
+              { w: widths[i], fill: d.firstColShade && i === 0 ? 'EDEDED' : undefined }); }),
           }));
         });
         if (trs.length) out.push(fixedTable(widths, trs, { borders: allBorders(BORDER('808080', 4)) }));
@@ -32069,7 +32073,9 @@ MAX: 9026 };
         let mx = 1;
         cols.forEach((c, i) => {
           const per = Math.max(4, Math.floor((CW * (Number(c.w) || 1) / total - 160) / (ts * 20)));
-          const n = String(r[i] || '').split('\n').reduce((a, l) => a + Math.max(1, Math.ceil(l.length / per)), 0);
+          const v = r[i];
+          if (v && typeof v === 'object') { if (v.w && v.h) mx = Math.max(mx, Math.min(CH * 0.2, (CW * (Number(c.w) || 1) / total - 120) * v.h / v.w) / lineOf(ts)); return; }
+          const n = String(c.img ? '' : (v || '')).split('\n').reduce((a, l) => a + Math.max(1, Math.ceil(l.length / per)), 0);
           mx = Math.max(mx, n);
         });
         h += mx * lineOf(ts) + 90;
@@ -35542,10 +35548,10 @@ function tableEditor(d,bi=null){
   <table class="ed"><tr>${cols.map((c,k)=>`<td><input type="text" value="${esc(c.name)}" oninput="${T}.columns[${k}].name=this.value;save()">
     <div style="display:flex;gap:2px;margin-top:2px"><input type="number" step="0.5" min="0.5" value="${c.w||1}" title="幅の比率" style="width:52px" oninput="${T}.columns[${k}].w=Number(this.value)||1;save()">
     <select style="width:62px" onchange="${T}.columns[${k}].align=this.value;save()"><option value="left" ${c.align!=='center'?'selected':''}>左</option><option value="center" ${c.align==='center'?'selected':''}>中央</option></select>
-    <button class="ghost sm" onclick="tblCol(${k},'del',${bi})">×</button></div></td>`).join('')}<td style="width:60px"><button class="sm" onclick="tblCol(0,'add',${bi})">＋列</button></td></tr></table>
+    <button class="ghost sm" onclick="tblCol(${k},'del',${bi})">×</button></div><label class="imgcol" title="この列のマスに画像を入れる"><input type="checkbox" ${c.img?'checked':''} onchange="${T}.columns[${k}].img=this.checked;save();renderSecEd()"> 画像の列</label></td>`).join('')}<td style="width:60px"><button class="sm" onclick="tblCol(0,'add',${bi})">＋列</button></td></tr></table>
   <hr style="border:none;border-top:1px solid #eee;margin:10px 0">
   <table class="ed"><tr>${cols.map(c=>`<th>${esc(c.name)}</th>`).join('')}<th style="width:134px"></th></tr>
-  ${rows.map((r,ri)=>`<tr data-dnd="tbl" data-i="${ri}" data-a="${bi}">${cols.map((c,k)=>LINKCOL(d,bi).includes(k)?`<td><div class="linked" title="関係者・スタッフリストと連動しています。上の表で入れる人を選んでください">${esc(r[k]||'')||'<span class="hint">（なし）</span>'}</div></td>`:`<td><textarea oninput="${T}.rows[${ri}][${k}]=this.value;save()">${esc(r[k]||'')}</textarea></td>`).join('')}
+  ${rows.map((r,ri)=>`<tr data-dnd="tbl" data-i="${ri}" data-a="${bi}">${cols.map((c,k)=>c.img?`<td>${tcImg(r[k],T,ri,k,bi)}</td>`:LINKCOL(d,bi).includes(k)?`<td><div class="linked" title="関係者・スタッフリストと連動しています。上の表で入れる人を選んでください">${esc(r[k]||'')||'<span class="hint">（なし）</span>'}</div></td>`:`<td><textarea oninput="${T}.rows[${ri}][${k}]=this.value;save()">${esc(r[k]||'')}</textarea></td>`).join('')}
     <td style="white-space:nowrap"><span class="dh" draggable="true" title="ドラッグで並べ替え">⠿</span><button class="ghost sm" onclick="tblRow(${ri},-1,${bi})">↑</button><button class="ghost sm" onclick="tblRow(${ri},1,${bi})">↓</button><button class="ghost sm" onclick="${T}.rows.splice(${ri},1);save();renderSecEd()">×</button></td></tr>`).join('')}
   </table>
   <div style="display:flex;gap:6px;margin-top:6px"><button class="sm" onclick="${T}.rows.push([]);save();renderSecEd()">＋ 行を追加</button><button class="sm" onclick="PASTE_BI=${bi};openModal('pasteModal');$('#pasteArea').value=''">Excelから貼り付け</button></div>
@@ -35729,6 +35735,13 @@ function varPanel(){const V=(P.info.vars||[]).filter(v=>v.key);const open=localS
     <button class="ghost sm" style="margin:4px 8px 8px" onclick="TAB='info';render()">共通項目を編集（基本情報）</button></div></div>`}
 async function copyVar(el,k){const t='{{'+k+'}}';try{await navigator.clipboard.writeText(t)}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}
   el.classList.add('done');setTimeout(()=>el.classList.remove('done'),900);toast(t+' をコピーしました（本文で ⌘V）')}
+// 表のマスに画像（列の「画像の列」にチェック）
+function tcImg(v,T,ri,k,bi){const has=v&&typeof v==='object'&&v.dataUrl;const at=`${bi==null?'':bi}|${ri}|${k}`;
+  return `<div class="tcimg ${has?'':'empty'}" data-tcell="${at}">${has?`<img src="${v.dataUrl}" draggable="false">`:'<span>クリックして ⌘V<br>またはドラッグ</span>'}
+    <div class="tcops"><label class="sm btnl">${has?'差し替え':'選ぶ'}<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="tcPick('${at}',this)"></label>${has?`<button class="ghost sm" onclick="tcSet('${at}',null)">削除</button>`:''}</div></div>`}
+function tcTable(at){const [bi]=at.split('|');return bi===''?curSec().data:curSec().data.blocks[+bi]}
+function tcSet(at,im){const [,ri,k]=at.split('|').map(Number),t=tcTable(at);if(!t.rows[ri])return;t.rows[ri][k]=im||'';save();renderSecEd()}
+async function tcPick(at,inp){const f=inp.files[0];if(!f)return;try{const a=await readImages(f,{single:true});if(a.length)tcSet(at,a[0])}catch(e){toast('画像を読み込めませんでした')}}
 function toBlocks(img){const s=curSec();if(!s||s.kind!=='text')return;const body=(s.data&&s.data.body)||'';s.kind='blocks';s.data={blocks:[{type:'text',body},{type:'image',images:img?[{slot:img,w:16,h:11}]:[],width:100}]};s.pages='auto';save();render();toast('画像・表を足せる形にしました')}
 function blkAdd(t){const bl=curSec().data.blocks;bl.push(t==='text'?{type:'text',body:'■ 見出し\n・本文'}:t==='table'?{type:'table',header:true,columns:[{name:'項目',w:2,align:'left'},{name:'内容',w:5,align:'left'}],rows:[['','']]}:t==='image'?{type:'image',images:[],width:100}:t==='org'?OMTpl.orgDefault():{type:'schedule',dayId:(P.schedule.days[0]||{}).id});save();renderSecEd()}
 function blkMv(i,dir){const a=curSec().data.blocks,j=i+dir;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();renderSecEd()}
@@ -36123,7 +36136,7 @@ async function applyImport(){if(P&&P.sections&&P.sections.length)await saveToHis
 // =========================================================
 // ライブラリ（書き出し履歴・テンプレート）
 // =========================================================
-function ensureMeta(p){p.meta=p.meta||{};(p.sections||[]).forEach(sc=>{if(sc.kind==='table'&&/配布物/.test(sc.title||'')){const d=sc.data||{},bl=[];if(String(d.before||'').trim())bl.push({type:'text',body:d.before});bl.push({type:'table',columns:d.columns||[],rows:d.rows||[],header:d.header!==false});bl.push({type:'image',images:[{slot:'配布物の写真',w:16,h:10}],width:100,caps:true});if(String(d.after||'').trim())bl.push({type:'text',body:d.after});sc.kind='blocks';sc.data={blocks:bl};sc.pages='auto'}});splitStaffRadio(p);try{syncRadio(p)}catch(e){}(p.sections||[]).forEach(sc=>{fixStrayBody(sc);if(/^会場レイアウト/.test(sc.title||'')&&sc.data&&sc.data.blocks)sc.data.blocks.forEach(b=>{if(b.type==='image'&&b.stack==null)b.stack=true});if(sc.kind==='text'&&sc.title==='地震・災害時対応'){sc.kind='blocks';sc.data={blocks:[{type:'text',body:(sc.data&&sc.data.body)||''},{type:'image',images:[{slot:'避難経路・非常口マップ',w:16,h:11}],width:100}]};sc.pages='auto'}const bl=sc.data&&sc.data.blocks;if(bl)bl.forEach((b,i)=>{if(b&&b.type==='image'&&(b.images||[]).length===1&&b.images[0].slot==='運営体制図（指揮系統）'&&!b.images[0].dataUrl)bl[i]=OMTpl.orgDefault()})});if(p.info){p.info.vars=p.info.vars||[];['開催日','会場住所','会場名','主催'].forEach(k=>{if(!p.info.vars.some(v=>v.key===k))p.info.vars.unshift({key:k,value:''})})}if(!p.meta.id)p.meta.id=OMTpl.uid()+OMTpl.uid();if(!p.meta.created)p.meta.created=new Date().toISOString();return p}
+function ensureMeta(p){p.meta=p.meta||{};(p.sections||[]).forEach(sc=>{if(sc.kind==='table'&&/配布物/.test(sc.title||'')){const d=sc.data||{},bl=[];if(String(d.before||'').trim())bl.push({type:'text',body:d.before});bl.push({type:'table',columns:d.columns||[],rows:d.rows||[],header:d.header!==false});bl.push({type:'image',images:[{slot:'配布物の写真',w:16,h:10}],width:100,caps:true});if(String(d.after||'').trim())bl.push({type:'text',body:d.after});sc.kind='blocks';sc.data={blocks:bl};sc.pages='auto'}});if(!p.meta.distImg){p.meta.distImg=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(!t||(t.columns||[]).some(c=>c.img))return;t.columns.unshift({name:'写真',w:1.6,align:'center',img:true});(t.rows||[]).forEach(r=>r.unshift(''))})}splitStaffRadio(p);try{syncRadio(p)}catch(e){}(p.sections||[]).forEach(sc=>{fixStrayBody(sc);if(/^会場レイアウト/.test(sc.title||'')&&sc.data&&sc.data.blocks)sc.data.blocks.forEach(b=>{if(b.type==='image'&&b.stack==null)b.stack=true});if(sc.kind==='text'&&sc.title==='地震・災害時対応'){sc.kind='blocks';sc.data={blocks:[{type:'text',body:(sc.data&&sc.data.body)||''},{type:'image',images:[{slot:'避難経路・非常口マップ',w:16,h:11}],width:100}]};sc.pages='auto'}const bl=sc.data&&sc.data.blocks;if(bl)bl.forEach((b,i)=>{if(b&&b.type==='image'&&(b.images||[]).length===1&&b.images[0].slot==='運営体制図（指揮系統）'&&!b.images[0].dataUrl)bl[i]=OMTpl.orgDefault()})});if(p.info){p.info.vars=p.info.vars||[];['開催日','会場住所','会場名','主催'].forEach(k=>{if(!p.info.vars.some(v=>v.key===k))p.info.vars.unshift({key:k,value:''})})}if(!p.meta.id)p.meta.id=OMTpl.uid()+OMTpl.uid();if(!p.meta.created)p.meta.created=new Date().toISOString();return p}
 async function libIndex(){if(CLOUD)return CLIB.slice();try{const s=await idbGet('lib_index');return s?JSON.parse(s):[]}catch(e){return[]}}
 async function libSaveIndex(ix){await idbPut('lib_index',JSON.stringify(ix))}
 async function libPut(entry,project){
@@ -36410,6 +36423,8 @@ document.addEventListener('mousedown',e=>{
   const st=e.target.closest&&e.target.closest('.slotTile');
   if(st){st.classList.add('on');PASTE_AT={kind:'slot',arr:st.dataset.slotarr,k:+st.dataset.k,sec:SEL};return}
   if(z){z.classList.add('on');PASTE_AT={kind:z.dataset.paste,bi:z.dataset.bi!=null?+z.dataset.bi:null,sec:SEL};return}
+  const tc=e.target.closest&&e.target.closest('.tcimg');
+  if(tc){$$('.tcimg.on').forEach(x=>x.classList.remove('on'));tc.classList.add('on');PASTE_AT={kind:'tcell',at:tc.dataset.tcell,sec:SEL};return}
   const blk=e.target.closest&&e.target.closest('[data-dnd="mblk"]');
   if(blk){PASTE_AT={kind:'blkAfter',bi:+blk.dataset.i,sec:SEL};return}
   const row=e.target.closest&&e.target.closest('tr[data-dnd="lrow"]');
@@ -36424,6 +36439,7 @@ async function putImages(files,at){
   const imgs=[];for(const f of files){try{imgs.push(...await readImages(f,{single:at&&at.kind==='lrow'||(TAB==='sched')}))}catch(e){toast('画像を読み込めませんでした')}}
   if(!imgs.length)return true;
   at=at||PASTE_AT;
+  if(at&&at.kind==='tcell'&&TAB==='manual'&&at.sec===SEL){tcSet(at.at,imgs[0]);toast('表のマスに画像を入れました');return true}
   if(at&&at.kind==='slot'&&(TAB==='info'||(TAB==='manual'&&at.sec===SEL))){
     try{const A=(new Function('return '+at.arr))();const old=A[at.k]||{};A[at.k]={...imgs[0],slot:old.slot};if(imgs.length>1)A.splice(at.k+1,0,...imgs.slice(1));save();reImgs();toast('画像を入れました（「'+(old.slot===true?'画像':old.slot||'画像')+'」）');return true}catch(e){}
   }
@@ -36472,7 +36488,7 @@ async function pasteFromClipboard(kind,bi){
   }catch(e){toast('このブラウザではボタンから読み込めません。枠をクリックしてから ⌘V（Ctrl+V）を押してください')}
 }
 // 画像ファイルをページ上にドラッグして追加
-document.addEventListener('dragover',e=>{if(DRAG)return;if([...(e.dataTransfer.types||[])].includes('Files')){e.preventDefault();const z=e.target.closest&&e.target.closest('.pasteZone,.slotTile');$$('.pasteZone.drag,.slotTile.drag').forEach(x=>x!==z&&x.classList.remove('drag'));if(z)z.classList.add('drag')}});
+document.addEventListener('dragover',e=>{if(DRAG)return;if([...(e.dataTransfer.types||[])].includes('Files')){e.preventDefault();const z=e.target.closest&&e.target.closest('.pasteZone,.slotTile,.tcimg');$$('.pasteZone.drag,.slotTile.drag,.tcimg.drag').forEach(x=>x!==z&&x.classList.remove('drag'));if(z)z.classList.add('drag')}});
 document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('.pasteZone');if(z)z.classList.remove('drag')});
 document.addEventListener('drop',async e=>{
   if(DRAG)return;const files=clipImages(e.dataTransfer);if(!files.length)return;
@@ -36482,6 +36498,7 @@ document.addEventListener('drop',async e=>{
   let at=PASTE_AT;
   const st=e.target.closest&&e.target.closest('.slotTile');
   if(st)at={kind:'slot',arr:st.dataset.slotarr,k:+st.dataset.k,sec:SEL};
+  const tcd=e.target.closest&&e.target.closest('.tcimg');if(tcd)at={kind:'tcell',at:tcd.dataset.tcell,sec:SEL};
   else if(z)at={kind:z.dataset.paste,bi:z.dataset.bi!=null?+z.dataset.bi:null,sec:SEL};
   else{const blk=e.target.closest('[data-dnd="mblk"]');if(blk)at={kind:'blkAfter',bi:+blk.dataset.i,sec:SEL};const row=e.target.closest('tr[data-dnd="lrow"]');if(row)at={kind:'lrow',ri:+row.dataset.i};const ovr=e.target.closest('tr[data-dnd="ov"]');if(ovr)at={kind:'ovrow',i:+ovr.dataset.i}}
   await putImages(files,at);
