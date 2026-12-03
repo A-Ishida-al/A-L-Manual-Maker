@@ -332,7 +332,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.03-78</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.03-79</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35708,7 +35708,7 @@ function radioEditor(sec){const d=sec.data,S=staffSec(P);
       <td><select onchange="radioPick(${pi},'main',this.value)" ${need?'':'disabled'}>${opt(need?a.main:'',need?'未選択':'—')}</select></td><td><select onchange="radioPick(${pi},'sub',this.value)" ${need&&a.main?'':'disabled'}>${opt(need?a.sub:'',need?'なし':'—')}</select></td></tr>`};
   return `<div class="card"><div class="radhead"><h2>使用者（「${esc(S.title)}」と連動）</h2><div class="radbtns"><button class="sm btnReset" onclick="if(confirm('トランシーバー系統の割り当て（必要チェック・系統・予備系統）をすべてリセットしますか？\\nスタッフリストの最新の人が、全員「必要・未選択」の状態に戻ります。'))radioReset()">割り当てをリセット</button> <button class="sm btnUnlink" onclick="if(confirm('連動を止めて、使用者を手で入力するようにしますか？'))(curSec().data.link=false,save(),renderSecEd())">連動を止める</button></div></div>
     <p class="hint" style="margin:0 0 8px">左のチェックは<b>トランシーバーが必要な人</b>です（この画面だけの印で、プレビュー・書き出しには出ません）。必要な人は<b>系統</b>を選び、2台持ちの人は<b>予備系統</b>も選びます。チェックを外した人は一番下の「不要」にまとまり、チェックを入れればいつでも戻せます。スタッフリストで人を追加・削除すると、ここにも自動で反映されます。</p>
-    <div class="radtbl"><table><thead><tr><th class="need">必要</th><th>役割／氏名</th><th>系統</th><th>予備系統（2台持ち）</th></tr></thead>
+    <div class="radtbl"><table><thead><tr><th class="need">必要可否</th><th>役割／氏名</th><th>系統</th><th>予備系統（2台持ち）</th></tr></thead>
     <tbody>${on.map(o=>row(o,true)).join('')||'<tr><td></td><td class="hint" colspan="3">トランシーバーが必要な人がいません</td></tr>'}
     ${off.length?`<tr class="sep"><td colspan="4">トランシーバー不要（${off.length}名）　チェックを入れると上に戻ります</td></tr>${off.map(o=>row(o,false)).join('')}`:''}</tbody></table></div>
     <p class="hint" style="margin-top:8px">持つ人：${nMain}名／うち2台持ち：${nSub}名${nTodo?`／<b style="color:#b58100">系統が未選択：${nTodo}名</b>`:''}／不要：${off.length}名。系統を増やすときは、下の表に行を足して「系統」の欄に名前（例：系統4）を入れてください。</p></div>`}
