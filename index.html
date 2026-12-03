@@ -104,7 +104,7 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 #fdWhere{font-size:12px;border-top:1px solid #eee;padding-top:6px;display:flex;flex-direction:column;gap:2px}#fdWhere:empty{display:none}#fdWhere span{color:#555;word-break:break-all}#fdWhere mark{background:#ffe066;padding:0 1px}
 .findhit{outline:3px solid #ffcc00!important;outline-offset:1px;box-shadow:0 0 0 6px rgba(255,204,0,.25)!important}
 .lcaps{display:flex}.lcaps input{font-size:12px;padding:4px 6px;text-align:center}
-.tdir{display:inline-flex;gap:10px;align-items:center}.vopt label{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}.vopt select{width:auto;padding:2px 6px}.vopt{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:-2px 0 8px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}
+.hcol{display:inline-flex;gap:4px;align-items:center}.csw.sm2{width:20px;height:20px;min-width:20px;border-radius:4px;border-color:#bbb}.csw.sm2.on{outline:2px solid #333;outline-offset:1px}.vopt label{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}.vopt select{width:auto;padding:2px 6px}.vopt{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:-2px 0 8px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}
 .imgcol{display:flex;gap:4px;align-items:center;font-size:11px;color:#555;margin-top:3px}
 .tcimg{position:relative;border:1px dashed #c9c9c9;border-radius:4px;min-height:58px;display:flex;align-items:center;justify-content:center;background:#fafafa;cursor:pointer;padding:3px}
 .tcimg img{max-width:100%;max-height:110px;display:block}.tcimg.empty span{font-size:10.5px;color:#999;text-align:center;line-height:1.4}.tcimg.on,.tcimg.drag{outline:2px solid var(--red)}
@@ -333,7 +333,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.03-83</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.03-84</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31791,6 +31791,7 @@ MAX: 9026 };
       if (d.after) { out.push(spacer(160)); out.push(...markup(d.after)); }
       return out;
     }
+    function headFill(d) { return d.headColor && PAL[d.headColor] ? PAL[d.headColor].fill : TBL_HEAD; }
     function tableBlock(d) {
       const out = [];
       const cols = d.columns || [];
@@ -31805,7 +31806,7 @@ MAX: 9026 };
           const w = Math.round(CW * (Number(c.w) || 1) / total); acc += w; return w;
         });
         const ts = Math.max(6.5, BASE - 1);
-        const trs = showHead ? [new TableRow({ tableHeader: true, children: cols.map((c, i) => cell([P([R(c.name || '', { size: ts, bold: true, color: TBL_HEAD_T })], { size: ts, align: AlignmentType.CENTER })], { w: widths[i], fill: TBL_HEAD })) })] : [];
+        const trs = showHead ? [new TableRow({ tableHeader: true, children: cols.map((c, i) => cell([P([R(c.name || '', { size: ts, bold: true, color: TBL_HEAD_T })], { size: ts, align: AlignmentType.CENTER })], { w: widths[i], fill: headFill(d) })) })] : [];
         (d.rows || []).forEach((row) => {
           trs.push(new TableRow({
             cantSplit: true,
@@ -31837,12 +31838,12 @@ MAX: 9026 };
       for (let s = 0; s < items.length; s += n) {
         const band = items.slice(s, s + n), trs = [];
         if (d.num) {
-          const kids = nl ? [cell([P([R('No.', { size: ts, bold: true, color: TBL_HEAD_T })], { size: ts, align: AlignmentType.CENTER })], { w: lw, fill: TBL_HEAD })] : [];
-          for (let k = 0; k < n; k++) kids.push(cell([P([R(band[k] ? 'No.' + (s + k + 1) : '', { size: ts, bold: true, color: TBL_HEAD_T })], { size: ts, align: AlignmentType.CENTER })], { w: widths[k + nl], fill: band[k] ? TBL_HEAD : undefined }));
+          const kids = nl ? [cell([P([R('No.', { size: ts, bold: true, color: TBL_HEAD_T })], { size: ts, align: AlignmentType.CENTER })], { w: lw, fill: headFill(d) })] : [];
+          for (let k = 0; k < n; k++) kids.push(cell([P([R(band[k] ? 'No.' + (s + k + 1) : '', { size: ts, bold: true, color: TBL_HEAD_T })], { size: ts, align: AlignmentType.CENTER })], { w: widths[k + nl], fill: band[k] ? headFill(d) : undefined }));
           trs.push(new TableRow({ cantSplit: true, children: kids }));
         }
         cols.forEach((c, ci) => {
-          const kids = nl ? [cell([P([R(c.name || '', { size: ts, bold: true, color: TBL_HEAD_T })], { size: ts, align: AlignmentType.CENTER })], { w: lw, fill: TBL_HEAD, valign: VerticalAlign.CENTER })] : [];
+          const kids = nl ? [cell([P([R(c.name || '', { size: ts, bold: true, color: TBL_HEAD_T })], { size: ts, align: AlignmentType.CENTER })], { w: lw, fill: headFill(d), valign: VerticalAlign.CENTER })] : [];
           for (let k = 0; k < n; k++) {
             const row = band[k], w = widths[k + nl];
             if (!row) { kids.push(cell([P([R('')])], { w })); continue; }
@@ -35600,8 +35601,10 @@ function insSnip(i,sel){const t=$('#secEd textarea'+sel);const txt=OMTpl.SNIPPET
 function tableEditor(d,bi=null){
   const T=bi==null?'curSec().data':`curSec().data.blocks[${bi}]`;
   const cols=d.columns||[],rows=d.rows||(d.rows=[]);
-  const opts=bi==null?'':`<div style="display:flex;gap:14px;margin-bottom:8px"><label><input type="checkbox" ${d.header!==false?'checked':''} onchange="${T}.header=this.checked;save();renderSecEd()"> 1行目を見出し行にする</label><label><input type="checkbox" ${d.firstColShade?'checked':''} onchange="${T}.firstColShade=this.checked;save()"> 左端の列に色を付ける（項目：内容 の表）</label></div>`;
-  const vopt=bi==null?'':`<div class="vopt"><span class="tdir"><b>表の向き：</b><label><input type="radio" name="tdir${bi}" ${!d.vertical?'checked':''} onchange="${T}.vertical=false;save();renderSecEd()"> 横（1件＝1行）</label><label><input type="radio" name="tdir${bi}" ${d.vertical?'checked':''} onchange="${T}.vertical=true;save();renderSecEd()"> 縦（1件＝1列、横に足していく）</label></span>${d.vertical?`<label>横に <select onchange="${T}.perRow=Number(this.value);save()">${[2,3,4,5].map(n=>`<option ${(d.perRow||2)===n?'selected':''}>${n}</option>`).join('')}</select> 件で次の段へ</label><label><input type="checkbox" ${d.labels!==false?'checked':''} onchange="${T}.labels=this.checked;save()"> 左端に項目名（写真・数量など）を出す</label>`:''}<label><input type="checkbox" ${d.num?'checked':''} onchange="${T}.num=this.checked;save()"> 番号（No.1, No.2…）を付ける</label></div>`;
+  const opts='';
+  const showLbl=d.vertical?d.labels!==false:d.header!==false,lblSet=d.vertical?'labels':'header',hc=d.headColor||'';
+  const swd='#'+String((P.style&&P.style.tableHeadFill)||'D9D9D9').replace('#','');
+  const vopt=bi==null?'':`<div class="vopt"><label><b>表の向き</b><select onchange="${T}.vertical=this.value==='v';save();renderSecEd()"><option value="h" ${!d.vertical?'selected':''}>横（1件＝1行）</option><option value="v" ${d.vertical?'selected':''}>縦（1件＝1列）</option></select></label>${d.vertical?`<label>横に<select onchange="${T}.perRow=Number(this.value);save()">${[2,3,4,5].map(n=>`<option ${(d.perRow||2)===n?'selected':''}>${n}</option>`).join('')}</select>件で次の段へ</label>`:''}<label><b>項目名</b><select onchange="${T}.${lblSet}=this.value==='1';save();renderSecEd()"><option value="1" ${showLbl?'selected':''}>出す（${d.vertical?'左端':'1行目'}）</option><option value="0" ${!showLbl?'selected':''}>出さない</option></select></label>${showLbl||d.num?`<span class="hcol"><b>色</b><button class="csw sm2 ${!hc?'on':''}" title="標準" style="background:${swd}" onclick="delete ${T}.headColor;save();renderSecEd()"></button>${palList().filter(p=>p.key!=='white').map(p=>`<button class="csw sm2 ${hc===p.key?'on':''}" title="${esc(p.name||'')}" style="background:#${p.fill}" onclick="${T}.headColor='${p.key}';save();renderSecEd()"></button>`).join('')}</span>`:''}<label><input type="checkbox" ${d.num?'checked':''} onchange="${T}.num=this.checked;save();renderSecEd()"> 番号（No.）を付ける</label></div>`;
   const core=`${opts}${vopt}
   <div class="impbar"><button class="sm" onclick="openImp(${bi})">📥 Excel・スプレッドシートから取り込む</button><span class="hint">すでに作ってあるリストを読み込んで、この表を埋めます</span></div>
   <div class="hint" style="margin-bottom:6px">列名・幅の比率・揃え</div>
