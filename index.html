@@ -103,6 +103,7 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 #findBar .fdopt{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:12px;color:#444;margin:2px 0 4px}#findBar .fdopt .hint{font-size:11px}
 #fdWhere{font-size:12px;border-top:1px solid #eee;padding-top:6px;display:flex;flex-direction:column;gap:2px}#fdWhere:empty{display:none}#fdWhere span{color:#555;word-break:break-all}#fdWhere mark{background:#ffe066;padding:0 1px}
 .findhit{outline:3px solid #ffcc00!important;outline-offset:1px;box-shadow:0 0 0 6px rgba(255,204,0,.25)!important}
+.toend{display:block;margin:6px 0 0;font-size:13px}.toendmk{color:#666;font-size:10px}
 .varline{font-size:11.5px;color:#666;margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.varline:empty{display:none}.varline .vok b{color:#111}.varline .vng{color:var(--red);font-weight:600}
 .stk{display:flex;gap:6px;align-items:center;margin-top:10px;font-size:13px}
 .varwarn{background:#fff8e1;border:1px solid #f0d27a;border-radius:8px;padding:10px 12px;margin:10px 0;font-size:12.5px}.varwarn p{margin:0 0 6px}
@@ -321,7 +322,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.03-73</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.03-74</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -400,8 +401,11 @@ body:not(.cloud) .cloudOnly{display:none!important}
   <div id="bEndBox"><label class="f"><span>終了</span><select id="bEnd"></select></label></div>
   <div id="bDurBox" style="display:none"><label class="f"><span>所要時間</span>
     <span style="display:flex;gap:6px;align-items:center"><input type="number" id="bDurH" min="0" max="24" step="1" style="width:80px"> 時間 <select id="bDurM" style="width:90px"></select> 分</span></label></div>
-  <div id="bRange" style="font-weight:700;margin:-2px 0 10px"></div>
-  <label><input type="checkbox" id="bShowTime" checked> 時間（例：11:00〜16:00）をブロックに表示</label>
+  <label class="toend"><input type="checkbox" id="bToEnd"> 表の一番下まで伸ばす（翌日の朝まで続く場合など。表を長くせずに、終わりまでの箱にします）</label>
+  <div id="bRange" style="font-weight:700;margin:4px 0 10px"></div>
+  <div class="grid2" style="align-items:end"><label class="f"><span>ブロックに書く時間</span><select id="bTimeMode">
+    <option value="range">開始〜終了（例：21:00〜22:00）</option><option value="start">開始〜だけ（終わりは書かない 例：21:00〜）</option><option value="custom">自由に書く（例：21:00〜翌8:00）</option><option value="none">時間は書かない</option></select></label>
+    <label class="f" id="bTimeTextBox"><span>書く時間</span><input type="text" id="bTimeText" placeholder="例：21:00〜翌8:00"></label></div>
   <div id="bWarn" class="warn"></div>
   <div class="acts"><button class="ghost" id="bDel" onclick="delBlock()">削除</button><div style="flex:1"></div><button onclick="closeModal('blkModal')">キャンセル</button><button class="primary" onclick="saveBlock()">OK</button></div>
 </div></div>
@@ -31424,6 +31428,13 @@ MAX: 9026 };
     return rows;
   }
 
+  // 香盤表ブロック：表の一番下まで伸ばす（toEnd）／ブロックに書く時間（timeMode）
+  function bEnd(b, sch) { return b.toEnd ? sch.end : b.end; }
+  function bTime(b) {
+    const m = b.timeMode || (b.showTime === false ? 'none' : b.toEnd ? 'start' : 'range');
+    return m === 'none' ? '' : m === 'start' ? `${b.start}〜` : m === 'custom' ? String(b.timeText || '') : `${b.start}〜${b.end}`;
+  }
+
   function dataUrlToBytes(dataUrl) {
     const b64 = dataUrl.split(',')[1];
     if (typeof Buffer !== 'undefined') return Buffer.from(b64, 'base64');
@@ -31689,7 +31700,7 @@ MAX: 9026 };
         if (!(c >= 0 && c < cols.length)) return;
         const cs = Math.max(1, Math.min(cols.length - c, Number(b.span) || 1));
         const s0 = toMin(sch.start);
-        let a = Math.floor((toMin(b.start) - s0) / step), z = Math.ceil((toMin(b.end) - s0) / step);
+        let a = Math.floor((toMin(b.start) - s0) / step), z = Math.ceil((toMin(bEnd(b, sch)) - s0) / step);
         a = Math.max(0, a); z = Math.min(n, z);
         if (z <= a) return;
         for (let k = c; k < c + cs; k++) for (let i = a; i < z; i++) if (grid[k][i]) return; // 重なり → スキップ
@@ -31716,15 +31727,15 @@ MAX: 9026 };
             const b = g.block;
             const pc = PAL[b.color] || PAL.white || PALETTE.white;
             const fill = pc.fill;
-            const time = `${b.start}〜${b.end}`;
+            const time = bTime(b);
             const label = String(b.text || '');
             const paras = [];
             const fitsTwo = g.span * rowH >= (label.split('\n').length + 1) * (fs * 20 * 1.25) + 40;
             if (fitsTwo) {
               label.split('\n').forEach((t) => paras.push(P([R(t, { size: fs, bold: true })], { size: fs, line: Math.round(fs * 20 * 1.25), align: AlignmentType.CENTER })));
-              if (b.showTime !== false) paras.push(P([R(time, { size: fs - 0.5 })], { size: fs, line: Math.round(fs * 20 * 1.25), align: AlignmentType.CENTER }));
+              if (time) paras.push(P([R(time, { size: fs - 0.5 })], { size: fs, line: Math.round(fs * 20 * 1.25), align: AlignmentType.CENTER }));
             } else {
-              paras.push(P([R(label.replace(/\n/g, ' '), { size: fs, bold: true }), ...(b.showTime !== false ? [R(' ' + time, { size: fs - 0.5 })] : [])],
+              paras.push(P([R(label.replace(/\n/g, ' '), { size: fs, bold: true }), ...(time ? [R(' ' + time, { size: fs - 0.5 })] : [])],
                 { size: fs, line: Math.round(fs * 20 * 1.2), align: AlignmentType.CENTER }));
             }
             let wsum = 0; for (let k = 0; k < g.cspan; k++) wsum += widths[ci + 1 + k];
@@ -32140,7 +32151,7 @@ MAX: 9026 };
     });
   }
 
-  return { build, vars, sub, imgLayout, GAPF, PALETTE, paletteList, paletteMap, toMin, toHM, toHHMM, scheduleSlots };
+  return { build, vars, sub, imgLayout, GAPF, bEnd, bTime, PALETTE, paletteList, paletteMap, toMin, toHM, toHHMM, scheduleSlots };
 });
 </script>
 <script>/* 既存の運営マニュアル（.docx）→ アプリ形式 変換
@@ -33647,10 +33658,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       });
       // ブロック
       const occ = {};
+      const OMGen_bTime = (b) => { const m = b.timeMode || (b.showTime === false ? 'none' : b.toEnd ? 'start' : 'range'); return m === 'none' ? '' : m === 'start' ? `${b.start}〜` : m === 'custom' ? String(b.timeText || '') : `${b.start}〜${b.end}`; };
       (d.blocks || []).slice().sort((a, b) => toMin(a.start) - toMin(b.start)).forEach((b) => {
         const c = Number(b.col); if (!(c >= 0 && c < n)) return;
         const cs = Math.max(1, Math.min(n - c, Number(b.span) || 1));
-        let a = Math.max(0, Math.floor((toMin(b.start) - s0) / step)), z = Math.min(slots.length, Math.ceil((toMin(b.end) - s0) / step));
+        let a = Math.max(0, Math.floor((toMin(b.start) - s0) / step)), z = Math.min(slots.length, Math.ceil((toMin(b.toEnd ? sch.end : b.end) - s0) / step));
         if (z <= a) return;
         for (let k = c; k < c + cs; k++) for (let i = a; i < z; i++) if (occ[k + ',' + i]) return;
         for (let k = c; k < c + cs; k++) for (let i = a; i < z; i++) occ[k + ',' + i] = 1;
@@ -33659,7 +33671,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const pc = PAL[b.color] || PAL.white || { fill: 'FFFFFF', label: '' };
         const label = String(b.text || '');
         const cell = ws.getCell(r1, c1);
-        cell.value = { richText: [{ text: label, font: font({ bold: true, size: BASE - 0.5 }) }, ...(b.showTime !== false ? [{ text: (label ? '\n' : '') + `${b.start}〜${b.end}`, font: font({ size: BASE - 1.5 }) }] : [])] };
+        cell.value = { richText: [{ text: label, font: font({ bold: true, size: BASE - 0.5 }) }, ...(OMGen_bTime(b) ? [{ text: (label ? '\n' : '') + OMGen_bTime(b), font: font({ size: BASE - 1.5 }) }] : [])] };
         cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argb(pc.fill) } };
         for (let r = r1; r <= r2; r++) for (let k = c1; k <= c2; k++) {
@@ -35316,7 +35328,7 @@ function dayEditor(d){
   const slots=OMGen.scheduleSlots(P.schedule),step=Number(P.schedule.step)||30,s0=OMGen.toMin(P.schedule.start);
   const n=slots.length,cols=d.columns;
   const grid=cols.map(()=>new Array(n).fill(null));const over=[];
-  d.blocks.forEach((b,bi)=>{const c=+b.col;if(!(c>=0&&c<cols.length))return;const cs=Math.max(1,Math.min(cols.length-c,+b.span||1));let a=Math.max(0,Math.floor((OMGen.toMin(b.start)-s0)/step)),z=Math.min(n,Math.ceil((OMGen.toMin(b.end)-s0)/step));if(z<=a)return;
+  d.blocks.forEach((b,bi)=>{const c=+b.col;if(!(c>=0&&c<cols.length))return;const cs=Math.max(1,Math.min(cols.length-c,+b.span||1));let a=Math.max(0,Math.floor((OMGen.toMin(b.start)-s0)/step)),z=Math.min(n,Math.ceil((OMGen.toMin(OMGen.bEnd(b,P.schedule))-s0)/step));if(z<=a)return;
     for(let k=c;k<c+cs;k++)for(let i=a;i<z;i++)if(grid[k][i]){over.push(b.text||'(無題)');return}
     for(let k=c;k<c+cs;k++)for(let i=a;i<z;i++)grid[k][i]='x';grid[c][a]={bi,span:z-a,cs}});
   let html=`<div class="row" style="align-items:flex-end">
@@ -35330,7 +35342,7 @@ function dayEditor(d){
     html+=`<tr><td class="time ${slots[r]%60===0?'h':''}">${OMGen.toHM(slots[r])}</td>`;
     cols.forEach((c,ci)=>{const g=grid[ci][r];if(g==='x')return;
       if(g){const b=d.blocks[g.bi];const pc=palMap()[b.color]||palMap().white||{fill:'FFFFFF',label:''};const lab=String(b.text||'');
-        html+=`<td class="blk" draggable="true" data-gb="${g.bi}" rowspan="${g.span}" colspan="${g.cs}" style="background:#${pc.fill}" onclick="editBlock(${g.bi})">${esc(lab)}${b.showTime!==false?`<small>${b.start}〜${b.end}</small>`:''}</td>`}
+        html+=`<td class="blk" draggable="true" data-gb="${g.bi}" rowspan="${g.span}" colspan="${g.cs}" style="background:#${pc.fill}" onclick="editBlock(${g.bi})">${esc(lab)}${OMGen.bTime(b)?`<small>${esc(OMGen.bTime(b))}</small>`:''}${b.toEnd?'<small class="toendmk">▼ 表の最後まで</small>':''}</td>`}
       else html+=`<td class="slot" data-gs="${ci},${slots[r]}" onclick="newBlock(${ci},${slots[r]})"></td>`});
     html+='</tr>';
   }
@@ -35378,7 +35390,7 @@ function blkForm(b){
   $('#bStart').innerHTML=starts.map(t=>`<option>${t}</option>`).join('');
   const fillSpan=()=>{const c=+$('#bCol').value;$('#bSpan').innerHTML=d.columns.slice(c).map((x,i)=>`<option value="${i+1}">${i+1}列${i?'（〜'+esc(d.columns[c+i].name.replace(/\n/g,' '))+'）':''}</option>`).join('')};
   $('#bCol').onchange=()=>{const v=$('#bSpan').value;fillSpan();$('#bSpan').value=Math.min(+v,$('#bSpan').options.length)||1};
-  $('#bText').value=b.text||'';$('#bCol').value=String(b.col);fillSpan();$('#bSpan').value=String(Math.min(+b.span||1,$('#bSpan').options.length));$('#bStart').value=b.start;$('#bShowTime').checked=b.showTime!==false;
+  $('#bText').value=b.text||'';$('#bCol').value=String(b.col);fillSpan();$('#bSpan').value=String(Math.min(+b.span||1,$('#bSpan').options.length));$('#bStart').value=b.start;$('#bToEnd').checked=!!b.toEnd;$('#bTimeMode').value=b.timeMode||(b.showTime===false?'none':b.toEnd?'start':'range');$('#bTimeText').value=b.timeText||'';
   // 色
   const L=palList();let cur=b.color&&palMap()[b.color]?b.color:'blue';if(!L.some(p=>p.key===cur))cur=(L[0]||{}).key;
   $('#bColor').innerHTML=L.map(p=>`<label class="${p.key===cur?'on':''}" data-c="${p.key}"><i style="background:#${p.fill}"></i></label>`).join('')+`<label onclick="closeModal('blkModal');PALOPEN=true;renderSched()" style="color:var(--sub)">＋ 色を追加・編集</label>`;
@@ -35392,6 +35404,8 @@ function blkForm(b){
   $$('input[name=bMode]').forEach(x=>{x.checked=x.value===BMODE;x.onchange=()=>{BMODE=x.value;localStorage.setItem('omg_bmode',BMODE);if(BMODE==='dur'){const dd=Math.max(5,OMGen.toMin($('#bEnd').value)-OMGen.toMin($('#bStart').value));$('#bDurH').value=Math.floor(dd/60);$('#bDurM').value=String(Math.round((dd%60)/5)*5)}else fillEnd(calcEnd());showMode()}});
   $('#bStart').onchange=()=>{if(BMODE==='end'){const keep=$('#bEnd').value;fillEnd(keep)}showRange()};
   $('#bEnd').onchange=showRange;$('#bDurH').oninput=showRange;$('#bDurM').onchange=showRange;
+  $('#bTimeMode').onchange=()=>{if($('#bTimeMode').value==='custom'&&!$('#bTimeText').value.trim())$('#bTimeText').value=$('#bStart').value+'〜'+($('#bToEnd').checked?'翌':calcEnd());showMode();if($('#bTimeMode').value==='custom')$('#bTimeText').focus()};
+  $('#bToEnd').onchange=()=>{if($('#bToEnd').checked&&$('#bTimeMode').value==='range'){$('#bTimeMode').value='custom';if(!$('#bTimeText').value.trim())$('#bTimeText').value=$('#bStart').value+'〜翌'}showMode()};
   showMode();$('#bWarn').textContent='';openModal('blkModal');setTimeout(()=>$('#bText').focus(),50);
 }
 function fillEnd(want){
@@ -35407,8 +35421,9 @@ function calcEnd(){
   if(BMODE==='dur'){const d=(Number($('#bDurH').value)||0)*60+(Number($('#bDurM').value)||0);return OMGen.toHHMM(s+d)}
   return $('#bEnd').value;
 }
-function showMode(){$('#bEndBox').style.display=BMODE==='end'?'':'none';$('#bDurBox').style.display=BMODE==='dur'?'':'none';showRange()}
+function showMode(){const te=$('#bToEnd').checked;$('#bEndBox').style.display=!te&&BMODE==='end'?'':'none';$('#bDurBox').style.display=!te&&BMODE==='dur'?'':'none';$$('input[name=bMode]').forEach(x=>x.closest('label').style.opacity=te?.4:1);$('#bTimeTextBox').style.visibility=$('#bTimeMode').value==='custom'?'visible':'hidden';showRange()}
 function showRange(){
+  if($('#bToEnd').checked){$('#bRange').innerHTML=`→ ${OMGen.toHM(OMGen.toMin($('#bStart').value))}〜（表の一番下まで）`;return}
   const s=OMGen.toMin($('#bStart').value),e=OMGen.toMin(calcEnd()),d=e-s;
   if(d<=0){$('#bRange').innerHTML='<span class="warn">所要時間を入力してください</span>';return}
   const hm=(d>=60?Math.floor(d/60)+'時間':'')+(d%60?d%60+'分':'');
@@ -35419,12 +35434,14 @@ function newBlock(col,m){const st=Number(P.schedule.step)||30;const end=m+Math.m
 function editBlock(i){editing=i;$('#blkTitle').textContent='ブロックを編集';$('#bDel').style.display='';blkForm(P.schedule.days[DAY].blocks[i])}
 function saveBlock(){
   const d=P.schedule.days[DAY],S=P.schedule;
-  const b={text:$('#bText').value,col:Number($('#bCol').value),span:Number($('#bSpan').value)||1,start:$('#bStart').value,end:calcEnd(),color:($('#bColor label.on')||{}).dataset?.c||'white',showTime:$('#bShowTime').checked};
-  if(OMGen.toMin(b.end)<=OMGen.toMin(b.start)){$('#bWarn').textContent=BMODE==='dur'?'所要時間を入力してください':'終了は開始より後にしてください';return}
+  const tm=$('#bTimeMode').value,te=$('#bToEnd').checked;
+  const b={text:$('#bText').value,col:Number($('#bCol').value),span:Number($('#bSpan').value)||1,start:$('#bStart').value,end:te?S.end:calcEnd(),color:($('#bColor label.on')||{}).dataset?.c||'white',showTime:tm!=='none',timeMode:tm,timeText:$('#bTimeText').value,toEnd:te};
+  if(te&&OMGen.toMin(b.start)>=OMGen.toMin(S.end)){$('#bWarn').textContent='開始が香盤表の終わりより後になっています';return}
+  if(!te&&OMGen.toMin(b.end)<=OMGen.toMin(b.start)){$('#bWarn').textContent=BMODE==='dur'?'所要時間を入力してください':'終了は開始より後にしてください';return}
   if(OMGen.toMin(b.end)>24*60){$('#bWarn').textContent='24:00を超える時間は入れられません';return}
-  const clash=d.blocks.find((x,i)=>i!==editing&&+x.col<b.col+b.span&&b.col<+x.col+(+x.span||1)&&OMGen.toMin(x.start)<OMGen.toMin(b.end)&&OMGen.toMin(b.start)<OMGen.toMin(x.end));
-  if(clash){$('#bWarn').textContent=`同じ列の「${clash.text||'ブロック'}」（${clash.start}〜${clash.end}）と時間が重なっています`;return}
-  if(OMGen.toMin(b.end)>OMGen.toMin(S.end)){S.end=OMGen.toHHMM(Math.min(24*60,Math.ceil(OMGen.toMin(b.end)/60)*60));toast(`香盤表の時間帯を ${S.end} まで広げました`)}
+  const clash=d.blocks.find((x,i)=>i!==editing&&+x.col<b.col+b.span&&b.col<+x.col+(+x.span||1)&&OMGen.toMin(x.start)<OMGen.toMin(OMGen.bEnd(b,S))&&OMGen.toMin(b.start)<OMGen.toMin(OMGen.bEnd(x,S)));
+  if(clash){$('#bWarn').textContent=`同じ列の「${clash.text||'ブロック'}」（${clash.start}〜${OMGen.bEnd(clash,S)}）と時間が重なっています`;return}
+  if(!te&&OMGen.toMin(b.end)>OMGen.toMin(S.end)){S.end=OMGen.toHHMM(Math.min(24*60,Math.ceil(OMGen.toMin(b.end)/60)*60));toast(`香盤表の時間帯を ${S.end} まで広げました`)}
   if(editing===null)d.blocks.push(b);else d.blocks[editing]={...d.blocks[editing],...b};
   save();closeModal('blkModal');renderSched();
 }
@@ -36819,13 +36836,13 @@ document.addEventListener('drop',e=>{
 document.addEventListener('dragend',()=>{dndClear();$$('.dragging').forEach(e=>e.classList.remove('dragging'));DRAG=null});
 // マス目の香盤表：ブロックを空きマスへ移動／別のブロックと入れ替え（所要時間はそのまま）
 function gridDrop(bi,t){
-  const d=P.schedule.days[DAY],b=d.blocks[bi];const dur=OMGen.toMin(b.end)-OMGen.toMin(b.start);const n=d.columns.length;
+  const d=P.schedule.days[DAY],b=d.blocks[bi];const dur=OMGen.toMin(OMGen.bEnd(b,P.schedule))-OMGen.toMin(b.start);const n=d.columns.length;
   if(t.dataset.gs){const [ci,m]=t.dataset.gs.split(',').map(Number);b.col=ci;b.span=Math.max(1,Math.min(n-ci,+b.span||1));b.start=OMGen.toHHMM(m);b.end=OMGen.toHHMM(m+dur)}
   else{const o=d.blocks[+t.dataset.gb];const odur=OMGen.toMin(o.end)-OMGen.toMin(o.start);
     const A={col:+b.col,start:OMGen.toMin(b.start)},B={col:+o.col,start:OMGen.toMin(o.start)};
     b.col=B.col;b.start=OMGen.toHHMM(B.start);b.end=OMGen.toHHMM(B.start+dur);o.col=A.col;o.start=OMGen.toHHMM(A.start);o.end=OMGen.toHHMM(A.start+odur);
     b.span=Math.max(1,Math.min(n-b.col,+b.span||1));o.span=Math.max(1,Math.min(n-o.col,+o.span||1))}
-  const S=P.schedule;const mx=Math.max(...d.blocks.map(x=>OMGen.toMin(x.end)));if(mx>OMGen.toMin(S.end))S.end=OMGen.toHHMM(Math.ceil(mx/60)*60);
+  const S=P.schedule;d.blocks.forEach(x=>{if(x.toEnd)x.end=S.end});const mx=Math.max(...d.blocks.filter(x=>!x.toEnd).map(x=>OMGen.toMin(x.end)),0);if(mx>OMGen.toMin(S.end))S.end=OMGen.toHHMM(Math.ceil(mx/60)*60);
   save();renderSched();
 }
 
