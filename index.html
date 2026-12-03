@@ -104,6 +104,7 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 #fdWhere{font-size:12px;border-top:1px solid #eee;padding-top:6px;display:flex;flex-direction:column;gap:2px}#fdWhere:empty{display:none}#fdWhere span{color:#555;word-break:break-all}#fdWhere mark{background:#ffe066;padding:0 1px}
 .findhit{outline:3px solid #ffcc00!important;outline-offset:1px;box-shadow:0 0 0 6px rgba(255,204,0,.25)!important}
 .toend{display:block;margin:6px 0 0;font-size:13px}.toendmk{color:#666;font-size:10px}
+.todo .tr input.ready{border-color:#e0b100;box-shadow:0 0 0 3px rgba(255,214,0,.25)}
 .varline{font-size:11.5px;color:#666;margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.varline:empty{display:none}.varline .vok b{color:#111}.varline .vng{color:var(--red);font-weight:600}
 .stk{display:flex;gap:6px;align-items:center;margin-top:10px;font-size:13px}
 .varwarn{background:#fff8e1;border:1px solid #f0d27a;border-radius:8px;padding:10px 12px;margin:10px 0;font-size:12.5px}.varwarn p{margin:0 0 6px}
@@ -322,7 +323,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.03-74</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.03-75</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -36359,8 +36360,8 @@ function todoFill(fi,n,v){
 function todoCard(s){
   const L=todoList(s),S=slotList(s);if(!L.length&&!S.length)return '';
   return `<div class="card todo"><h2>このページの要入力（${L.length}箇所${S.length?`・画像 ${S.length}枚`:''}）</h2>
-  <p class="hint" style="margin:0 0 6px">黄色の〔 〕は案件ごとに入れ替える部分です。右の欄に入力して Enter を押すと、その部分が置き換わります。本文の中で直接書き換えてもかまいません。${S.length?'画像は下の点線の枠をクリックして ⌘V で貼り付けるか、画像をドラッグしてください。':''}</p>
-  ${L.map(t=>`<div class="tr"><span class="lb" title="${esc(t.f.where)}">${esc(t.label)}</span><input type="text" placeholder="${esc((t.ctx?t.ctx+'…':'')+'ここに入力して Enter')}" onkeydown="if(event.key==='Enter'){event.preventDefault();this.dataset.done=1;todoFill(${t.fi},${t.n},this.value)}" onchange="if(!this.dataset.done){this.dataset.done=1;todoFill(${t.fi},${t.n},this.value)}"><span class="hint">${esc(t.f.where)}</span></div>`).join('')}
+  <p class="hint" style="margin:0 0 6px">黄色の〔 〕は案件ごとに入れ替える部分です。右の欄に入力し、変換を確定したあと<b>もう一度 Enter</b>（または欄をダブルクリック）で、その部分が置き換わります。変換の確定や、ほかの場所をクリックしただけでは反映されません。本文の中で直接書き換えてもかまいません。${S.length?'画像は下の点線の枠をクリックして ⌘V で貼り付けるか、画像をドラッグしてください。':''}</p>
+  ${L.map(t=>`<div class="tr"><span class="lb" title="${esc(t.f.where)}">${esc(t.label)}</span><input type="text" placeholder="${esc((t.ctx?t.ctx+'…':'')+'ここに入力して Enter（変換の確定後にもう一度）')}" title="日本語の変換を確定したあと、もう一度 Enter を押すと反映されます（欄のダブルクリックでも反映）" onkeydown="if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229){event.preventDefault();if(this.value.trim()&&!this.dataset.done){this.dataset.done=1;todoFill(${t.fi},${t.n},this.value)}}" oninput="this.classList.toggle('ready',!!this.value.trim())" ondblclick="if(this.value.trim()&&!this.dataset.done){this.dataset.done=1;todoFill(${t.fi},${t.n},this.value)}"><span class="hint">${esc(t.f.where)}</span></div>`).join('')}
   </div>`;
 }
 function renderSecListBadges(){$$('.secitem').forEach(el=>{const s=P.sections[+el.dataset.i];if(!s)return;const n=todoCount(s);let b=el.querySelector('.td');if(n){if(!b){b=document.createElement('span');b.className='td';el.querySelector('.t').after(b)}b.textContent='要入力'+n}else if(b)b.remove()})}
