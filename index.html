@@ -335,7 +335,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.04-91</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.04-92</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31793,6 +31793,8 @@ MAX: 9026 };
       if (d.after) { out.push(spacer(160)); out.push(...markup(d.after)); }
       return out;
     }
+    // 番号：色分けの区分があれば区分ごとに数える
+    function numberer(d) { const ci = (d.columns || []).findIndex((c) => c.cat), cnt = {}; return (r) => { const k = ci >= 0 ? String(r[ci] || '') : ''; cnt[k] = (cnt[k] || 0) + 1; return cnt[k]; }; }
     function catFill(d, v) { const c = (d.cats || []).find((x) => x.name === v); return c && PAL[c.color] ? PAL[c.color].fill : undefined; }
     function headFill(d) { return d.headColor && PAL[d.headColor] ? PAL[d.headColor].fill : TBL_HEAD; }
     function tableBlock(d) {
@@ -31800,7 +31802,7 @@ MAX: 9026 };
       const cols = d.columns || [];
       const showHead = d.header !== false;
       if (cols.length && d.vertical) return vertTable(d);
-      if (cols.length && d.num) { let i = 0; d = { ...d, num: false, columns: [{ name: 'No.', w: Math.max(0.9, cols.reduce((a, c) => a + (Number(c.w) || 1), 0) * 0.06), align: 'center' }, ...cols], rows: (d.rows || []).map((r) => [r.some((v, x) => !(cols[x] || {}).cat && v && (typeof v === 'object' ? v.dataUrl : String(v).trim())) ? String(++i) : '', ...r]) }; return tableBlock(d); }
+      if (cols.length && d.num) { const nb = numberer(d); d = { ...d, num: false, columns: [{ name: 'No.', w: Math.max(0.9, cols.reduce((a, c) => a + (Number(c.w) || 1), 0) * 0.06), align: 'center' }, ...cols], rows: (d.rows || []).map((r) => [r.some((v, x) => !(cols[x] || {}).cat && v && (typeof v === 'object' ? v.dataUrl : String(v).trim())) ? String(nb(r)) : '', ...r]) }; return tableBlock(d); }
       if (cols.length) {
         const total = cols.reduce((a, c) => a + (Number(c.w) || 1), 0);
         let acc = 0;
@@ -31840,11 +31842,12 @@ MAX: 9026 };
       const cols = d.columns || [], out = [], items = vertItems(d), { n, lw, iw } = vertGeo(d);
       const ts = Math.max(6.5, BASE - 1);
       const nl = lw ? 1 : 0, widths = [...(nl ? [lw] : []), ...Array(n).fill(iw)]; widths[widths.length - 1] = CW - lw - iw * (n - 1);
+      const nb = numberer(d), nos = items.map((r) => nb(r));
       for (let s = 0; s < items.length; s += n) {
         const band = items.slice(s, s + n), trs = [], catCi = cols.findIndex((c) => c.cat);
         if (d.num) {
           const kids = nl ? [cell([P([R('No.', { size: ts, bold: true, color: TBL_HEAD_T })], { size: ts, align: AlignmentType.CENTER })], { w: lw, fill: headFill(d) })] : [];
-          for (let k = 0; k < n; k++) kids.push(cell([P([R(band[k] ? 'No.' + (s + k + 1) : '', { size: ts, bold: true, color: TBL_HEAD_T })], { size: ts, align: AlignmentType.CENTER })], { w: widths[k + nl], fill: band[k] ? (catCi >= 0 && catFill(d, band[k][catCi])) || headFill(d) : undefined }));
+          for (let k = 0; k < n; k++) kids.push(cell([P([R(band[k] ? 'No.' + nos[s + k] : '', { size: ts, bold: true, color: TBL_HEAD_T })], { size: ts, align: AlignmentType.CENTER })], { w: widths[k + nl], fill: band[k] ? (catCi >= 0 && catFill(d, band[k][catCi])) || headFill(d) : undefined }));
           trs.push(new TableRow({ cantSplit: true, children: kids }));
         }
         cols.forEach((c, ci) => {
@@ -32114,7 +32117,7 @@ MAX: 9026 };
     }
     function tableH(d) {
       const cols = d.columns || []; if (!cols.length) return 0;
-      if (d.num && !d.vertical) { let i = 0; return tableH({ ...d, num: false, columns: [{ name: 'No.', w: Math.max(0.9, cols.reduce((a, c) => a + (Number(c.w) || 1), 0) * 0.06) }, ...cols], rows: (d.rows || []).map((r) => [r.some((v, x) => !(cols[x] || {}).cat && v && (typeof v === 'object' ? v.dataUrl : String(v).trim())) ? String(++i) : '', ...r]) }); }
+      if (d.num && !d.vertical) { const nb = numberer(d); return tableH({ ...d, num: false, columns: [{ name: 'No.', w: Math.max(0.9, cols.reduce((a, c) => a + (Number(c.w) || 1), 0) * 0.06) }, ...cols], rows: (d.rows || []).map((r) => [r.some((v, x) => !(cols[x] || {}).cat && v && (typeof v === 'object' ? v.dataUrl : String(v).trim())) ? String(nb(r)) : '', ...r]) }); }
       if (d.vertical) {
         const items = vertItems(d), { n, iw } = vertGeo(d), ts = Math.max(6.5, BASE - 1), per = Math.max(4, Math.floor((iw - 160) / (ts * 20)));
         let h = 0;
