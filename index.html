@@ -105,7 +105,8 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 .findhit{outline:3px solid #ffcc00!important;outline-offset:1px;box-shadow:0 0 0 6px rgba(255,204,0,.25)!important}
 .lcaps{display:flex}.lcaps input{font-size:12px;padding:4px 6px;text-align:center}
 .impmerge{margin:10px 0 0;padding:10px 12px;background:#fff8e6;border:1px solid #f1d08a;border-radius:8px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px}.impmerge .f{margin:0;display:flex;gap:8px;align-items:center}.impmerge .f span{white-space:nowrap}.impmerge select{width:auto}
-.catEd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:-2px 0 10px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}.catItem{display:inline-flex;gap:4px;align-items:center}.catItem input{width:110px;padding:3px 6px}.catItem select{width:auto;padding:2px 4px}.catSel{width:100%;min-width:88px;font-weight:600}
+.catEd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:-2px 0 10px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}.catSplit{display:inline-flex;gap:4px;align-items:center;margin-left:auto}.catNotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin:-4px 0 10px;padding:8px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}.catNote{display:flex;flex-direction:column;gap:4px}.catNote span{display:flex;gap:6px;align-items:center;font-weight:600}.catNotes .catSplit{margin-left:0}
+.catItem{display:inline-flex;gap:4px;align-items:center}.catItem input{width:110px;padding:3px 6px}.catItem select{width:auto;padding:2px 4px}.catSel{width:100%;min-width:88px;font-weight:600}
 .hcol{display:inline-flex;gap:4px;align-items:center}.hsw{display:inline-block;width:18px;height:18px;border:1px solid #aaa;border-radius:4px}.csw.sm2{width:20px;height:20px;min-width:20px;border-radius:4px;border-color:#bbb}.csw.sm2.on{outline:2px solid #333;outline-offset:1px}.vopt label{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}.vopt select{width:auto;padding:2px 6px}.vopt{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:-2px 0 8px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}
 .imgcol{display:flex;gap:4px;align-items:center;font-size:11px;color:#555;margin-top:3px}
 .tcimg{position:relative;border:1px dashed #c9c9c9;border-radius:4px;min-height:58px;display:flex;align-items:center;justify-content:center;background:#fafafa;cursor:pointer;padding:3px}
@@ -335,7 +336,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.04-92</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.04-93</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31975,10 +31976,27 @@ MAX: 9026 };
     }
     const dayBody = (d, withPoints, extraH) => (d.type === 'list' ? listDay(d) : scheduleDay(d, project.schedule, withPoints, extraH));
 
+    // 区分ごとに表を分ける（各表の下にその区分の文章）
+    function expandBlocks(bl) {
+      const out = [];
+      (bl || []).forEach((b) => {
+        const ci = b.type === 'table' ? (b.columns || []).findIndex((c) => c.cat) : -1;
+        if (ci < 0 || !b.splitCat) { out.push(b); return; }
+        const cats = (b.cats || []).slice(); (b.rows || []).forEach((r) => { if (r[ci] && !cats.some((c) => c.name === r[ci])) cats.push({ name: r[ci] }); });
+        cats.forEach((c) => {
+          const rows = (b.rows || []).filter((r) => r[ci] === c.name && r.some((v, x) => x !== ci && v && (typeof v === 'object' ? v.dataUrl : String(v).trim())));
+          if (!rows.length && !String(c.note || '').trim()) return;
+          if (b.catHead !== false) out.push({ type: 'text', body: '■ ' + c.name });
+          if (rows.length) out.push({ ...b, splitCat: false, rows });
+          if (String(c.note || '').trim()) out.push({ type: 'text', body: c.note });
+        });
+      });
+      return out;
+    }
     // ブロック型ページ（文章・表・画像・香盤表を自由に並べる）
     function renderBlocks(sec) {
       const out = [];
-      const bl = (sec.data && sec.data.blocks) || [];
+      const bl = expandBlocks((sec.data && sec.data.blocks) || []);
       let breakNext = false;
       bl.forEach((b, i) => {
         const start = out.length;
@@ -32164,7 +32182,7 @@ MAX: 9026 };
       if (s.kind === 'image') return fit(textH(d.before) + (d.images || []).reduce((a, im) => a + imageH({ images: [im] }), 0) + textH(d.after));
       if (s.kind === 'blocks') {
         let pages = 0, h = 0;
-        (d.blocks || []).forEach((b) => {
+        expandBlocks(d.blocks || []).forEach((b) => {
           if (b.type === 'schedule') { if (h > 0) pages += fit(h); const dd = ((project.schedule || {}).days || []).find((x) => x.id === b.dayId); pages += dd && dd.type === 'list' ? estimateListPages(dd) : 1; h = 0; return; }
           h += b.type === 'text' ? textH(b.body) : b.type === 'table' ? tableH(b) : b.type === 'org' ? (b._png ? Math.min(CH * 0.85, CW * (Number(b.width) || 100) / 100 * b._png.h / b._png.w) + 200 : CH * 0.5) : imageH(b);
         });
@@ -35814,7 +35832,8 @@ function catOn(T,on){const cols=T.columns=T.columns||[];const ci=cols.findIndex(
   else{if(ci<0)return;if(!confirm('色分けをやめると、各行の「区分」も消えます。よろしいですか？'))return;cols.splice(ci,1);(T.rows||[]).forEach(r=>r.splice(ci,1))}}
 function catTbl(bi){return bi==null||bi===''?curSec().data:curSec().data.blocks[+bi]}
 function catEd(d,bi,T){const pal=palList().filter(p=>p.key!=='white'),pm=palMap();
-  return `<div class="catEd"><b>区分と色</b>${(d.cats||[]).map((c,i)=>`<span class="catItem"><i class="hsw" style="background:#${(pm[c.color]||{fill:'EEEEEE'}).fill}"></i><input value="${esc(c.name)}" onchange="catRen(${bi},${i},this.value)"><select onchange="${T}.cats[${i}].color=this.value;save();renderSecEd()">${pal.map(p=>`<option value="${p.key}" ${c.color===p.key?'selected':''}>${esc(p.name||'色')}</option>`).join('')}</select>${(d.cats||[]).length>1?`<button class="ghost sm" title="この区分を消す" onclick="catDel(${bi},${i})">×</button>`:''}</span>`).join('')}<button class="ghost sm" onclick="catAdd(${bi})">＋区分</button></div>`}
+  return `<div class="catEd"><b>区分と色</b>${(d.cats||[]).map((c,i)=>`<span class="catItem"><i class="hsw" style="background:#${(pm[c.color]||{fill:'EEEEEE'}).fill}"></i><input value="${esc(c.name)}" onchange="catRen(${bi},${i},this.value)"><select onchange="${T}.cats[${i}].color=this.value;save();renderSecEd()">${pal.map(p=>`<option value="${p.key}" ${c.color===p.key?'selected':''}>${esc(p.name||'色')}</option>`).join('')}</select>${(d.cats||[]).length>1?`<button class="ghost sm" title="この区分を消す" onclick="catDel(${bi},${i})">×</button>`:''}</span>`).join('')}<button class="ghost sm" onclick="catAdd(${bi})">＋区分</button><label class="catSplit"><input type="checkbox" ${d.splitCat?'checked':''} onchange="${T}.splitCat=this.checked;save();renderSecEd()"> 区分ごとに表を分けて、それぞれの下に文章を入れる</label></div>
+  ${d.splitCat?`<div class="catNotes">${(d.cats||[]).map((c,i)=>`<label class="catNote"><span><i class="hsw" style="background:#${(pm[c.color]||{fill:'EEEEEE'}).fill}"></i> 「${esc(c.name)}」の表の下に入れる文章</span><textarea rows="3" placeholder="例：■ ${esc(c.name)}のポイント&#10;・…" oninput="${T}.cats[${i}].note=this.value;save()">${esc(c.note||'')}</textarea></label>`).join('')}<label class="catSplit"><input type="checkbox" ${d.catHead!==false?'checked':''} onchange="${T}.catHead=this.checked;save()"> 各表の上に「■ 区分名」の見出しを付ける</label></div>`:''}`}
 function catRen(bi,i,v){const t=catTbl(bi),ci=t.columns.findIndex(c=>c.cat),old=t.cats[i].name;v=v.trim()||old;t.cats[i].name=v;if(ci>=0)t.rows.forEach(r=>{if(r[ci]===old)r[ci]=v});save();renderSecEd()}
 function catAdd(bi){const t=catTbl(bi),used=new Set(t.cats.map(c=>c.color)),c=palList().find(p=>p.key!=='white'&&!used.has(p.key));t.cats.push({name:'新しい区分',color:c?c.key:'gray'});save();renderSecEd()}
 function catDel(bi,i){const t=catTbl(bi),ci=t.columns.findIndex(c=>c.cat),old=t.cats[i].name;t.cats.splice(i,1);if(ci>=0)t.rows.forEach(r=>{if(r[ci]===old)r[ci]=t.cats[0].name});save();renderSecEd()}
