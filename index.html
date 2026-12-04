@@ -105,7 +105,8 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 .findhit{outline:3px solid #ffcc00!important;outline-offset:1px;box-shadow:0 0 0 6px rgba(255,204,0,.25)!important}
 .lcaps{display:flex}.lcaps input{font-size:12px;padding:4px 6px;text-align:center}
 .impmerge{margin:10px 0 0;padding:10px 12px;background:#fff8e6;border:1px solid #f1d08a;border-radius:8px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px}.impmerge .f{margin:0;display:flex;gap:8px;align-items:center}.impmerge .f span{white-space:nowrap}.impmerge select{width:auto}
-.catEd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:-2px 0 10px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}.catSplit{display:inline-flex;gap:4px;align-items:center;margin-left:auto}.catNotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin:-4px 0 10px;padding:8px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}.catNote{display:flex;flex-direction:column;gap:4px}.catNote span{display:flex;gap:6px;align-items:center;font-weight:600}.catNotes .catSplit{margin-left:0}
+.catEd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:-2px 0 10px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}.vpsub{font-size:11px;color:#888;padding:8px 10px 2px;font-weight:600}
+.catSplit{display:inline-flex;gap:4px;align-items:center;margin-left:auto}.catNotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin:-4px 0 10px;padding:8px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}.catNote{display:flex;flex-direction:column;gap:4px}.catNote span{display:flex;gap:6px;align-items:center;font-weight:600}.catNotes .catSplit{margin-left:0}
 .catItem{display:inline-flex;gap:4px;align-items:center}.catItem input{width:110px;padding:3px 6px}.catItem select{width:auto;padding:2px 4px}.catSel{width:100%;min-width:88px;font-weight:600}
 .hcol{display:inline-flex;gap:4px;align-items:center}.hsw{display:inline-block;width:18px;height:18px;border:1px solid #aaa;border-radius:4px}.csw.sm2{width:20px;height:20px;min-width:20px;border-radius:4px;border-color:#bbb}.csw.sm2.on{outline:2px solid #333;outline-offset:1px}.vopt label{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}.vopt select{width:auto;padding:2px 6px}.vopt{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:-2px 0 8px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}
 .imgcol{display:flex;gap:4px;align-items:center;font-size:11px;color:#555;margin-top:3px}
@@ -336,7 +337,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.04-93</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.04-94</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31069,7 +31070,8 @@ MAX: 9026 };
 
     stdStage:
 `■ 進行の基本
-・進行の合図は〔進行ディレクター名〕から出します。トランシーバーの〔系統〕を常に聞ける状態にしてください。
+・進行の合図は〔進行ディレクター名〕から出します。トランシーバーの{{系統:ステージ進行}}を常に聞ける状態にしてください。
+・{{系統:ステージ進行}}のメンバー：{{メンバー:ステージ進行}}
 ・本番中のステージ周辺への立ち入りは、担当スタッフのみとします。
 ・機材トラブルは技術担当へ。自分で配線を触らないこと。`,
 
@@ -31417,10 +31419,34 @@ MAX: 9026 };
     const v = {};
     (project.info.vars || []).forEach((x) => { if (x.key) v[x.key] = x.value || ''; });
     v['イベント名'] = v['イベント名'] || project.info.eventName || '';
+    radioVars(project).forEach((x) => { if (!(x.key in v)) v[x.key] = sub(x.value, v); });
     return v;
   }
+  // トランシーバー系統のページから：{{系統:用途}} → 系統名、{{メンバー:用途}} → その系統を持つ人
+  function radioVars(project) {
+    const out = [], R = (project.sections || []).find((s) => /トランシーバー|無線/.test(s.title || '') && s.data && (s.data.columns || []).length);
+    if (!R) return out;
+    const cols = R.data.columns, ix = (re) => cols.findIndex((c) => re.test(c.name || ''));
+    const ui = ix(/用途/), uc = ix(/使用者/), sc = ix(/予備/), seen = new Set();
+    const clean = (t) => String(t || '').replace(/\n/g, ' ').trim();
+    (R.data.rows || []).forEach((r) => {
+      const sys = clean(r[0]); if (!sys) return;
+      const use = ui >= 0 ? clean(r[ui]) : '', main = uc >= 0 ? clean(r[uc]) : '', sub = sc >= 0 ? clean(r[sc]) : '';
+      const mem = [main, sub ? sub.split('、').filter(Boolean).map((x) => x + '（予備）').join('、') : ''].filter(Boolean).join('、');
+      const names = [sys]; if (use && !/^〔.*〕$/.test(use)) names.unshift(use.replace(/[（(].*?[）)]/g, '').trim() || use);
+      names.forEach((n) => {
+        if (seen.has(n)) return; seen.add(n);
+        out.push({ key: '系統:' + n, value: sys + (use && n === sys && !/^〔.*〕$/.test(use) ? '' : ''), sys, use });
+        out.push({ key: 'メンバー:' + n, value: mem, sys, use });
+      });
+    });
+    return out;
+  }
   function sub(text, v) {
-    return String(text || '').replace(/\{\{([^}]+)\}\}/g, (m, k) => (k in v && v[k] !== '' ? v[k] : '〔' + k + '〕'));
+    return String(text || '').replace(/\{\{([^}]+)\}\}/g, (m, k) => {
+      if (!(k in v)) { const mm = /^(系統|メンバー):(.+)$/.exec(k); if (mm) { const hit = Object.keys(v).find((x) => x.startsWith(mm[1] + ':') && (x.includes(mm[2]) || mm[2].includes(x.slice(mm[1].length + 1)))); if (hit) k = hit; } }
+      return k in v && v[k] !== '' ? v[k] : '〔' + k + '〕';
+    });
   }
 
   // 画像ブロックの並び：1段に1〜2枚。2枚の段は左右の幅の割合（wl）と段の高さ（h：横幅に対する比）を先頭の画像に持つ
@@ -32252,7 +32278,7 @@ MAX: 9026 };
     });
   }
 
-  return { build, vars, sub, imgLayout, GAPF, bEnd, bTime, PALETTE, paletteList, paletteMap, toMin, toHM, toHHMM, scheduleSlots };
+  return { build, vars, radioVars, sub, imgLayout, GAPF, bEnd, bTime, PALETTE, paletteList, paletteMap, toMin, toHM, toHHMM, scheduleSlots };
 });
 </script>
 <script>/* 既存の運営マニュアル（.docx）→ アプリ形式 変換
@@ -35822,6 +35848,7 @@ function ksRest(c){if(--KS>0||!c)return;const vk=viewKey(),same=LASTV===null||LA
 function varPanel(){const V=(P.info.vars||[]).filter(v=>v.key);const open=localStorage.getItem('omg_varpanel')!=='0';
   return `<div class="varpanel ${open?'open':''}"><div class="vph" onclick="const o=this.parentElement.classList.toggle('open');localStorage.setItem('omg_varpanel',o?'1':'0')"><b>差し込み項目</b><span class="hint">クリックでコピー → 本文に ⌘V</span><i>${open?'▾':'▸'}</i></div>
     <div class="vpl">${V.map(v=>`<button class="vpc" title="クリックで {{${esc(v.key)}}} をコピー" onclick="copyVar(this,'${esc(v.key).replace(/'/g,'&#39;')}')"><code>{{${esc(v.key)}}}</code><small>${esc(v.value||'（未入力）')}</small></button>`).join('')||'<p class="hint" style="padding:6px 10px">基本情報の「共通項目」に項目を追加すると、ここに出ます。</p>'}
+    ${(()=>{const RV=OMGen.radioVars(P);return RV.length?`<div class="vpsub">トランシーバー系統から（自動で反映）</div>${RV.map(v=>`<button class="vpc" title="クリックで {{${esc(v.key)}}} をコピー" onclick="copyVar(this,'${esc(v.key).replace(/'/g,'&#39;')}')"><code>{{${esc(v.key)}}}</code><small>${esc(v.value?OMGen.sub(v.value,OMGen.vars(P)):'（まだ誰もいません）')}</small></button>`).join('')}`:''})()}
     <button class="ghost sm" style="margin:4px 8px 8px" onclick="TAB='info';render()">共通項目を編集（基本情報）</button></div></div>`}
 async function copyVar(el,k){const t='{{'+k+'}}';try{await navigator.clipboard.writeText(t)}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}
   el.classList.add('done');setTimeout(()=>el.classList.remove('done'),900);toast(t+' をコピーしました（本文で ⌘V）')}
@@ -36240,7 +36267,7 @@ async function applyImport(){if(P&&P.sections&&P.sections.length)await saveToHis
 // =========================================================
 // ライブラリ（書き出し履歴・テンプレート）
 // =========================================================
-function ensureMeta(p){p.meta=p.meta||{};(p.sections||[]).forEach(sc=>{if(sc.kind==='table'&&/配布物/.test(sc.title||'')){const d=sc.data||{},bl=[];if(String(d.before||'').trim())bl.push({type:'text',body:d.before});bl.push({type:'table',columns:d.columns||[],rows:d.rows||[],header:d.header!==false});bl.push({type:'image',images:[{slot:'配布物の写真',w:16,h:10}],width:100,caps:true});if(String(d.after||'').trim())bl.push({type:'text',body:d.after});sc.kind='blocks';sc.data={blocks:bl};sc.pages='auto'}});if(!p.meta.distImg){p.meta.distImg=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(!t||(t.columns||[]).some(c=>c.img))return;t.columns.unshift({name:'写真',w:1.6,align:'center',img:true});(t.rows||[]).forEach(r=>r.unshift(''))})}if(!p.meta.distVert){p.meta.distVert=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.vertical==null){t.vertical=true;t.perRow=4}})}if(!p.meta.distVert2){p.meta.distVert2=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.vertical){t.perRow=2;t.labels=false}})}if(!p.meta.distNum){p.meta.distNum=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.num==null)t.num=true})}if(!p.meta.distCenter){p.meta.distCenter=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.allCenter==null)t.allCenter=true})}if(!p.meta.distCat){p.meta.distCat=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!/物販/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(!t||(t.columns||[]).some(c=>c.cat))return;t.cats=[{name:'配布物',color:'blue'},{name:'物販',color:'pink'}];t.columns.unshift({name:'区分',w:1.2,align:'center',cat:true});(t.rows||[]).forEach(r=>r.unshift('配布物'))})}splitStaffRadio(p);try{syncRadio(p)}catch(e){}(p.sections||[]).forEach(sc=>{fixStrayBody(sc);if(/^会場レイアウト/.test(sc.title||'')&&sc.data&&sc.data.blocks)sc.data.blocks.forEach(b=>{if(b.type==='image'&&b.stack==null)b.stack=true});if(sc.kind==='text'&&sc.title==='地震・災害時対応'){sc.kind='blocks';sc.data={blocks:[{type:'text',body:(sc.data&&sc.data.body)||''},{type:'image',images:[{slot:'避難経路・非常口マップ',w:16,h:11}],width:100}]};sc.pages='auto'}const bl=sc.data&&sc.data.blocks;if(bl)bl.forEach((b,i)=>{if(b&&b.type==='image'&&(b.images||[]).length===1&&b.images[0].slot==='運営体制図（指揮系統）'&&!b.images[0].dataUrl)bl[i]=OMTpl.orgDefault()})});if(p.info){p.info.vars=p.info.vars||[];['開催日','会場住所','会場名','主催'].forEach(k=>{if(!p.info.vars.some(v=>v.key===k))p.info.vars.unshift({key:k,value:''})})}if(!p.meta.id)p.meta.id=OMTpl.uid()+OMTpl.uid();if(!p.meta.created)p.meta.created=new Date().toISOString();return p}
+function ensureMeta(p){p.meta=p.meta||{};(p.sections||[]).forEach(sc=>{if(sc.kind==='table'&&/配布物/.test(sc.title||'')){const d=sc.data||{},bl=[];if(String(d.before||'').trim())bl.push({type:'text',body:d.before});bl.push({type:'table',columns:d.columns||[],rows:d.rows||[],header:d.header!==false});bl.push({type:'image',images:[{slot:'配布物の写真',w:16,h:10}],width:100,caps:true});if(String(d.after||'').trim())bl.push({type:'text',body:d.after});sc.kind='blocks';sc.data={blocks:bl};sc.pages='auto'}});if(!p.meta.distImg){p.meta.distImg=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(!t||(t.columns||[]).some(c=>c.img))return;t.columns.unshift({name:'写真',w:1.6,align:'center',img:true});(t.rows||[]).forEach(r=>r.unshift(''))})}if(!p.meta.distVert){p.meta.distVert=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.vertical==null){t.vertical=true;t.perRow=4}})}if(!p.meta.distVert2){p.meta.distVert2=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.vertical){t.perRow=2;t.labels=false}})}if(!p.meta.distNum){p.meta.distNum=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.num==null)t.num=true})}if(!p.meta.distCenter){p.meta.distCenter=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.allCenter==null)t.allCenter=true})}if(!p.meta.stageVar){p.meta.stageVar=1;const sg=(p.sections||[]).find(x=>/ステージ進行/.test(x.title||'')&&x.data&&typeof x.data.body==='string');if(sg&&sg.data.body.includes('トランシーバーの〔系統〕')){sg.data.body=sg.data.body.replace('トランシーバーの〔系統〕を常に聞ける状態にしてください。','トランシーバーの{{系統:ステージ進行}}を常に聞ける状態にしてください。\n・{{系統:ステージ進行}}のメンバー：{{メンバー:ステージ進行}}')}}if(!p.meta.distCat){p.meta.distCat=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!/物販/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(!t||(t.columns||[]).some(c=>c.cat))return;t.cats=[{name:'配布物',color:'blue'},{name:'物販',color:'pink'}];t.columns.unshift({name:'区分',w:1.2,align:'center',cat:true});(t.rows||[]).forEach(r=>r.unshift('配布物'))})}splitStaffRadio(p);try{syncRadio(p)}catch(e){}(p.sections||[]).forEach(sc=>{fixStrayBody(sc);if(/^会場レイアウト/.test(sc.title||'')&&sc.data&&sc.data.blocks)sc.data.blocks.forEach(b=>{if(b.type==='image'&&b.stack==null)b.stack=true});if(sc.kind==='text'&&sc.title==='地震・災害時対応'){sc.kind='blocks';sc.data={blocks:[{type:'text',body:(sc.data&&sc.data.body)||''},{type:'image',images:[{slot:'避難経路・非常口マップ',w:16,h:11}],width:100}]};sc.pages='auto'}const bl=sc.data&&sc.data.blocks;if(bl)bl.forEach((b,i)=>{if(b&&b.type==='image'&&(b.images||[]).length===1&&b.images[0].slot==='運営体制図（指揮系統）'&&!b.images[0].dataUrl)bl[i]=OMTpl.orgDefault()})});if(p.info){p.info.vars=p.info.vars||[];['開催日','会場住所','会場名','主催'].forEach(k=>{if(!p.info.vars.some(v=>v.key===k))p.info.vars.unshift({key:k,value:''})})}if(!p.meta.id)p.meta.id=OMTpl.uid()+OMTpl.uid();if(!p.meta.created)p.meta.created=new Date().toISOString();return p}
 async function libIndex(){if(CLOUD)return CLIB.slice();try{const s=await idbGet('lib_index');return s?JSON.parse(s):[]}catch(e){return[]}}
 async function libSaveIndex(ix){await idbPut('lib_index',JSON.stringify(ix))}
 async function libPut(entry,project){
