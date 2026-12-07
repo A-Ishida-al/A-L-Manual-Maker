@@ -337,7 +337,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.07-97</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.07-98</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -36634,8 +36634,9 @@ document.addEventListener('drop',async e=>{
   const z=e.target.closest&&e.target.closest('.pasteZone');
   let at=PASTE_AT;
   const st=e.target.closest&&e.target.closest('.slotTile');
+  const tcd=e.target.closest&&e.target.closest('.tcimg');
   if(st)at={kind:'slot',arr:st.dataset.slotarr,k:+st.dataset.k,sec:SEL};
-  const tcd=e.target.closest&&e.target.closest('.tcimg');if(tcd)at={kind:'tcell',at:tcd.dataset.tcell,sec:SEL};
+  else if(tcd)at={kind:'tcell',at:tcd.dataset.tcell,sec:SEL};
   else if(z)at={kind:z.dataset.paste,bi:z.dataset.bi!=null?+z.dataset.bi:null,sec:SEL};
   else{const blk=e.target.closest('[data-dnd="mblk"]');if(blk)at={kind:'blkAfter',bi:+blk.dataset.i,sec:SEL};const row=e.target.closest('tr[data-dnd="lrow"]');if(row)at={kind:'lrow',ri:+row.dataset.i};const ovr=e.target.closest('tr[data-dnd="ov"]');if(ovr)at={kind:'ovrow',i:+ovr.dataset.i}}
   await putImages(files,at);
