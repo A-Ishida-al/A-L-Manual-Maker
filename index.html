@@ -337,7 +337,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.07-96</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.07-97</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -37068,7 +37068,8 @@ function undoLater(){
 function undoGo(dir){
   if(UNDO.timer)undoCommit();
   const j=UNDO.i+dir;if(j<0||j>=UNDO.st.length){toast(dir<0?'これ以上戻せません':'これ以上進めません');return}
-  UNDO.i=j;P=undoParse(UNDO.st[j]);UNDO_APPLY=true;save();UNDO_APPLY=false;
+  UNDO.i=j;const keepRev=P&&P.meta?P.meta.crev:undefined;P=undoParse(UNDO.st[j]);P.meta=P.meta||{};if(keepRev!==undefined)P.meta.crev=keepRev;else delete P.meta.crev;// 共有の版番号は今のまま（元に戻しても「先に更新されました」と出ないように）
+  UNDO_APPLY=true;save();UNDO_APPLY=false;
   if(P.schedule&&DAY>=P.schedule.days.length)DAY=Math.max(0,P.schedule.days.length-1);
   $$('.modal.on').forEach(m=>m.classList.remove('on'));
   render();undoUI();toast(dir<0?'元に戻しました':'やり直しました');
