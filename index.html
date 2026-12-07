@@ -56,7 +56,7 @@ textarea.tall{min-height:340px}
 .row>*{flex:1}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-table.ed{border-collapse:collapse;width:100%}
+table.ed{border-collapse:collapse;width:100%}table.ed.edfix{table-layout:fixed}table.ed.edfix td:last-child{white-space:nowrap;overflow:visible}table.ed.edfix input:not([type=checkbox]):not([type=number]),table.ed.edfix textarea,table.ed.edfix select{width:100%;box-sizing:border-box}.ednum{text-align:center;font-weight:700;color:#555;font-size:12px;vertical-align:middle!important}
 table.ed th{font-size:11px;color:var(--sub);font-weight:600;text-align:left;padding:4px}
 table.ed td{padding:2px 3px;vertical-align:top}
 table.ed input,table.ed textarea{padding:4px 6px;font-size:12px}
@@ -337,7 +337,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.04-94</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.07-95</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35658,16 +35658,17 @@ function tableEditor(d,bi=null){
   const showLbl=d.vertical?d.labels!==false:d.header!==false,lblSet=d.vertical?'labels':'header',hc=d.headColor||'';
   const swd='#'+String((P.style&&P.style.tableHeadFill)||'D9D9D9').replace('#','');
   const vopt=bi==null?'':`<div class="vopt"><label><b>表の向き</b><select onchange="${T}.vertical=this.value==='v';save();renderSecEd()"><option value="h" ${!d.vertical?'selected':''}>横（1件＝1行）</option><option value="v" ${d.vertical?'selected':''}>縦（1件＝1列）</option></select></label>${d.vertical?`<label>横に<select onchange="${T}.perRow=Number(this.value);save()">${[2,3,4,5].map(n=>`<option ${(d.perRow||2)===n?'selected':''}>${n}</option>`).join('')}</select>件で次の段へ</label>`:`<label><b>文字の揃え</b><select onchange="${T}.allCenter=this.value==='c';save();renderSecEd()"><option value="c" ${d.allCenter?'selected':''}>すべて中央</option><option value="k" ${!d.allCenter?'selected':''}>列ごとに設定</option></select></label>`}<label><b>項目名</b><select onchange="${T}.${lblSet}=this.value==='1';save();renderSecEd()"><option value="1" ${showLbl?'selected':''}>出す（${d.vertical?'左端':'1行目'}）</option><option value="0" ${!showLbl?'selected':''}>出さない</option></select></label>${showLbl?`<span class="hcol"><b>色</b><i class="hsw" style="background:${hc&&palMap()[hc]?'#'+palMap()[hc].fill:swd}"></i><select onchange="if(this.value)${T}.headColor=this.value;else delete ${T}.headColor;save();renderSecEd()"><option value="" ${!hc?'selected':''}>標準（グレー）</option>${palList().filter(p=>p.key!=='white').map(p=>`<option value="${p.key}" ${hc===p.key?'selected':''}>${esc(p.name||'色')}</option>`).join('')}</select></span>`:''}<label><input type="checkbox" ${d.num?'checked':''} onchange="${T}.num=this.checked;save();renderSecEd()"> 番号（No.）を付ける</label>${(d.columns||[]).some(c=>c.img)?`<label><b>写真の大きさ</b><select onchange="${T}.imgSize=this.value;save()">${[['s','小'],['','標準'],['l','大'],['xl','特大']].map(([v,n])=>`<option value="${v}" ${(d.imgSize||'')===v?'selected':''}>${n}</option>`).join('')}</select></label>`:''}<label><b>色分け</b><select onchange="catOn(${T},this.value==='1');save();renderSecEd()"><option value="0" ${!(d.columns||[]).some(c=>c.cat)?'selected':''}>しない</option><option value="1" ${(d.columns||[]).some(c=>c.cat)?'selected':''}>する（区分ごとに色）</option></select></label></div>${(d.columns||[]).some(c=>c.cat)?catEd(d,bi,T):''}`;
+  const NUMS=d.num?edNums(d):[];
   const core=`${opts}${vopt}
   <div class="impbar"><button class="sm" onclick="openImp(${bi})">📥 Excel・スプレッドシートから取り込む</button><span class="hint">すでに作ってあるリストを読み込んで、この表を埋めます</span></div>
-  <div class="hint" style="margin-bottom:6px">${d.vertical?'列名（縦の表では各列の幅は自動でそろいます。写真は上の「写真の大きさ」で変えられます）':'列名・幅の比率・揃え'}</div>
+  <div class="hint" style="margin-bottom:6px">${d.vertical?'列名（縦の表では各列の幅は自動でそろいます。写真は上の「写真の大きさ」で変えられます）':'列名・幅の比率・揃え（下の入力欄は、書き出しと同じ幅の比率で並びます）'}</div>
   <table class="ed"><tr>${cols.map((c,k)=>`<td><input type="text" value="${esc(c.name)}" oninput="${T}.columns[${k}].name=this.value;save()">
-    <div style="display:flex;gap:2px;margin-top:2px"><input type="number" step="0.5" min="0.5" value="${c.w||1}" title="幅の比率" ${d.vertical?'hidden':''} style="width:52px" oninput="${T}.columns[${k}].w=Number(this.value)||1;save()">
+    <div style="display:flex;gap:2px;margin-top:2px"><input type="number" step="0.5" min="0.5" value="${c.w||1}" title="幅の比率" ${d.vertical?'hidden':''} style="width:52px" oninput="${T}.columns[${k}].w=Number(this.value)||1;save()" onchange="renderSecEd()">
     <select style="width:62px;${d.allCenter||d.vertical?'display:none':''}" onchange="${T}.columns[${k}].align=this.value;save()"><option value="left" ${c.align!=='center'?'selected':''}>左</option><option value="center" ${c.align==='center'?'selected':''}>中央</option></select>
-    <button class="ghost sm" onclick="tblCol(${k},'del',${bi})">×</button></div>${c.cat?'<span class="imgcol hint">色分けの区分</span>':`<label class="imgcol" title="この列のマスに画像を入れる"><input type="checkbox" ${c.img?'checked':''} onchange="${T}.columns[${k}].img=this.checked;save();renderSecEd()"> 画像の列</label>`}</td>`).join('')}<td style="width:60px"><button class="sm" onclick="tblCol(0,'add',${bi})">＋列</button></td></tr></table>
+    <button class="ghost sm" onclick="tblCol(${k},'del',${bi})">×</button></div>${c.cat?'<span class="imgcol hint">色分けの区分</span>':`<label class="imgcol" title="この列のマスに画像を入れる"><input type="checkbox" ${c.img?'checked':''} onchange="${T}.columns[${k}].img=this.checked;save();renderSecEd()"> 画像の列</label>`}</td>`).join('')}<td><button class="sm" onclick="tblCol(0,'add',${bi})">＋列</button></td></tr></table>
   <hr style="border:none;border-top:1px solid #eee;margin:10px 0">
-  <table class="ed"><tr>${cols.map(c=>`<th>${esc(c.name)}</th>`).join('')}<th style="width:134px"></th></tr>
-  ${rows.map((r,ri)=>`<tr data-dnd="tbl" data-i="${ri}" data-a="${bi}">${cols.map((c,k)=>c.cat?catCell(d,r[k],T,ri,k):c.img?`<td>${tcImg(r[k],T,ri,k,bi)}</td>`:LINKCOL(d,bi).includes(k)?`<td><div class="linked" title="関係者・スタッフリストと連動しています。上の表で入れる人を選んでください">${esc(r[k]||'')||'<span class="hint">（なし）</span>'}</div></td>`:`<td><textarea oninput="${T}.rows[${ri}][${k}]=this.value;save()">${esc(r[k]||'')}</textarea></td>`).join('')}
+  <table class="ed edfix">${edCols(d,d.num?4:0,12)}<tr>${d.num?'<th class="ednum">No.</th>':''}${cols.map(c=>`<th>${esc(c.name)}</th>`).join('')}<th></th></tr>
+  ${rows.map((r,ri)=>`<tr data-dnd="tbl" data-i="${ri}" data-a="${bi}">${d.num?`<td class="ednum">${NUMS[ri]}</td>`:''}${cols.map((c,k)=>c.cat?catCell(d,r[k],T,ri,k):c.img?`<td>${tcImg(r[k],T,ri,k,bi)}</td>`:LINKCOL(d,bi).includes(k)?`<td><div class="linked" title="関係者・スタッフリストと連動しています。上の表で入れる人を選んでください">${esc(r[k]||'')||'<span class="hint">（なし）</span>'}</div></td>`:`<td><textarea oninput="${T}.rows[${ri}][${k}]=this.value;save()">${esc(r[k]||'')}</textarea></td>`).join('')}
     <td style="white-space:nowrap"><span class="dh" draggable="true" title="ドラッグで並べ替え">⠿</span><button class="ghost sm" onclick="tblRow(${ri},-1,${bi})">↑</button><button class="ghost sm" onclick="tblRow(${ri},1,${bi})">↓</button><button class="ghost sm" onclick="${T}.rows.splice(${ri},1);save();renderSecEd()">×</button></td></tr>`).join('')}
   </table>
   <div style="display:flex;gap:6px;margin-top:6px"><button class="sm" onclick="${T}.rows.push([]);save();renderSecEd()">＋ 行を追加</button><button class="sm" onclick="PASTE_BI=${bi};openModal('pasteModal');$('#pasteArea').value=''">Excelから貼り付け</button></div>
@@ -35852,6 +35853,10 @@ function varPanel(){const V=(P.info.vars||[]).filter(v=>v.key);const open=localS
     <button class="ghost sm" style="margin:4px 8px 8px" onclick="TAB='info';render()">共通項目を編集（基本情報）</button></div></div>`}
 async function copyVar(el,k){const t='{{'+k+'}}';try{await navigator.clipboard.writeText(t)}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}
   el.classList.add('done');setTimeout(()=>el.classList.remove('done'),900);toast(t+' をコピーしました（本文で ⌘V）')}
+// 編集画面の表：書き出しと同じ幅の比率で並べる／番号の列
+function edCols(d,lead,tail){const cols=d.columns||[];if(d.vertical)return '';const tot=cols.reduce((a,c)=>a+(Number(c.w)||1),0)||1,avail=100-lead-tail;
+  return `<colgroup>${lead?`<col style="width:${lead}%">`:''}${cols.map(c=>`<col style="width:${(avail*(Number(c.w)||1)/tot).toFixed(2)}%">`).join('')}${tail?`<col style="width:${tail}%">`:''}</colgroup>`}
+function edNums(d){const cols=d.columns||[],ci=cols.findIndex(c=>c.cat),cnt={};return (d.rows||[]).map(r=>{if(!r.some((v,i)=>!(cols[i]||{}).cat&&v&&(typeof v==='object'?v.dataUrl:String(v).trim())))return '';const k=ci>=0?String(r[ci]||''):'';cnt[k]=(cnt[k]||0)+1;return cnt[k]})}
 // 表の色分け（区分の列：配布物／物販など）
 const CAT_DEF=()=>[{name:'配布物',color:'blue'},{name:'物販',color:'pink'}];
 function catOn(T,on){const cols=T.columns=T.columns||[];const ci=cols.findIndex(c=>c.cat);
