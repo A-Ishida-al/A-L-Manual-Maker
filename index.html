@@ -337,7 +337,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.07-98</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.07-99</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35878,12 +35878,12 @@ function tcImg(v,T,ri,k,bi){const has=v&&typeof v==='object'&&v.dataUrl;const at
     <div class="tcops"><label class="sm btnl">${has?'差し替え':'選ぶ'}<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="tcPick('${at}',this)"></label>${has?`<button class="ghost sm" onclick="tcSet('${at}',null)">削除</button>`:''}</div></div>`}
 function tcTable(at){const [bi]=at.split('|');return bi===''?curSec().data:curSec().data.blocks[+bi]}
 function tcSet(at,im){const [,ri,k]=at.split('|').map(Number),t=tcTable(at);if(!t.rows[ri])return;t.rows[ri][k]=im||'';save();renderSecEd()}
-async function tcPick(at,inp){const f=inp.files[0];if(!f)return;try{const a=await readImages(f,{single:true});if(a.length)tcSet(at,a[0])}catch(e){toast('画像を読み込めませんでした')}}
+async function tcPick(at,inp){const f=inp.files[0];if(!f)return;try{const a=await readImages(f,{single:true});if(a.length)tcSet(at,a[0])}catch(e){console.error('[OMG img]',e);toast('画像を読み込めませんでした（'+String(e&&e.message||e).slice(0,120)+'）')}}
 function toBlocks(img){const s=curSec();if(!s||s.kind!=='text')return;const body=(s.data&&s.data.body)||'';s.kind='blocks';s.data={blocks:[{type:'text',body},{type:'image',images:img?[{slot:img,w:16,h:11}]:[],width:100}]};s.pages='auto';save();render();toast('画像・表を足せる形にしました')}
 function blkAdd(t){const bl=curSec().data.blocks;bl.push(t==='text'?{type:'text',body:'■ 見出し\n・本文'}:t==='table'?{type:'table',header:true,columns:[{name:'項目',w:2,align:'left'},{name:'内容',w:5,align:'left'}],rows:[['','']]}:t==='image'?{type:'image',images:[],width:100}:t==='org'?OMTpl.orgDefault():{type:'schedule',dayId:(P.schedule.days[0]||{}).id});save();renderSecEd()}
 function blkMv(i,dir){const a=curSec().data.blocks,j=i+dir;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();renderSecEd()}
 function blkDel(i){if(!confirm('このブロックを削除しますか？'))return;curSec().data.blocks.splice(i,1);save();renderSecEd()}
-async function blkAddImgs(bi,inp){const b=curSec().data.blocks[bi];b.images=b.images||[];for(const f of inp.files){try{b.images.push(...await readImages(f))}catch(e){toast(f.name+' を読み込めませんでした')}}save();renderSecEd()}
+async function blkAddImgs(bi,inp){const b=curSec().data.blocks[bi];b.images=b.images||[];for(const f of inp.files){try{b.images.push(...await readImages(f))}catch(e){console.error('[OMG img]',e);toast(f.name+' を読み込めませんでした（'+String(e&&e.message||e).slice(0,120)+'）')}}save();renderSecEd()}
 
 function tblCol(k,op,bi=null){const d=tblObj(bi);if(op==='add'){d.columns.push({name:'新しい列',w:1,align:'left'});}else{if(!confirm('この列を削除しますか？'))return;d.columns.splice(k,1);d.rows.forEach(r=>r.splice(k,1))}save();renderSecEd()}
 function tblRow(i,dir,bi=null){const r=tblObj(bi).rows,j=i+dir;if(j<0||j>=r.length)return;[r[i],r[j]]=[r[j],r[i]];save();renderSecEd()}
@@ -35891,7 +35891,7 @@ function doPaste(){const d=tblObj(PASTE_BI);const lines=$('#pasteArea').value.re
   const rows=lines.map(l=>l.split('\t'));if($('#pasteReplace').checked)d.rows=rows;else d.rows.push(...rows);
   const maxc=Math.max(0,...rows.map(r=>r.length));while(d.columns.length<maxc)d.columns.push({name:'列'+(d.columns.length+1),w:1,align:'left'});
   save();closeModal('pasteModal');renderSecEd();toast(rows.length+'行を追加しました')}
-async function addImgs(inp){const s=curSec();s.data.images=s.data.images||[];for(const f of inp.files){try{s.data.images.push(...await readImages(f))}catch(e){toast(f.name+' を読み込めませんでした')}}save();renderSecEd()}
+async function addImgs(inp){const s=curSec();s.data.images=s.data.images||[];for(const f of inp.files){try{s.data.images.push(...await readImages(f))}catch(e){console.error('[OMG img]',e);toast(f.name+' を読み込めませんでした（'+String(e&&e.message||e).slice(0,120)+'）')}}save();renderSecEd()}
 function mvSec(dir){const i=P.sections.findIndex(x=>x.id===SEL),j=i+dir;if(j<0||j>=P.sections.length)return;[P.sections[i],P.sections[j]]=[P.sections[j],P.sections[i]];save();renderManual()}
 function dupSec(){const i=P.sections.findIndex(x=>x.id===SEL);const c=JSON.parse(JSON.stringify(P.sections[i]));c.id=OMTpl.uid();c.title+='（コピー）';P.sections.splice(i+1,0,c);SEL=c.id;save();renderManual()}
 function delSec(){if(!confirm('このページを削除しますか？'))return;const i=P.sections.findIndex(x=>x.id===SEL);P.sections.splice(i,1);SEL=(P.sections[i]||P.sections[i-1]||{}).id;save();renderManual()}
@@ -36237,7 +36237,7 @@ function lRow(i,dir){const a=LD().rows,j=i+dir;if(j<0||j>=a.length)return;[a[i],
 function lAdd(i){LD().rows.splice(i+1,0,{kind:'item',cells:LD().columns.map(()=>'')});save();renderSched()}
 function lDel(i){if(!confirm('この行を削除しますか？'))return;LD().rows.splice(i,1);save();renderSched()}
 function lCol(i,op){const d=LD();if(op==='add'){d.columns.push({name:'新しい列',w:1,align:'left'});d.rows.forEach(r=>{if((r.kind||'item')==='item')r.cells.push('')})}else{if(!confirm('この列を削除しますか？'))return;d.columns.splice(i,1);d.rows.forEach(r=>{if((r.kind||'item')==='item')r.cells.splice(i,1)})}save();renderSched()}
-async function lImg(ri,inp){const f=inp.files[0];if(!f)return;try{const a=await readImages(f,{single:true});if(!a.length)return;LD().rows[ri].image=a[0]}catch(e){toast('画像を読み込めませんでした')}save();renderSched()}
+async function lImg(ri,inp){const f=inp.files[0];if(!f)return;try{const a=await readImages(f,{single:true});if(!a.length)return;LD().rows[ri].image=a[0]}catch(e){console.error('[OMG img]',e);toast('画像を読み込めませんでした（'+String(e&&e.message||e).slice(0,120)+'）')}save();renderSched()}
 
 // ---------- PDF ----------
 let PDFW=null;
@@ -36573,7 +36573,7 @@ document.addEventListener('mousedown',e=>{
 function clipImages(dt){const ok=f=>/^image\//.test(f.type)||/pdf/i.test(f.type)||/\.pdf$/i.test(f.name||'');const out=[];if(!dt)return out;for(const it of dt.items||[]){if(it.kind==='file'&&(/^image\//.test(it.type)||/pdf/i.test(it.type))){const f=it.getAsFile();if(f)out.push(f)}}if(!out.length)for(const f of dt.files||[])if(ok(f))out.push(f);return out}
 async function putImages(files,at){
   if(!files.length)return false;
-  const imgs=[];for(const f of files){try{imgs.push(...await readImages(f,{single:at&&at.kind==='lrow'||(TAB==='sched')}))}catch(e){toast('画像を読み込めませんでした')}}
+  const imgs=[];for(const f of files){try{imgs.push(...await readImages(f,{single:at&&at.kind==='lrow'||(TAB==='sched')}))}catch(e){console.error('[OMG img]',e);toast('画像を読み込めませんでした（'+String(e&&e.message||e).slice(0,120)+'）')}}
   if(!imgs.length)return true;
   at=at||PASTE_AT;
   if(at&&at.kind==='tcell'&&TAB==='manual'&&at.sec===SEL){tcSet(at.at,imgs[0]);toast('表のマスに画像を入れました');return true}
@@ -36672,7 +36672,7 @@ function imgTile(im,key,k,a,arr){
     <div class="imops"><label class="btnl">画像を選ぶ<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="imgReplace(${arr},${k},this)"></label><button class="sm" onclick="if(confirm('この画像枠を削除しますか？')){${arr}.splice(${k},1);save();reImgs()}">枠を削除</button></div></div>`;
   return `<div class="im" draggable="true" data-dnd="${key}" data-i="${k}" data-axis="x" ${a!==''?`data-a="${a}"`:''}><img src="${im.dataUrl}" draggable="false">${im.slot?`<div class="slotCap">${esc(im.slot===true?'':im.slot)}</div>`:''}<div class="imops">${key==='bimg'?`<button class="sm" onclick="openCrop(${a},${k})">トリミング</button>`:''}<label class="sm btnl">差し替え<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="imgReplace(${arr},${k},this)"></label><button class="sm" onclick="if(confirm('この画像を削除しますか？')){${arr}.splice(${k},1);save();reImgs()}">削除</button>${key==='bimg'?`<span class="mv"><button class="ghost sm" ${k===0?'disabled':''} onclick="imgMv(${a},${k},-1)" title="前へ">◀</button><button class="ghost sm" onclick="imgMv(${a},${k},1)" title="後ろへ">▶</button></span>`:''}</div></div>`}
 function ovImgOK(r){return /集合/.test(r.label||'')||(r.images||[]).length>0}
-async function ovAddImgs(i,inp){const r=P.info.overview[i];r.images=r.images||[];for(const f of inp.files){try{r.images.push(...await readImages(f))}catch(e){toast('画像を読み込めませんでした')}}save();render();toast('画像を追加しました')}
+async function ovAddImgs(i,inp){const r=P.info.overview[i];r.images=r.images||[];for(const f of inp.files){try{r.images.push(...await readImages(f))}catch(e){console.error('[OMG img]',e);toast('画像を読み込めませんでした（'+String(e&&e.message||e).slice(0,120)+'）')}}save();render();toast('画像を追加しました')}
 function reImgs(){if(TAB==='manual')renderSecEd();else render()}
 // ---------- Excel・スプレッドシートから表に取り込む ----------
 let TIM=null;
@@ -37013,7 +37013,7 @@ function cropReset(){const C=CROP;C.z=1;const c=centerCrop(C.W,C.H,C.VW/C.VH);C.
 document.addEventListener('pointerdown',e=>{const vp=e.target.closest&&e.target.closest('#cropModal .cropVp');if(!vp||!CROP)return;e.preventDefault();const sx=e.clientX,sy=e.clientY,ox=CROP.ox,oy=CROP.oy;
   const mv=ev=>{CROP.ox=ox+ev.clientX-sx;CROP.oy=oy+ev.clientY-sy;cropDraw()},up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
 document.addEventListener('wheel',e=>{const vp=e.target.closest&&e.target.closest('#cropModal .cropVp');if(!vp||!CROP)return;e.preventDefault();const r=vp.getBoundingClientRect();cropZoom(CROP.z*(e.deltaY<0?1.1:1/1.1),e.clientX-r.left,e.clientY-r.top)},{passive:false});
-async function imgReplace(arr,k,inp){const f=inp.files[0];if(!f)return;try{const old=arr[k]||{};const a=await readImages(f);if(!a.length)return;arr[k]=a[0];if(old.slot)arr[k].slot=old.slot;if(old.lay&&old.dataUrl&&old.lay.n===2)arr[k].lay=old.lay;if(old.solo)arr[k].solo=true;if(a.length>1)arr.splice(k+1,0,...a.slice(1));save();reImgs();toast('画像を差し替えました')}catch(e){toast('画像を読み込めませんでした')}}
+async function imgReplace(arr,k,inp){const f=inp.files[0];if(!f)return;try{const old=arr[k]||{};const a=await readImages(f);if(!a.length)return;arr[k]=a[0];if(old.slot)arr[k].slot=old.slot;if(old.lay&&old.dataUrl&&old.lay.n===2)arr[k].lay=old.lay;if(old.solo)arr[k].solo=true;if(a.length>1)arr.splice(k+1,0,...a.slice(1));save();reImgs();toast('画像を差し替えました')}catch(e){console.error('[OMG img]',e);toast('画像を読み込めませんでした（'+String(e&&e.message||e).slice(0,120)+'）')}}
 document.addEventListener('dragstart',e=>{
   const ch=e.target.closest&&e.target.closest('.ch');
   if(ch){const td=ch.closest('td[data-cell]');DRAG={cell:td.dataset.cell.split(',').map(Number)};td.classList.add('dragging');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain','c');e.dataTransfer.setDragImage(td,10,10)}catch(x){}return}
