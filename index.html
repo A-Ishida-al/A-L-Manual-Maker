@@ -337,7 +337,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.08-101</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.08-102</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31869,12 +31869,18 @@ MAX: 9026 };
       const cols = d.columns || [], out = [], items = vertItems(d), { n, lw, iw } = vertGeo(d);
       const ts = Math.max(6.5, BASE - 1);
       const nl = lw ? 1 : 0, widths = [...(nl ? [lw] : []), ...Array(n).fill(iw)]; widths[widths.length - 1] = CW - lw - iw * (n - 1);
-      const nb = numberer(d), nos = items.map((r) => nb(r));
-      for (let s = 0; s < items.length; s += n) {
-        const band = items.slice(s, s + n), trs = [], catCi = cols.findIndex((c) => c.cat);
+      const nb = numberer(d), nos = items.map((r) => nb(r)), catCi = cols.findIndex((c) => c.cat);
+      // 区分ごとに段を分ける（区分が混ざった段は作らない）。1ページの件数を超える段は次のページへ
+      const groups = [];
+      if (catCi >= 0) { const order = (d.cats || []).map((c) => c.name); items.forEach((r, i) => { const k = r[catCi] || ''; let gi = groups.findIndex((x) => x.k === k); if (gi < 0) { groups.push({ k, o: order.indexOf(k) < 0 ? 999 : order.indexOf(k), ix: [] }); gi = groups.length - 1; } groups[gi].ix.push(i); }); groups.sort((a, b) => a.o - b.o); }
+      else groups.push({ ix: items.map((r, i) => i) });
+      const bands = []; groups.forEach((gp) => { for (let s = 0; s < gp.ix.length; s += n) bands.push(gp.ix.slice(s, s + n)); });
+      const perPage = d.perPage === 0 ? 0 : Number(d.perPage) || 4; let onPage = 0;
+      bands.forEach((bix, bn) => {
+        const band = bix.map((i) => items[i]), bnos = bix.map((i) => nos[i]), trs = [];
         if (d.num) {
           const kids = nl ? [cell([P([R('No.', { size: ts, bold: true, color: TBL_HEAD_T })], { size: ts, align: AlignmentType.CENTER })], { w: lw, fill: headFill(d) })] : [];
-          for (let k = 0; k < n; k++) kids.push(cell([P([R(band[k] ? 'No.' + nos[s + k] : '', { size: ts, bold: true, color: TBL_HEAD_T })], { size: ts, align: AlignmentType.CENTER })], { w: widths[k + nl], fill: band[k] ? (catCi >= 0 && catFill(d, band[k][catCi])) || headFill(d) : undefined }));
+          for (let k = 0; k < n; k++) kids.push(cell([P([R(band[k] ? 'No.' + bnos[k] : '', { size: ts, bold: true, color: TBL_HEAD_T })], { size: ts, align: AlignmentType.CENTER })], { w: widths[k + nl], fill: band[k] ? (catCi >= 0 && catFill(d, band[k][catCi])) || headFill(d) : undefined }));
           trs.push(new TableRow({ cantSplit: true, children: kids }));
         }
         cols.forEach((c, ci) => {
@@ -31889,9 +31895,10 @@ MAX: 9026 };
           }
           trs.push(new TableRow(c.img ? { cantSplit: true, height: { value: vertImgMin(iw, d), rule: HeightRule.ATLEAST }, children: kids } : { cantSplit: true, children: kids }));
         });
-        if (s) out.push(spacer(160));
-        out.push(fixedTable(widths, trs, { borders: allBorders(BORDER('808080', 4)) }));
-      }
+        if (bn) { if (perPage && onPage + band.length > perPage) { out.push(new Paragraph({ pageBreakBefore: true, spacing: { line: 40, lineRule: 'exact' }, children: [R('', { size: 2 })] })); onPage = 0; } else out.push(spacer(160)); }
+        onPage += band.length;
+        const tb = fixedTable(widths, trs, { borders: allBorders(BORDER('808080', 4)) }); if (tb.o) tb.o.keepTogether = true; out.push(tb);
+      });
       return out;
     }
     function cellParas(text, ts, align, bold) {
@@ -33628,7 +33635,8 @@ MAX: 9026 };
         const heads = [];
         for (const r of rows) { if (r._header) heads.push(r); else break; }
         const groups = [];
-        for (let i = heads.length; i < rows.length;) {
+        if (t.o.keepTogether && rows.length > heads.length) groups.push(rows.slice(heads.length));
+        else for (let i = heads.length; i < rows.length;) {
           let end = i + (rows[i]._span || 1);
           for (let j = i; j < end && j < rows.length; j++) end = Math.max(end, j + (rows[j]._span || 1));
           groups.push(rows.slice(i, Math.min(end, rows.length))); i = Math.min(end, rows.length);
@@ -35660,7 +35668,7 @@ function tableEditor(d,bi=null){
   const opts='';
   const showLbl=d.vertical?d.labels!==false:d.header!==false,lblSet=d.vertical?'labels':'header',hc=d.headColor||'';
   const swd='#'+String((P.style&&P.style.tableHeadFill)||'D9D9D9').replace('#','');
-  const vopt=bi==null?'':`<div class="vopt"><label><b>表の向き</b><select onchange="${T}.vertical=this.value==='v';save();renderSecEd()"><option value="h" ${!d.vertical?'selected':''}>横（1件＝1行）</option><option value="v" ${d.vertical?'selected':''}>縦（1件＝1列）</option></select></label>${d.vertical?`<label>横に<select onchange="${T}.perRow=Number(this.value);save()">${[2,3,4,5].map(n=>`<option ${(d.perRow||2)===n?'selected':''}>${n}</option>`).join('')}</select>件で次の段へ</label>`:`<label><b>文字の揃え</b><select onchange="${T}.allCenter=this.value==='c';save();renderSecEd()"><option value="c" ${d.allCenter?'selected':''}>すべて中央</option><option value="k" ${!d.allCenter?'selected':''}>列ごとに設定</option></select></label>`}<label><b>項目名</b><select onchange="${T}.${lblSet}=this.value==='1';save();renderSecEd()"><option value="1" ${showLbl?'selected':''}>出す（${d.vertical?'左端':'1行目'}）</option><option value="0" ${!showLbl?'selected':''}>出さない</option></select></label>${showLbl?`<span class="hcol"><b>色</b><i class="hsw" style="background:${hc&&palMap()[hc]?'#'+palMap()[hc].fill:swd}"></i><select onchange="if(this.value)${T}.headColor=this.value;else delete ${T}.headColor;save();renderSecEd()"><option value="" ${!hc?'selected':''}>標準（グレー）</option>${palList().filter(p=>p.key!=='white').map(p=>`<option value="${p.key}" ${hc===p.key?'selected':''}>${esc(p.name||'色')}</option>`).join('')}</select></span>`:''}<label><input type="checkbox" ${d.num?'checked':''} onchange="${T}.num=this.checked;save();renderSecEd()"> 番号（No.）を付ける</label>${d.num&&!d.vertical?`<label>番号の幅<input type="number" step="0.1" min="0.3" value="${numW(d)}" style="width:64px" title="ほかの列の「幅の比率」と同じ単位です" onchange="${T}.numW=Number(this.value)||null;save();renderSecEd()"></label>`:''}${(d.columns||[]).some(c=>c.img)?`<label><b>写真の大きさ</b><select onchange="${T}.imgSize=this.value;save()">${[['s','小'],['','標準'],['l','大'],['xl','特大']].map(([v,n])=>`<option value="${v}" ${(d.imgSize||'')===v?'selected':''}>${n}</option>`).join('')}</select></label>`:''}<label><b>色分け</b><select onchange="catOn(${T},this.value==='1');save();renderSecEd()"><option value="0" ${!(d.columns||[]).some(c=>c.cat)?'selected':''}>しない</option><option value="1" ${(d.columns||[]).some(c=>c.cat)?'selected':''}>する（区分ごとに色）</option></select></label></div>${(d.columns||[]).some(c=>c.cat)?catEd(d,bi,T):''}`;
+  const vopt=bi==null?'':`<div class="vopt"><label><b>表の向き</b><select onchange="${T}.vertical=this.value==='v';save();renderSecEd()"><option value="h" ${!d.vertical?'selected':''}>横（1件＝1行）</option><option value="v" ${d.vertical?'selected':''}>縦（1件＝1列）</option></select></label>${d.vertical?`<label>横に<select onchange="${T}.perRow=Number(this.value);save()">${[2,3,4,5].map(n=>`<option ${(d.perRow||2)===n?'selected':''}>${n}</option>`).join('')}</select>件で次の段へ</label><label>1ページに<select onchange="${T}.perPage=Number(this.value);save()">${[[2,'2件'],[4,'4件'],[6,'6件'],[8,'8件'],[0,'制限なし']].map(([v,n])=>`<option value="${v}" ${(d.perPage==null?4:d.perPage)===v?'selected':''}>${n}</option>`).join('')}</select>まで</label>`:`<label><b>文字の揃え</b><select onchange="${T}.allCenter=this.value==='c';save();renderSecEd()"><option value="c" ${d.allCenter?'selected':''}>すべて中央</option><option value="k" ${!d.allCenter?'selected':''}>列ごとに設定</option></select></label>`}<label><b>項目名</b><select onchange="${T}.${lblSet}=this.value==='1';save();renderSecEd()"><option value="1" ${showLbl?'selected':''}>出す（${d.vertical?'左端':'1行目'}）</option><option value="0" ${!showLbl?'selected':''}>出さない</option></select></label>${showLbl?`<span class="hcol"><b>色</b><i class="hsw" style="background:${hc&&palMap()[hc]?'#'+palMap()[hc].fill:swd}"></i><select onchange="if(this.value)${T}.headColor=this.value;else delete ${T}.headColor;save();renderSecEd()"><option value="" ${!hc?'selected':''}>標準（グレー）</option>${palList().filter(p=>p.key!=='white').map(p=>`<option value="${p.key}" ${hc===p.key?'selected':''}>${esc(p.name||'色')}</option>`).join('')}</select></span>`:''}<label><input type="checkbox" ${d.num?'checked':''} onchange="${T}.num=this.checked;save();renderSecEd()"> 番号（No.）を付ける</label>${d.num&&!d.vertical?`<label>番号の幅<input type="number" step="0.1" min="0.3" value="${numW(d)}" style="width:64px" title="ほかの列の「幅の比率」と同じ単位です" onchange="${T}.numW=Number(this.value)||null;save();renderSecEd()"></label>`:''}${(d.columns||[]).some(c=>c.img)?`<label><b>写真の大きさ</b><select onchange="${T}.imgSize=this.value;save()">${[['s','小'],['','標準'],['l','大'],['xl','特大']].map(([v,n])=>`<option value="${v}" ${(d.imgSize||'')===v?'selected':''}>${n}</option>`).join('')}</select></label>`:''}<label><b>色分け</b><select onchange="catOn(${T},this.value==='1');save();renderSecEd()"><option value="0" ${!(d.columns||[]).some(c=>c.cat)?'selected':''}>しない</option><option value="1" ${(d.columns||[]).some(c=>c.cat)?'selected':''}>する（区分ごとに色）</option></select></label></div>${(d.columns||[]).some(c=>c.cat)?catEd(d,bi,T):''}`;
   {const ci=(d.columns||[]).findIndex(c=>c.cat);if(ci>=0&&(d.cats||[]).length){let prev=d.cats[0].name,ch=false;(d.rows||[]).forEach(r=>{if(!r[ci]||!d.cats.some(c=>c.name===r[ci])&&!String(r[ci]).trim()){r[ci]=prev;ch=true}prev=r[ci]});if(ch)setTimeout(save,0)}}
   const NUMS=d.num?edNums(d):[];
   const core=`${opts}${vopt}
