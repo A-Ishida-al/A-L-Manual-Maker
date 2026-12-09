@@ -337,7 +337,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-103</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-104</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -36921,6 +36921,7 @@ function orgEditor(b,bi){
   return `<p class="hint" style="margin:0 0 8px">役職名と名前を入れてください。「＋ 下に枝分かれ」で部下を、「＋ 横に追加」で同じ階層の役職を足せます。← → で階層を上げ下げ、↑ ↓ で順番を変えられます。</p>
     <div class="orged">${rows||'<p class="hint">項目がありません</p>'}</div>
     <div style="margin:8px 0 12px"><button class="sm" onclick="orgOp(${bi},null,'root')">＋ 一番上に項目を追加</button></div>
+    <div class="vopt"><label><b>段の並べ方</b><select onchange="curSec().data.blocks[${bi}].orgLevel=this.value==='lv';save();orgPreview(${bi})"><option value="c" ${!b.orgLevel?'selected':''}>詰める（上の箱のすぐ下に並べる）</option><option value="lv" ${b.orgLevel?'selected':''}>同じ階層の高さをそろえる</option></select></label><label><b>縦の線の長さ</b><input type="range" min="10" max="80" step="2" value="${b.orgGap??30}" oninput="curSec().data.blocks[${bi}].orgGap=Number(this.value);this.nextElementSibling.textContent=this.value;orgPreview(${bi})" onchange="save()"><span>${b.orgGap??30}</span></label></div>
     <p class="hint" style="margin:0 0 6px">図の箱をドラッグして、ほかの箱の<b>まん中</b>に落とすとその下に、<b>左右の端</b>に落とすとその横に移動します。</p>
     <div class="orgpv" id="orgpvw${bi}" style="max-width:${Math.round(760*(b.width||100)/100)}px"><div class="orgcv"><img id="orgpv${bi}" alt="" draggable="false" onpointerdown="orgDragStart(event,${bi})"><div class="orghl" hidden></div></div></div>
     <div class="row" style="margin-top:10px">${sizeCtl(b,bi,'orgpvw'+bi)}</div>`;
@@ -36961,7 +36962,7 @@ function orgPreview(bi){const b=(curSec()&&curSec().data.blocks||[])[bi],img=$('
 // 体制図を画像にする（Word・PPT・プレビュー共通）。保存データには入れない（毎回作り直す）
 function orgPng(b,editor){
   const V=OMGen.vars(P),T=t=>OMGen.sub(t,V),F=`"${(P.fonts&&P.fonts.ja)||'Yu Gothic'}", "Hiragino Sans", "Yu Gothic", sans-serif`;
-  const K=3,FS=10.5,LH=15,PADX=8,MINW=96,MAXW=176,GX=14,GY=30,HDR='#404040';
+  const K=3,FS=10.5,LH=15,PADX=8,MINW=96,MAXW=176,GX=14,GY=Math.max(6,Number(b.orgGap??30)),HDR='#404040';
   const cv=document.createElement('canvas'),g=cv.getContext('2d');
   const wrap=(t,font)=>{g.font=font;const out=[];String(t||'').split('\n').forEach(l=>{let cur='';for(const ch of l){if(g.measureText(cur+ch).width>MAXW-PADX*2&&cur){out.push(cur);cur=ch}else cur+=ch}out.push(cur)});return out};
   const FB=`bold ${FS}px ${F}`,FN=`${FS}px ${F}`;
@@ -36969,9 +36970,10 @@ function orgPng(b,editor){
     const c=n.children||[];n._sw=Math.max(n._w,c.reduce((a,x)=>a+x._sw,0)+GX*Math.max(0,c.length-1))};
   const ns=b.nodes||[];if(!ns.length){b._png=null;return}
   ns.forEach(prep);const LV=[];orgEach(ns,(n,d)=>{LV[d]=Math.max(LV[d]||0,n._h)});const Y=[0];for(let d=1;d<LV.length;d++)Y[d]=Y[d-1]+LV[d-1]+GY;
-  const place=(n,x0,d)=>{n._x=x0+n._sw/2-n._w/2;n._y=Y[d];const c=n.children||[];const tot=c.reduce((a,x)=>a+x._sw,0)+GX*Math.max(0,c.length-1);let x=x0+n._sw/2-tot/2;c.forEach(k=>{place(k,x,d+1);x+=k._sw+GX})};
-  let x=0;ns.forEach(n=>{place(n,x,0);x+=n._sw+GX*2});
-  const PAD=4,W=x-GX*2+PAD*2,H=Y[LV.length-1]+LV[LV.length-1]+PAD*2;
+  const place=(n,x0,d,py)=>{n._x=x0+n._sw/2-n._w/2;n._y=b.orgLevel?Y[d]:py;const c=n.children||[];const tot=c.reduce((a,x)=>a+x._sw,0)+GX*Math.max(0,c.length-1);let x=x0+n._sw/2-tot/2;const cy=n._y+(b.orgLevel?LV[d]:n._h)+GY;c.forEach(k=>{place(k,x,d+1,cy);x+=k._sw+GX})};
+  let x=0;ns.forEach(n=>{place(n,x,0,0);x+=n._sw+GX*2});
+  let bot=0;orgEach(ns,n=>{bot=Math.max(bot,n._y+n._h)});
+  const PAD=4,W=x-GX*2+PAD*2,H=bot+PAD*2;
   cv.width=Math.ceil(W*K);cv.height=Math.ceil(H*K);g.scale(K,K);g.translate(PAD,PAD);g.fillStyle='#fff';g.fillRect(-PAD,-PAD,W,H);g.textBaseline='middle';g.textAlign='center';
   g.strokeStyle='#222';g.lineWidth=1.2;
   orgEach(ns,n=>{const c=n.children||[];if(!c.length)return;const cx=n._x+n._w/2,by=n._y+n._h,my=c[0]._y-GY/2;g.beginPath();g.moveTo(cx,by);g.lineTo(cx,my);
