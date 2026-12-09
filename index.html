@@ -343,7 +343,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-118</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-119</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35756,6 +35756,7 @@ function tableEditor(d,bi=null){
   {const ci=(d.columns||[]).findIndex(c=>c.cat);if(ci>=0&&(d.cats||[]).length){let prev=d.cats[0].name,ch=false;(d.rows||[]).forEach(r=>{if(!r[ci]||!d.cats.some(c=>c.name===r[ci])&&!String(r[ci]).trim()){r[ci]=prev;ch=true}prev=r[ci]});if(ch)setTimeout(save,0)}}
   const SEQ=(d.columns||[]).findIndex(c=>/^(no\.?|番号|#|ｎｏ．?)$/i.test(String(c.name||'').trim())&&!c.manual);
   if(SEQ>=0){let n=0,ch=false;(d.rows||[]).forEach(r=>{const has=r.some((v,i)=>i!==SEQ&&!(d.columns[i]||{}).cat&&v&&(typeof v==='object'?v.dataUrl:String(v).trim()));const nv=has?String(++n):'';if((r[SEQ]||'')!==nv){r[SEQ]=nv;ch=true}});if(ch)setTimeout(save,0)}
+  if((d.columns||[])[0]&&d.columns[0].manual&&d.columns[0].name==='No.'&&(d.rows||[]).every(r=>/^[①-⑳\d]*$/.test(String(r[0]||'')))){d.columns.shift();(d.rows||[]).forEach(r=>r.shift());d.num=true;setTimeout(save,0)}
   const NUMS=d.num?edNums(d):[];
   const core=`${opts}${vopt}
   <div class="impbar"><button class="sm" onclick="openImp(${bi})">📥 Excel・スプレッドシートから取り込む</button><span class="hint">すでに作ってあるリストを読み込んで、この表を埋めます</span></div>
@@ -36043,10 +36044,10 @@ function listToTable(bi){const bl=curSec().data.blocks,b=bl[bi],lines=String(b.b
   const items=[];for(let i=s0;i<=e0;i++){const l=lines[i];const m=/^\s*([①-⑳]|\d+[.．)）]|・)\s*([^：:]{1,60})[：:]\s*(.*)$/.exec(l);if(m)items.push({no:m[1]==='・'?'':m[1].replace(/[.．)）]$/,''),name:m[2].trim(),desc:m[3].trim()});else if(items.length)items[items.length-1].desc+=(items[items.length-1].desc?'\n':'')+l.trim()}
   if(!confirm(items.length+'行の箇条書きを表に変えますか？（「1つ戻す」で元に戻せます）'))return;
   const code=items.map(x=>{const m=/^(.*?)[（(]([A-Za-zＡ-Ｚ][A-Za-zＡ-Ｚ・,、\s]*)[）)]\s*$/.exec(x.name);return m?{...x,name:m[1].trim(),code:m[2].trim()}:x}),hasCode=code.some(x=>x.code),hasNo=code.some(x=>x.no);
-  const cols=[...(hasNo?[{name:'No.',w:0.6,align:'center',manual:true}]:[]),{name:'エリア',w:2.4,align:'left'},...(hasCode?[{name:'図の記号',w:1,align:'center'}]:[]),{name:'内容',w:6,align:'left'}];
-  const rows=code.map(x=>[...(hasNo?[x.no]:[]),x.name,...(hasCode?[x.code||'']:[]),x.desc]);
+  const cols=[{name:'エリア',w:2.4,align:'left'},...(hasCode?[{name:'図の記号',w:1,align:'center'}]:[]),{name:'内容',w:6,align:'left'}];
+  const rows=code.map(x=>[x.name,...(hasCode?[x.code||'']:[]),x.desc]);
   const before=lines.slice(0,s0).join('\n').replace(/\s+$/,''),after=lines.slice(e0+1).join('\n').replace(/^\s+/,'');
-  const nb=[];if(before.trim())nb.push({type:'text',body:before});nb.push({type:'table',header:true,firstColShade:!hasNo,columns:cols,rows,tsize:'',rowH:''});if(after.trim())nb.push({type:'text',body:after});
+  const nb=[];if(before.trim())nb.push({type:'text',body:before});nb.push({type:'table',header:true,num:hasNo,columns:cols,rows,tsize:'',rowH:''});if(after.trim())nb.push({type:'text',body:after});
   bl.splice(bi,1,...nb);save();renderSecEd();toast('箇条書きを表にしました')}
 function tcTable(at){const [bi]=at.split('|');return bi===''?curSec().data:curSec().data.blocks[+bi]}
 function tcSet(at,im){const [,ri,k]=at.split('|').map(Number),t=tcTable(at);if(!t.rows[ri])return;t.rows[ri][k]=im||'';save();renderSecEd()}
