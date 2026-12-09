@@ -349,7 +349,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-136</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-137</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -36239,7 +36239,36 @@ function renderHelp(){
 // =========================================================
 // 書き出し
 // =========================================================
-function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+// 名前をつけて保存（保存先と名前を選ぶ画面を出す。対応していないブラウザだけ従来のダウンロード）
+const SAVE_TYPES={docx:['Word文書','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],pptx:['PowerPoint','application/vnd.openxmlformats-officedocument.presentationml.presentation'],xlsx:['Excelブック','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],json:['マニュアルデータ','application/json'],pdf:['PDF','application/pdf']};
+const canPick=()=>typeof window.showSaveFilePicker==='function';
+async function pickSave(name){
+  if(!canPick())return null;
+  const ext=(name.match(/\.([a-z0-9]+)$/i)||[])[1]||'';const t=SAVE_TYPES[ext.toLowerCase()];
+  const o={suggestedName:name,id:'omg-'+(ext||'file')};
+  if(t)o.types=[{description:t[0],accept:{[t[1]]:['.'+ext]}}];
+  try{return await window.showSaveFilePicker(o)}
+  catch(e){if(e&&e.name==='AbortError')return 'cancel';try{delete o.id;return await window.showSaveFilePicker(o)}catch(e2){if(e2&&e2.name==='AbortError')return 'cancel';return null}}
+}
+function plainDownload(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+async function writeHandle(h,blob){const w=await h.createWritable();await w.write(blob);await w.close()}
+// h：先に選んだ保存先（省略時はここで選ぶ）。戻り値 false＝キャンセル
+async function download(blob,name,h){
+  if(!canPick()){plainDownload(blob,name);return true}
+  if(h===undefined)h=await pickSave(name);
+  if(h==='cancel'){toast('保存をキャンセルしました');return false}
+  if(h){try{await writeHandle(h,blob);return true}catch(e){console.error(e)}}
+  // 画面を開けなかったとき（作成に時間がかかった等）は、ボタンを押して保存先を選ぶ
+  return await new Promise(res=>{
+    const m=document.createElement('div');m.className='modal on';m.style.zIndex=300;
+    m.innerHTML=`<div class="box" style="width:min(440px,94vw)"><h3>ファイルができました</h3><div style="font-size:13px;word-break:break-all">${esc(name)}</div><div class="acts"><button class="sm" data-a="no">やめる</button><button class="sm primary" data-a="ok">名前をつけて保存…</button></div></div>`;
+    document.body.appendChild(m);
+    m.querySelector('[data-a=no]').onclick=()=>{m.remove();toast('保存をキャンセルしました');res(false)};
+    m.querySelector('[data-a=ok]').onclick=async()=>{const h2=await pickSave(name);if(h2==='cancel')return;
+      m.remove();if(!h2){plainDownload(blob,name);res(true);return}
+      try{await writeHandle(h2,blob);res(true)}catch(e){alert('保存できませんでした：'+e.message);res(false)}};
+  });
+}
 function fileBase(kind){
   const m=(P.info.docDate||'').match(/(\d{4})\D*(\d{1,2})\D*(\d{1,2})/);let ymd;
   if(m)ymd=m[1].slice(2)+m[2].padStart(2,'0')+m[3].padStart(2,'0');else{const d=new Date();ymd=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')}
@@ -36247,7 +36276,8 @@ function fileBase(kind){
 }
 async function exportManual(){
   if(!confirmTodos())return;
-  try{await ensureAllCrops();toast('Wordを作成しています…');const doc=OMGen.build(docx,P,'manual');const blob=await docx.Packer.toBlob(doc);download(blob,fileBase('運営マニュアル')+'.docx');toast('書き出しました（ライブラリに記憶しました）');recordHistory('運営マニュアル')}
+  const nm=fileBase('運営マニュアル')+'.docx';const h=await pickSave(nm);if(h==='cancel')return;
+  try{await ensureAllCrops();toast('Wordを作成しています…');const doc=OMGen.build(docx,P,'manual');const blob=await docx.Packer.toBlob(doc);if(!await download(blob,nm,h))return;toast('書き出しました（ライブラリに記憶しました）');recordHistory('運営マニュアル')}
   catch(e){console.error(e);alert('書き出しに失敗しました：'+e.message)}
 }
 // sel: true＝全日程／日程IDの配列＝選んだ日程／false＝表示中の日
@@ -36259,12 +36289,13 @@ async function exportSchedule(sel){
   const fmt=S.exportFmt||'docx';
   try{const ids=days.map(d=>d.id);
     const suffix=all?'':days.length===1?'_'+(days[0].title||'').replace(/[\\/:*?"<>|]/g,'_'):`_${days.length}日程`;
+    const nm=fileBase('香盤表')+suffix+'.'+fmt;const h=await pickSave(nm);if(h==='cancel')return;
     let blob;
     if(fmt==='xlsx'){const wb=OMXlsx.build(ExcelJS,P,{orientation:S.orientation||'landscape',points:P.schedule.withPoints!==false,dayIds:ids,palette:OMGen.paletteMap(P)});
       blob=new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
     else if(fmt==='pptx'){toast('PowerPointを作成しています…');blob=await buildPptBlob('schedule',{orientation:S.orientation||'landscape',points:P.schedule.withPoints!==false,dayIds:ids})}
     else{const doc=OMGen.build(docx,P,'schedule',{orientation:S.orientation||'landscape',points:P.schedule.withPoints!==false,dayIds:ids});blob=await docx.Packer.toBlob(doc)}
-    download(blob,fileBase('香盤表')+suffix+'.'+fmt);toast(`${FMTNAME[fmt]}で書き出しました（ライブラリに記憶しました）`);recordHistory('香盤表')}
+    if(!await download(blob,nm,h))return;toast(`${FMTNAME[fmt]}で書き出しました（ライブラリに記憶しました）`);recordHistory('香盤表')}
   catch(e){console.error(e);alert('書き出しに失敗しました：'+e.message)}
 }
 // マニュアル全体を PowerPoint で書き出す（プレビューと同じページ割りで、1ページ＝1スライド）
@@ -36281,9 +36312,10 @@ async function buildPptBlob(mode,opts){
 }
 async function exportManualPpt(){
   if(!confirmTodos())return;
+  const nm=fileBase('運営マニュアル')+'.pptx';const h=await pickSave(nm);if(h==='cancel')return;
   toast('PowerPointを作成しています…（ページが多いと数十秒かかります）');
   try{const blob=await buildPptBlob('manual',{});
-    download(blob,fileBase('運営マニュアル')+'.pptx');toast('PowerPointで書き出しました（ライブラリに記憶しました）');recordHistory('運営マニュアル（PPT）');
+    if(!await download(blob,nm,h))return;toast('PowerPointで書き出しました（ライブラリに記憶しました）');recordHistory('運営マニュアル（PPT）');
   }catch(e){console.error(e);alert('PowerPointの書き出しに失敗しました：'+e.message)}
 }
 // 保存ボタン：アプリ内（作業データ一覧）に保存。共有モードなら共有に、ファイル版ならこのブラウザ内に
@@ -36296,7 +36328,7 @@ async function saveNow(){
 // ファイル版：変更があれば作業データ一覧にも自動保存（5秒後）
 let LOCAL_AUTO=null;
 function localAuto(){if(CLOUD||!DB||!P||!P.meta||String(P.meta.id).startsWith('tpl_'))return;clearTimeout(LOCAL_AUTO);LOCAL_AUTO=setTimeout(()=>saveToHistoryNow(false),5000)}
-function saveJSON(){download(new Blob([JSON.stringify(P)],{type:'application/json'}),fileBase('マニュアルデータ')+'.json');toast('保存しました')}
+async function saveJSON(){if(!await download(new Blob([JSON.stringify(P)],{type:'application/json'}),fileBase('マニュアルデータ')+'.json'))return;toast('保存しました')}
 function openJSON(inp){const f=inp.files[0];if(!f)return;f.text().then(t=>{const j=JSON.parse(t);if(!j.sections||!j.info){toast('マニュアルデータのファイルではありません');return}P=ensureMeta(j);SEL=null;DAY=0;save();render();toast('読み込みました')}).catch(()=>toast('読み込みに失敗しました'));inp.value=''}
 
 // =========================================================
