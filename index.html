@@ -242,12 +242,13 @@ th.colh{cursor:grab}th.colh:hover{background:#e2e2e2}
 .pvscroll{flex:1;overflow:auto;padding:24px 0}
 #pvPages{width:max-content;margin:0 auto}
 .om-page{position:relative;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35);margin:0 auto 22px;overflow:hidden;color:#000;font-kerning:none;line-break:strict;word-break:normal;overflow-wrap:anywhere}
-.om-page *{box-sizing:border-box}
+.om-page,.om-page *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .om-page .om-p{margin:0}
 .om-page table{border-spacing:0}
 .om-page td{word-break:normal}
 .pvload{color:#fff;text-align:center;padding:40px;font-size:14px}
 @media print{
+  html,body,.om-page,.om-page *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}
   body>*:not(#pv){display:none!important}
   .pv{position:static;display:block!important;background:#fff}
   .pvbar{display:none}
@@ -348,7 +349,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-135</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-136</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -33573,7 +33574,7 @@ MAX: 9026 };
   function fontCss(f) {
     if (!f) return '';
     const fam = [f.ascii, f.eastAsia].filter(Boolean).map((x) => `"${x}"`).join(',');
-    return fam ? `font-family:${fam},sans-serif;` : '';
+    return fam ? `font-family:${fam},"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;` : '';
   }
   function borderCss(b) {
     if (!b || b.style === 'none' || b.style === 'nil') return 'none';
