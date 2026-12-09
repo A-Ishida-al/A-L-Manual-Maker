@@ -338,7 +338,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-105</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-106</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -36914,7 +36914,6 @@ function orgEditor(b,bi){
   orgEach(b.nodes,(n,d,par,arr,i)=>{rows+=`<div class="orgrow" style="--d:${d}"><span class="og">${d?'└':''}</span>
     <textarea class="orole" rows="${Math.max(1,String(n.role||'').split('\n').length)}" placeholder="役職名（改行できます）" oninput="this.rows=Math.max(1,this.value.split('\\n').length);orgSet(${bi},'${n.id}','role',this.value)">${esc(n.role||'')}</textarea>
     <textarea class="oname" rows="${Math.max(1,String(n.name||'').split('\n').length)}" placeholder="名前（改行できます）" oninput="this.rows=Math.max(1,this.value.split('\\n').length);orgSet(${bi},'${n.id}','name',this.value)">${esc(n.name||'')}</textarea>
-    ${(n.children||[]).length&&!b.orgLevel?`<label class="ogap" title="この箱から下の箱までの縦線の長さ（空欄は標準）">下の線<input type="number" min="6" max="120" step="2" value="${n.gap??''}" placeholder="${b.orgGap??30}" oninput="const x=orgFind(curSec().data.blocks[${bi}],'${n.id}');if(x){if(this.value==='')delete x.n.gap;else x.n.gap=Number(this.value);orgPreview(${bi})}" onchange="save()"></label>`:''}
     <span class="oops"><button class="sm" onclick="orgOp(${bi},'${n.id}','child')" title="この下に枝分かれを追加">＋ 下に枝分かれ</button><button class="sm" onclick="orgOp(${bi},'${n.id}','sib')" title="同じ階層に追加">＋ 横に追加</button>
     <button class="ghost sm" onclick="orgOp(${bi},'${n.id}','up')" title="上へ" ${i===0?'disabled':''}>↑</button><button class="ghost sm" onclick="orgOp(${bi},'${n.id}','down')" title="下へ" ${i===arr.length-1?'disabled':''}>↓</button>
     <button class="ghost sm" onclick="orgOp(${bi},'${n.id}','out')" title="ひとつ上の階層へ" ${d===0?'disabled':''}>←</button><button class="ghost sm" onclick="orgOp(${bi},'${n.id}','in')" title="すぐ上の項目の下へ（階層を下げる）" ${i===0?'disabled':''}>→</button>
@@ -36924,13 +36923,23 @@ function orgEditor(b,bi){
     <div class="orged">${rows||'<p class="hint">項目がありません</p>'}</div>
     <div style="margin:8px 0 12px"><button class="sm" onclick="orgOp(${bi},null,'root')">＋ 一番上に項目を追加</button></div>
     <div class="vopt"><label><b>段の並べ方</b><select onchange="curSec().data.blocks[${bi}].orgLevel=this.value==='lv';save();orgPreview(${bi})"><option value="c" ${!b.orgLevel?'selected':''}>詰める（上の箱のすぐ下に並べる）</option><option value="lv" ${b.orgLevel?'selected':''}>同じ階層の高さをそろえる</option></select></label><label><b>縦の線の長さ（標準）</b><input type="range" min="10" max="80" step="2" value="${b.orgGap??30}" oninput="curSec().data.blocks[${bi}].orgGap=Number(this.value);this.nextElementSibling.textContent=this.value;orgPreview(${bi})" onchange="save()"><span>${b.orgGap??30}</span></label></div>
-    <p class="hint" style="margin:0 0 6px">図の箱をドラッグして、ほかの箱の<b>まん中</b>に落とすとその下に、<b>左右の端</b>に落とすとその横に移動します。</p>
-    <div class="orgpv" id="orgpvw${bi}" style="max-width:${Math.round(760*(b.width||100)/100)}px"><div class="orgcv"><img id="orgpv${bi}" alt="" draggable="false" onpointerdown="orgDragStart(event,${bi})"><div class="orghl" hidden></div></div></div>
+    <p class="hint" style="margin:0 0 6px"><b>縦の線</b>にマウスを乗せると ↕ になります。そのまま上下にドラッグすると、その箇所の線だけ伸び縮みします。図の箱をドラッグして、ほかの箱の<b>まん中</b>に落とすとその下に、<b>左右の端</b>に落とすとその横に移動します。</p>
+    <div class="orgpv" id="orgpvw${bi}" style="max-width:${Math.round(760*(b.width||100)/100)}px"><div class="orgcv"><img id="orgpv${bi}" alt="" draggable="false" onpointerdown="orgDragStart(event,${bi})" onpointermove="orgHover(event,${bi})"><div class="orghl" hidden></div></div></div>
     <div class="row" style="margin-top:10px">${sizeCtl(b,bi,'orgpvw'+bi)}</div>`;
 }
 function orgHit(b,img,cx,cy){const R=b._rects;if(!R)return null;const r=img.getBoundingClientRect(),x=(cx-r.left)*R.W/r.width,y=(cy-r.top)*R.H/r.height;
   const n=R.list.find(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h);if(!n)return null;const f=(x-n.x)/n.w;return {n,zone:f<.22?'before':f>.78?'after':'child',k:r.width/R.W}}
+// 線のところを上下にドラッグして、その箱から下の箱までの長さを変える
+function orgGapHit(b,img,cx,cy){const R=b._rects;if(!R||!R.gaps)return null;const r=img.getBoundingClientRect(),x=(cx-r.left)*R.W/r.width,y=(cy-r.top)*R.H/r.height;
+  return R.gaps.find(q=>x>=q.x1&&x<=q.x2&&y>=q.y1-2&&y<=q.y2+2&&(Math.abs(x-q.cx)<14||y>=q.y1+(q.y2-q.y1)/2-8))||null}
+function orgHover(e,bi){const b=curSec().data.blocks[bi],img=e.currentTarget;if(img.dataset.drag)return;img.style.cursor=orgGapHit(b,img,e.clientX,e.clientY)?'ns-resize':orgHit(b,img,e.clientX,e.clientY)?'grab':''}
+function orgGapDrag(e,bi,q){const b=curSec().data.blocks[bi],img=e.currentTarget,f=orgFind(b,q.id);if(!f)return;e.preventDefault();
+  const r=img.getBoundingClientRect(),k=b._rects.H/r.height,sy=e.clientY,g0=q.g,tip=document.createElement('div');tip.className='orgghost';document.body.appendChild(tip);img.dataset.drag=1;document.body.style.cursor='ns-resize';
+  const mv=ev=>{const g=Math.round(Math.max(6,Math.min(160,g0+(ev.clientY-sy)*k)));f.n.gap=g;orgPreview(bi);tip.textContent=`「${q.role}」の下の線：${g}`;tip.style.left=ev.clientX+14+'px';tip.style.top=ev.clientY+10+'px'};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);tip.remove();delete img.dataset.drag;document.body.style.cursor='';save()};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up)}
 function orgDragStart(e,bi){
+  {const b0=curSec().data.blocks[bi],q=orgGapHit(b0,e.currentTarget,e.clientX,e.clientY);if(q)return orgGapDrag(e,bi,q)}
   const b=curSec().data.blocks[bi],img=e.currentTarget,h0=orgHit(b,img,e.clientX,e.clientY);if(!h0)return;e.preventDefault();
   const hl=img.parentElement.querySelector('.orghl'),sx=e.clientX,sy=e.clientY;let on=false,gh=null,tgt=null;
   const mv=ev=>{if(!on){if(Math.hypot(ev.clientX-sx,ev.clientY-sy)<5)return;on=true;gh=document.createElement('div');gh.className='orgghost';gh.textContent=h0.n.role;document.body.appendChild(gh);img.style.cursor='grabbing'}
@@ -36985,7 +36994,8 @@ function orgPng(b,editor){
   orgEach(ns,n=>{g.fillStyle='#fff';g.fillRect(n._x,n._y,n._w,n._h);g.fillStyle=HDR;g.fillRect(n._x,n._y,n._w,n._hh);g.lineWidth=1;g.strokeStyle='#222';g.strokeRect(n._x,n._y,n._w,n._h);
     n._r.forEach((l,j)=>txt(l,n._x+n._w/2,n._y+3+LH*j+LH/2,FB,'#fff'));n._n.forEach((l,j)=>txt(l,n._x+n._w/2,n._y+n._hh+5+LH*j+LH/2,FN,'#000'))});
   const rects=[];orgEach(ns,n=>rects.push({id:n.id,role:T(n.role)||'（役職名なし）',x:n._x+PAD,y:n._y+PAD,w:n._w,h:n._h}));
-  Object.defineProperty(b,'_rects',{value:{W,H,list:rects},enumerable:false,writable:true,configurable:true});
+  const gaps=[];if(!b.orgLevel)orgEach(ns,n=>{const c=n.children||[];if(!c.length)return;const xs=[n._x+n._w/2,...c.map(k=>k._x+k._w/2)];gaps.push({id:n.id,role:T(n.role)||'',x1:Math.min(...xs)-8+PAD,x2:Math.max(...xs)+8+PAD,y1:n._y+n._h+PAD,y2:Math.min(...c.map(k=>k._y))+PAD,cx:n._x+n._w/2+PAD,g:n._g})});
+  Object.defineProperty(b,'_rects',{value:{W,H,list:rects,gaps},enumerable:false,writable:true,configurable:true});
   orgEach(ns,n=>{['_r','_n','_w','_h','_hh','_sw','_x','_y','_g'].forEach(k=>delete n[k])});
   Object.defineProperty(b,'_png',{value:{dataUrl:cv.toDataURL('image/png'),w:Math.round(W),h:Math.round(H)},enumerable:false,writable:true,configurable:true});
 }
