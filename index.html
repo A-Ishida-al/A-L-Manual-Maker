@@ -85,7 +85,7 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 .orgpv{border:1px solid var(--line);border-radius:8px;padding:10px;background:#fff;margin:0 auto}.orgpv img{width:100%;display:block;cursor:grab;touch-action:none;user-select:none}.orgcv{position:relative}
 .orghl{position:absolute;pointer-events:none;border:3px solid var(--red);border-radius:3px;box-sizing:border-box;background:rgba(200,30,30,.08)}
 .orghl.before{border-width:0 0 0 6px}.orghl.after{border-width:0 6px 0 0}.orghl.bad{border-color:#999;background:rgba(0,0,0,.08)}
-.orgnum{position:absolute;pointer-events:none;transform:translate(6px,-50%);font-size:10px;font-weight:700;color:#1565c0;background:rgba(255,255,255,.92);border:1px solid #90caf9;border-radius:4px;padding:0 3px;line-height:14px;white-space:nowrap}.orgnum.h{transform:translate(-50%,30%);color:#2e7d32;border-color:#a5d6a7}
+.orgnum{position:absolute;cursor:ns-resize;touch-action:none;user-select:none;transform:translate(6px,-50%);font-size:11px;font-weight:700;color:#1565c0;background:#fff;border:1.5px solid #64b5f6;border-radius:5px;padding:1px 5px;line-height:15px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.15);z-index:2}.orgnum:hover{background:#e3f2fd;transform:translate(6px,-50%) scale(1.12)}.orgnum.h{cursor:ew-resize}.orgnum.h:hover{background:#e8f5e9;transform:translate(-50%,-50%) scale(1.12)}.orgnum.h{transform:translate(-50%,-50%);color:#2e7d32;border-color:#a5d6a7}
 .orgghost{position:fixed;z-index:9999;pointer-events:none;background:#404040;color:#fff;font-size:12px;font-weight:600;padding:5px 10px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .lay{position:relative;max-width:100%}.lrow2{display:flex;position:relative}
 .lcell{position:relative;overflow:hidden;background:#eee;border-radius:2px;cursor:grab;flex:0 0 auto}.lcell>img{width:100%;height:100%;object-fit:cover;display:block}
@@ -340,7 +340,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-109</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-110</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -36938,7 +36938,7 @@ function orgEditor(b,bi){
     <div class="orged">${rows||'<p class="hint">項目がありません</p>'}</div>
     <div style="margin:8px 0 12px"><button class="sm" onclick="orgOp(${bi},null,'root')">＋ 一番上に項目を追加</button></div>
     <div class="vopt"><label><b>段の並べ方</b><select onchange="curSec().data.blocks[${bi}].orgLevel=this.value==='lv';save();orgPreview(${bi})"><option value="c" ${!b.orgLevel?'selected':''}>詰める（上の箱のすぐ下に並べる）</option><option value="lv" ${b.orgLevel?'selected':''}>同じ階層の高さをそろえる</option></select></label><button class="sm" onclick="orgReset(${bi})" title="ドラッグで変えた線の長さ・箱の間隔をすべて元に戻す">線と間隔をリセット（自動の幅に戻す）</button><label><b>縦の線の長さ（標準）</b><input type="range" min="10" max="80" step="2" value="${b.orgGap??30}" oninput="curSec().data.blocks[${bi}].orgGap=Number(this.value);this.nextElementSibling.textContent=this.value;orgPreview(${bi})" onchange="save()"><span>${b.orgGap??30}</span></label></div>
-    <p class="hint" style="margin:0 0 6px"><b>縦の線</b>にマウスを乗せて上下にドラッグすると、その箇所の線だけ伸び縮みします。<b>横の線</b>の箱と箱のあいだを左右にドラッグすると、その2つの間隔だけが変わります。図の上の青・緑の数字が今の長さです（書き出しには出ません）。図の箱をドラッグして、ほかの箱の<b>まん中</b>に落とすとその下に、<b>左右の端</b>に落とすとその横に移動します。</p>
+    <p class="hint" style="margin:0 0 6px">図の上の<b>青い数字（↕）を上下に</b>ドラッグすると縦の線の長さ、<b>緑の数字（↔）を左右に</b>ドラッグすると箱と箱の間隔が変わります（数字は書き出しには出ません）。横の間隔を詰めると図の幅が狭くなり、その分ページの中で図が大きく表示されます。図の箱をドラッグして、ほかの箱の<b>まん中</b>に落とすとその下に、<b>左右の端</b>に落とすとその横に移動します。</p>
     <div class="orgpv" id="orgpvw${bi}" style="max-width:${Math.round(760*(b.width||100)/100)}px"><div class="orgcv"><img id="orgpv${bi}" alt="" draggable="false" onpointerdown="orgDragStart(event,${bi})" onpointermove="orgHover(event,${bi})"><div class="orghl" hidden></div></div></div>
     <div class="row" style="margin-top:10px">${sizeCtl(b,bi,'orgpvw'+bi)}</div>`;
 }
@@ -36950,7 +36950,7 @@ function orgGapHit(b,img,cx,cy){const R=b._rects;if(!R||!R.gaps)return null;cons
   const hs=(R.hgaps||[]).filter(q=>Math.abs(y-q.my)<=6&&x>q.ca+6&&x<q.cb-6);if(hs.length){hs.sort((a,b2)=>Math.abs(x-(a.xa+a.g/2))-Math.abs(x-(b2.xa+b2.g/2)));return {...hs[0],kind:'h'}}
   const v=R.gaps.find(q=>x>=q.x1&&x<=q.x2&&y>=q.y1-2&&y<=q.y2+2&&(Math.abs(x-q.cx)<14||y>=q.y1+(q.y2-q.y1)/2-8));return v?{...v,kind:'v'}:null}
 function orgHover(e,bi){const b=curSec().data.blocks[bi],img=e.currentTarget;if(img.dataset.drag)return;const q=orgGapHit(b,img,e.clientX,e.clientY);img.style.cursor=q?(q.kind==='h'?'ew-resize':'ns-resize'):orgHit(b,img,e.clientX,e.clientY)?'grab':''}
-function orgGapDrag(e,bi,q){const b=curSec().data.blocks[bi],img=e.currentTarget,f=orgFind(b,q.id);if(!f)return;e.preventDefault();
+function orgGapDrag(e,bi,q,im){const b=curSec().data.blocks[bi],img=im||e.currentTarget,f=orgFind(b,q.id);if(!f)return;e.preventDefault();
   const H=q.kind==='h',r=img.getBoundingClientRect(),k=b._rects.H/r.height,sx=e.clientX,sy=e.clientY,g0=q.g,tip=document.createElement('div');tip.className='orgghost';document.body.appendChild(tip);img.dataset.drag=1;document.body.style.cursor=H?'ew-resize':'ns-resize';
   const mv=ev=>{let g;if(H){g=Math.round(Math.max(-400,Math.min(400,g0+(ev.clientX-sx)*k)));f.n.lgap=g}else{g=Math.round(Math.max(6,Math.min(160,g0+(ev.clientY-sy)*k)));f.n.gap=g}orgPreview(bi);
     tip.textContent=H?`「${q.role}」の間：${g}`:`「${q.role}」の下の線：${g}`;tip.style.left=ev.clientX+14+'px';tip.style.top=ev.clientY+10+'px'};
@@ -36990,8 +36990,9 @@ function orgOp(bi,id,op){
 function orgPreview(bi){const b=(curSec()&&curSec().data.blocks||[])[bi],img=$('#orgpv'+bi);if(!b||!img||b.type!=='org')return;orgPng(b,true);img.src=b._png?b._png.dataUrl:'';
   // 線の長さを数字で重ねて表示（編集画面だけ。書き出しには出ない）
   const cv=img.parentElement;cv.querySelectorAll('.orgnum').forEach(x=>x.remove());const R=b._rects;if(!R||!R.gaps||b.orgShowNum===false)return;
-  const pct=(v,t)=>(v/t*100).toFixed(3)+'%';R.gaps.forEach(q=>{const a=document.createElement('span');a.className='orgnum v';a.textContent='↕'+q.g;a.style.left=pct(q.cx,R.W);a.style.top=pct((q.y1+q.my)/2,R.H);cv.appendChild(a);
-});(R.hgaps||[]).forEach(q=>{const h=document.createElement('span');h.className='orgnum h';h.textContent='↔'+q.g;h.style.left=pct(Math.max(q.ca+14,Math.min(q.cb-14,q.xa+q.g/2)),R.W);h.style.top=pct(q.my,R.H);cv.appendChild(h)})}
+  const pct=(v,t)=>(v/t*100).toFixed(3)+'%';const grab=(el,q,kind)=>{el.title=kind==='h'?'左右にドラッグして間隔を調整':'上下にドラッグして線の長さを調整';el.onpointerdown=ev=>{ev.stopPropagation();orgGapDrag(ev,bi,{...q,kind},img)}};
+  R.gaps.forEach(q=>{const a=document.createElement('span');a.className='orgnum v';a.textContent='↕'+q.g;grab(a,q,'v');a.style.left=pct(q.cx,R.W);a.style.top=pct((q.y1+q.my)/2,R.H);cv.appendChild(a);
+});(R.hgaps||[]).forEach(q=>{const h=document.createElement('span');h.className='orgnum h';h.textContent='↔'+q.g;grab(h,q,'h');h.style.left=pct(Math.max(q.ca+14,Math.min(q.cb-14,q.xa+q.g/2)),R.W);h.style.top=pct(q.my,R.H);cv.appendChild(h)})}
 // 体制図を画像にする（Word・PPT・プレビュー共通）。保存データには入れない（毎回作り直す）
 function orgPng(b,editor){
   const V=OMGen.vars(P),T=t=>OMGen.sub(t,V),F=`"${(P.fonts&&P.fonts.ja)||'Yu Gothic'}", "Hiragino Sans", "Yu Gothic", sans-serif`;
