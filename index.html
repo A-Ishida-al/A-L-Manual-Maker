@@ -231,6 +231,7 @@ th.colh{cursor:grab}th.colh:hover{background:#e2e2e2}
 .pill{display:inline-block;font-size:10.5px;border-radius:999px;padding:1px 8px;background:#eee;color:#555}
 .pv{position:fixed;inset:0;background:#5f6368;z-index:150;display:none;flex-direction:column}
 .pv.on{display:flex}
+.pvbar #pvJump{max-width:280px;background:#fff;color:#222;border-radius:6px;padding:4px 8px}
 .pvbar{display:flex;align-items:center;gap:10px;padding:10px 16px;background:#202124;color:#fff}
 .pvbar b{font-size:14px}.pvbar .sp{flex:1}.pvbar select{width:auto;padding:4px 6px}
 .pvbar button{background:#3c4043;color:#fff;border-color:#5f6368}.pvbar button.red{background:var(--red);border-color:var(--red)}
@@ -344,7 +345,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-124</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-125</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -486,6 +487,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
   <div class="pvbar"><b id="pvTitle">プレビュー</b><span id="pvCount"></span>
     <span class="pvnote">印刷・Word書き出し時と同じページ割り（このPCに入っている書体で表示）</span>
     <span class="sp"></span>
+    <select id="pvJump" onchange="pvJumpTo(this.value)" title="ページへ移動" hidden></select>
     <select id="pvZoom" onchange="pvZoom()"><option value="0.5">50%</option><option value="0.75" selected>75%</option><option value="1">100%</option><option value="1.25">125%</option></select>
     <button onclick="window.print()">印刷／PDF保存</button>
     <button class="red" id="pvExport">Word書き出し</button>
@@ -36696,13 +36698,20 @@ async function showPreview(title,mode,opts,exportFn,landscape,proj){
       const over=[...box.querySelectorAll('.om-body')].some(bd=>{const l=bd.lastElementChild;return l&&bd.childElementCount>1||l&&l.tagName==='TABLE'?(l.offsetTop+l.offsetHeight>bd.clientHeight+1&&!(bd.childElementCount===1&&l.querySelectorAll('tr').length<=2)):false});
       if(!over)break;n=OMHtml.render(OMGen.build(OMHtml.D,proj||P,mode,opts),box)}
     LASTPV={proj:proj||P,mode,opts};
-    $('#pvCount').textContent=`全 ${n} ページ`;
+    $('#pvCount').textContent=`全 ${n} ページ`;pvJumpBuild();
   }catch(e){console.error(e);box.innerHTML=`<div class="pvload">プレビューを作れませんでした：${esc(e.message)}</div>`}
 }
 // 表示倍率を変えたら、その倍率で組み直す（倍率によって文字の行の高さが変わり、ページからはみ出すのを防ぐ）
 let LASTPV=null;
 function pvZoom(){const box=$('#pvPages'),sc=box.parentElement&&box.parentElement.scrollTop,h=box.scrollHeight;box.style.zoom=$('#pvZoom').value;
-  if(LASTPV){try{OMHtml.render(OMGen.build(OMHtml.D,LASTPV.proj,LASTPV.mode,LASTPV.opts),box)}catch(e){console.error(e)}}}
+  if(LASTPV){try{OMHtml.render(OMGen.build(OMHtml.D,LASTPV.proj,LASTPV.mode,LASTPV.opts),box);pvJumpBuild()}catch(e){console.error(e)}}}
+// プレビュー：項目（ページ見出し）ごとにジャンプ
+function pvJumpBuild(){const sel=$('#pvJump'),pages=[...$('#pvPages').querySelectorAll('.om-page')],L=[];let prev=null;
+  pages.forEach((pg,i)=>{const hd=pg.firstElementChild;let t=(hd&&hd.innerText||'').split('\n').map(x=>x.replace(/[\u200b\ufeff]/g,'').trim()).filter(Boolean)[0]||'';if(!t)t=i===0?'表紙':'';if(!t)return;if(t!==prev){const ft=pg.lastElementChild,no=((ft&&ft.innerText||'').match(/\d+/)||[])[0];L.push({t,i,no});prev=t}});
+  if(L.length<2){sel.hidden=true;return}sel.hidden=false;
+  sel.innerHTML=`<option value="">▾ 項目へ移動（${L.length}）</option>`+L.map(x=>`<option value="${x.i}">${esc(x.t)}${x.no?`　（${x.no}ページ）`:''}</option>`).join('')}
+function pvJumpTo(v){const sel=$('#pvJump');if(v==='')return;const box=$('#pvPages'),pg=box.querySelectorAll('.om-page')[+v],sc=box.parentElement;if(!pg)return;
+  const top=pg.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-12;sc.scrollTo({top,behavior:'smooth'});setTimeout(()=>{sel.value=''},400)}
 function closePreview(){$('#pv').classList.remove('on');$('#pvPages').innerHTML=''}
 function previewManual(){showPreview('運営マニュアル プレビュー','manual',{},()=>exportManual(),false)}
 function previewCurrent(){
