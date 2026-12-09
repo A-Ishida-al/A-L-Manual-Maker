@@ -106,7 +106,8 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 .findhit{outline:3px solid #ffcc00!important;outline-offset:1px;box-shadow:0 0 0 6px rgba(255,204,0,.25)!important}
 .lcaps{display:flex}.lcaps input{font-size:12px;padding:4px 6px;text-align:center}
 .impmerge{margin:10px 0 0;padding:10px 12px;background:#fff8e6;border:1px solid #f1d08a;border-radius:8px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px}.impmerge .f{margin:0;display:flex;gap:8px;align-items:center}.impmerge .f span{white-space:nowrap}.impmerge select{width:auto}
-.catEd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:-2px 0 10px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}.rlg{margin:0 0 10px;border:1px solid #ccc;border-radius:6px;overflow:hidden}.rlh{background:#e5e5e5;font-weight:700;font-size:13px;padding:5px 10px}.rlr{display:grid;border-top:1px solid #ddd}.rlc{position:relative;padding:5px 8px 22px;border-left:1px solid #eee;font-size:12px;display:flex;flex-direction:column;min-height:44px}.rlc:first-child{border-left:none}.rlc small{color:#888;font-size:10.5px}.rlc.brk{box-shadow:inset 3px 0 0 #1565c0}.rlb{position:absolute;left:6px;bottom:3px;font-size:10px!important;padding:0 5px!important;opacity:.35}.rlc:hover .rlb,.rlc.brk .rlb{opacity:1}
+.catEd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:-2px 0 10px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}.ietools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.ietools .seg{display:inline-flex;gap:0}.ietools .seg .sm{border-radius:0}.ietools .seg .sm:first-child{border-radius:6px 0 0 6px}.ietools .seg .sm:last-child{border-radius:0 6px 6px 0}.ietools .sm.on{background:#222;color:#fff;border-color:#222}.ieopt{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;margin-bottom:8px;padding:6px 10px;background:#f6f8fb;border-radius:6px}.ieopt[hidden]{display:none}.ieopt select{width:auto}#ieModal .row>button{flex:none;width:auto;padding:8px 18px}.iewrap{position:relative;display:flex;justify-content:center;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px;border-radius:6px;padding:8px}#ieCv{display:block;touch-action:none;box-shadow:0 1px 4px rgba(0,0,0,.2)}#ieSel{position:absolute;border:2px dashed #e53935;background:rgba(229,57,53,.08);pointer-events:none}
+.rlg{margin:0 0 10px;border:1px solid #ccc;border-radius:6px;overflow:hidden}.rlh{background:#e5e5e5;font-weight:700;font-size:13px;padding:5px 10px}.rlr{display:grid;border-top:1px solid #ddd}.rlc{position:relative;padding:5px 8px 22px;border-left:1px solid #eee;font-size:12px;display:flex;flex-direction:column;min-height:44px}.rlc:first-child{border-left:none}.rlc small{color:#888;font-size:10.5px}.rlc.brk{box-shadow:inset 3px 0 0 #1565c0}.rlb{position:absolute;left:6px;bottom:3px;font-size:10px!important;padding:0 5px!important;opacity:.35}.rlc:hover .rlb,.rlc.brk .rlb{opacity:1}
 .ogap{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#666;white-space:nowrap}.ogap input{width:52px;padding:2px 4px}
 .vpsub{font-size:11px;color:#888;padding:8px 10px 2px;font-weight:600}
 .catSplit{display:inline-flex;gap:4px;align-items:center;margin-left:auto}.catNotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin:-4px 0 10px;padding:8px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}.catNote{display:flex;flex-direction:column;gap:4px}.catNote span{display:flex;gap:6px;align-items:center;font-weight:600}.catNotes .catSplit{margin-left:0}
@@ -340,7 +341,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-115</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-116</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -506,6 +507,23 @@ body:not(.cloud) .cloudOnly{display:none!important}
   <div class="acts"><button onclick="closeModal('bugModal')">閉じる</button><button class="primary" onclick="saveBug()">報告ファイルを保存</button></div>
 </div></div>
 <div id="login" hidden><div class="lgp"><img class="appicon big" alt="" src=""><div class="brand" style="font-size:20px">A<b>&amp;</b>L 運営マニュアル Maker</div><p>会社のGoogleアカウント（@alonzo.jp）でログインしてください。</p><button id="bLogin" class="primary">Googleでログイン</button><p class="warn" id="loginMsg"></p></div></div>
+<div class="modal" id="ieModal"><div class="box" style="width:min(1100px,96vw);max-width:96vw">
+  <h2 style="margin:0 0 8px">画像を編集</h2>
+  <div class="ietools">
+    <div class="seg"><button class="sm" data-iem="crop" onclick="ieMode('crop')">✂ トリミング</button><button class="sm" data-iem="text" onclick="ieMode('text')">T 文字を入れる</button></div>
+    <button class="sm" onclick="ieRot()">↻ 90°回転</button>
+    <button class="sm" id="ieUndo" onclick="ieUndo()">↶ 1つ戻す</button>
+    <button class="ghost sm" onclick="ieOrig()">元の画像に戻す</button>
+  </div>
+  <div class="ieopt" id="ieOptCrop">画像の上をドラッグして残す範囲を囲み、<button class="sm primary" onclick="ieCropApply()">この範囲で切り抜く</button></div>
+  <div class="ieopt" id="ieOptText" hidden><input id="ieTxt" type="text" placeholder="入れる文字（例：サイズ W380×H360）" style="flex:1;min-width:220px">
+    <label>大きさ<select id="ieSize"><option value="0.025">小</option><option value="0.04" selected>中</option><option value="0.06">大</option><option value="0.09">特大</option></select></label>
+    <label>色<select id="ieColor"><option value="#000000">黒</option><option value="#ffffff">白</option><option value="#d32f2f">赤</option><option value="#1565c0">青</option></select></label>
+    <label><input type="checkbox" id="ieBg" checked> 白い下地</label><label><input type="checkbox" id="ieBold" checked> 太字</label>
+    <span class="hint">文字を入れてから、画像の上の置きたい場所をクリック</span></div>
+  <div class="iewrap"><canvas id="ieCv"></canvas><div id="ieSel" hidden></div></div>
+  <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="ghost" onclick="$('#ieModal').classList.remove('on');IE=null">キャンセル</button><button class="primary" onclick="ieSave()">この内容で保存</button></div>
+</div></div>
 <div class="modal" id="cropModal"><div class="box" style="width:auto;max-width:94vw">
   <h2>トリミング</h2><p class="hint" id="cropInfo" style="margin:0 0 4px"></p><p class="hint" style="margin:0 0 12px">画像をドラッグして位置を、下のつまみ（またはマウスホイール）で大きさを調整します。赤枠の中が書き出されます。</p>
   <div class="cropVp"><img alt=""></div>
@@ -35955,6 +35973,34 @@ document.addEventListener('change',e=>{const tr=e.target.closest&&e.target.close
     tb.querySelectorAll('tr[data-dnd="tbl"]').forEach(r=>{const c=r.children[SQ+(d.num?1:0)];if(c&&c.classList.contains('ednum'))c.textContent=d.rows[+r.dataset.i][SQ]||''})}
   if(!d.num)return;const N=edNums(d);
   tb.querySelectorAll('tr[data-dnd="tbl"]').forEach(r=>{const c=r.querySelector('td.ednum');if(c)c.textContent=N[+r.dataset.i]||''})});
+// ---------- 画像の簡易編集（トリミング・文字入れ・回転） ----------
+let IE=null;
+function ieLoad(url){return new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ng;i.src=url})}
+async function imgEdit(im,done){if(!im||!im.dataUrl)return;const base=im.orig||(im.src&&im.src.dataUrl?im.src:{dataUrl:im.dataUrl,w:im.w,h:im.h});
+  const el=await ieLoad(im.dataUrl);const cv=document.createElement('canvas'),k=Math.min(1,2400/Math.max(el.naturalWidth,el.naturalHeight));cv.width=Math.round(el.naturalWidth*k);cv.height=Math.round(el.naturalHeight*k);cv.getContext('2d').drawImage(el,0,0,cv.width,cv.height);
+  IE={cv,hist:[],done,orig:{dataUrl:base.dataUrl,w:base.w,h:base.h},png:/^data:image\/png/.test(im.dataUrl),sel:null,mode:'crop'};$('#ieModal').classList.add('on');ieMode('crop');ieDraw()}
+function ieMode(m){IE.mode=m;$$('[data-iem]').forEach(b=>b.classList.toggle('on',b.dataset.iem===m));$('#ieOptCrop').hidden=m!=='crop';$('#ieOptText').hidden=m!=='text';IE.sel=null;$('#ieSel').hidden=true;$('#ieCv').style.cursor=m==='crop'?'crosshair':'text';if(m==='text')setTimeout(()=>$('#ieTxt').focus(),0)}
+function ieDraw(){const c=$('#ieCv'),s=IE.cv;const k=Math.min(1,1040/s.width,Math.min(innerHeight*0.62,640)/s.height);c.width=s.width;c.height=s.height;c.style.width=Math.round(s.width*k)+'px';c.style.height=Math.round(s.height*k)+'px';c.getContext('2d').drawImage(s,0,0);$('#ieUndo').disabled=!IE.hist.length}
+function iePush(){const c=document.createElement('canvas');c.width=IE.cv.width;c.height=IE.cv.height;c.getContext('2d').drawImage(IE.cv,0,0);IE.hist.push(c);if(IE.hist.length>30)IE.hist.shift()}
+function ieSet(c){IE.cv=c;IE.sel=null;$('#ieSel').hidden=true;ieDraw()}
+function ieUndo(){if(IE.hist.length)ieSet(IE.hist.pop())}
+async function ieOrig(){if(!confirm('編集する前の画像に戻しますか？'))return;iePush();const el=await ieLoad(IE.orig.dataUrl);const c=document.createElement('canvas');c.width=el.naturalWidth;c.height=el.naturalHeight;c.getContext('2d').drawImage(el,0,0);ieSet(c)}
+function ieRot(){iePush();const s=IE.cv,c=document.createElement('canvas');c.width=s.height;c.height=s.width;const g=c.getContext('2d');g.translate(c.width,0);g.rotate(Math.PI/2);g.drawImage(s,0,0);ieSet(c)}
+function iePt(e){const c=$('#ieCv'),r=c.getBoundingClientRect();return {x:Math.max(0,Math.min(c.width,(e.clientX-r.left)*c.width/r.width)),y:Math.max(0,Math.min(c.height,(e.clientY-r.top)*c.height/r.height)),k:r.width/c.width,r}}
+document.addEventListener('pointerdown',e=>{if(!IE||e.target.id!=='ieCv')return;e.preventDefault();const p0=iePt(e);
+  if(IE.mode==='text'){const t=$('#ieTxt').value;if(!t.trim()){toast('先に入れる文字を書いてください');$('#ieTxt').focus();return}iePush();
+    const g=IE.cv.getContext('2d'),fs=Math.max(10,Math.round(IE.cv.width*Number($('#ieSize').value))),lines=t.split('\n');g.font=`${$('#ieBold').checked?'bold ':''}${fs}px "Hiragino Sans","Yu Gothic",sans-serif`;g.textBaseline='top';
+    const w=Math.max(...lines.map(l=>g.measureText(l).width)),lh=fs*1.25,pad=fs*0.25;
+    if($('#ieBg').checked){g.fillStyle='rgba(255,255,255,.88)';g.fillRect(p0.x-pad,p0.y-pad,w+pad*2,lh*lines.length+pad*2)}
+    g.fillStyle=$('#ieColor').value;lines.forEach((l,i)=>g.fillText(l,p0.x,p0.y+i*lh));ieDraw();return}
+  const sel=$('#ieSel'),wrap=sel.parentElement.getBoundingClientRect();const show=(a,b)=>{const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(a.x-b.x),h=Math.abs(a.y-b.y);IE.sel={x,y,w,h};
+    sel.hidden=false;sel.style.left=(p0.r.left-wrap.left+x*p0.k)+'px';sel.style.top=(p0.r.top-wrap.top+y*p0.k)+'px';sel.style.width=w*p0.k+'px';sel.style.height=h*p0.k+'px'};
+  const mv=ev=>show(p0,iePt(ev)),up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(IE.sel&&(IE.sel.w<8||IE.sel.h<8)){IE.sel=null;sel.hidden=true}};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
+function ieCropApply(){const s=IE.sel;if(!s){toast('画像の上をドラッグして範囲を囲んでください');return}iePush();const c=document.createElement('canvas');c.width=Math.round(s.w);c.height=Math.round(s.h);c.getContext('2d').drawImage(IE.cv,s.x,s.y,s.w,s.h,0,0,c.width,c.height);ieSet(c)}
+function ieSave(){const c=IE.cv,url=c.toDataURL(IE.png&&c.width*c.height<1500000?'image/png':'image/jpeg',0.92);IE.done({dataUrl:url,w:c.width,h:c.height,orig:IE.orig});$('#ieModal').classList.remove('on');IE=null;toast('画像を保存しました')}
+// 表のマス／画像ブロックから開く
+function tcEdit(at){const [,ri,k]=at.split('|').map(Number),t=tcTable(at),v=t.rows[ri]&&t.rows[ri][k];imgEdit(v,n=>tcSet(at,n))}
+function blkImgEdit(bi,k){const arr=curSec().data.blocks[bi].images,im=arr[k];imgEdit(im,n=>{const keep={};['slot','cap','solo','lay'].forEach(x=>{if(im[x]!=null)keep[x]=im[x]});arr[k]={...n,...keep};save();renderSecEd()})}
 // 表の色分け（区分の列：配布物／物販など）
 const CAT_DEF=()=>[{name:'配布物',color:'blue'},{name:'物販',color:'pink'}];
 function catOn(T,on){const cols=T.columns=T.columns||[];const ci=cols.findIndex(c=>c.cat);
@@ -35972,7 +36018,7 @@ function catCell(d,v,T,ri,k){const pm=palMap(),c=(d.cats||[]).find(x=>x.name===v
 // 表のマスに画像（列の「画像の列」にチェック）
 function tcImg(v,T,ri,k,bi){const has=v&&typeof v==='object'&&v.dataUrl;const at=`${bi==null?'':bi}|${ri}|${k}`;
   return `<div class="tcimg ${has?'':'empty'}" data-tcell="${at}">${has?`<img src="${v.dataUrl}" draggable="false">`:'<span>クリックして ⌘V<br>またはドラッグ</span>'}
-    <div class="tcops"><label class="sm btnl">${has?'差し替え':'選ぶ'}<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="tcPick('${at}',this)"></label>${has?`<button class="ghost sm" onclick="tcSet('${at}',null)">削除</button>`:''}</div></div>`}
+    <div class="tcops">${has?`<button class="sm" onclick="tcEdit('${at}')">編集</button>`:''}<label class="sm btnl">${has?'差し替え':'選ぶ'}<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="tcPick('${at}',this)"></label>${has?`<button class="ghost sm" onclick="tcSet('${at}',null)">削除</button>`:''}</div></div>`}
 function tcTable(at){const [bi]=at.split('|');return bi===''?curSec().data:curSec().data.blocks[+bi]}
 function tcSet(at,im){const [,ri,k]=at.split('|').map(Number),t=tcTable(at);if(!t.rows[ri])return;t.rows[ri][k]=im||'';save();renderSecEd()}
 async function tcPick(at,inp){const f=inp.files[0];if(!f)return;try{const a=await readImages(f,{single:true});if(a.length)tcSet(at,a[0])}catch(e){console.error('[OMG img]',e);toast(readErrMsg(e,''))}}
@@ -37099,7 +37145,7 @@ function layCell(b,bi,k,w,n){const im=b.images[k],arr=`curSec().data.blocks[${bi
   const body=im.slot&&!im.dataUrl?`<div class="slotBox"><b>〔画像：${esc(im.slot===true?'差し替え':im.slot)}〕</b><small>クリックして ⌘V で貼り付け<br>または画像・PDFをここにドラッグ</small></div>`:`<img src="${im.dataUrl}" draggable="false">`;
   return `<div class="im lcell ${im.slot&&!im.dataUrl?'slotTile':''}" style="width:${w}px" draggable="true" data-dnd="bimg" data-i="${k}" data-axis="x" data-a="${bi}" ${im.slot&&!im.dataUrl?`data-slotarr="${arr}" data-k="${k}"`:''}>${body}
     ${im.slot&&im.dataUrl&&im.slot!==true?`<div class="slotCap">${esc(im.slot)}</div>`:''}
-    <div class="lops">${im.dataUrl?`<button class="sm" onclick="openCrop(${bi},${k})">トリミング</button>`:''}${im.dataUrl?`<button class="sm" onclick="imgRot(${bi},${k})" title="横長の図を縦向きにすると、縦長のページいっぱいに大きく入ります">↻ 90°回転</button>`:''}<label class="sm btnl">${im.dataUrl?'差し替え':'画像を選ぶ'}<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="imgReplace(${arr},${k},this)"></label><button class="sm" onclick="if(confirm('この画像を削除しますか？')){${arr}.splice(${k},1);save();reImgs()}">削除</button>
+    <div class="lops">${im.dataUrl?`<button class="sm" onclick="openCrop(${bi},${k})">トリミング</button>`:''}${im.dataUrl?`<button class="sm" onclick="blkImgEdit(${bi},${k})" title="文字を入れる・切り抜く">編集</button>`:''}${im.dataUrl?`<button class="sm" onclick="imgRot(${bi},${k})" title="横長の図を縦向きにすると、縦長のページいっぱいに大きく入ります">↻ 90°回転</button>`:''}<label class="sm btnl">${im.dataUrl?'差し替え':'画像を選ぶ'}<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="imgReplace(${arr},${k},this)"></label><button class="sm" onclick="if(confirm('この画像を削除しますか？')){${arr}.splice(${k},1);save();reImgs()}">削除</button>
     ${b.stack?'':`<button class="sm" onclick="laySolo(${bi},${k})">${n===2?'1段に1枚にする':'横に並べる'}</button>`}<button class="sm" ${k===0?'disabled':''} onclick="imgMv(${bi},${k},-1)" title="前へ">◀</button><button class="sm" ${k===b.images.length-1?'disabled':''} onclick="imgMv(${bi},${k},1)" title="後ろへ">▶</button></div></div>`}
 // 画像を90°回転（横長の平面図を縦にして大きく入れる）
 async function imgRot(bi,k){const arr=curSec().data.blocks[bi].images,im=arr[k],src=imgSrc(im);
