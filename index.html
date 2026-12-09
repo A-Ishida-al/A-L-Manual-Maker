@@ -106,7 +106,8 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 .findhit{outline:3px solid #ffcc00!important;outline-offset:1px;box-shadow:0 0 0 6px rgba(255,204,0,.25)!important}
 .lcaps{display:flex}.lcaps input{font-size:12px;padding:4px 6px;text-align:center}
 .impmerge{margin:10px 0 0;padding:10px 12px;background:#fff8e6;border:1px solid #f1d08a;border-radius:8px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px}.impmerge .f{margin:0;display:flex;gap:8px;align-items:center}.impmerge .f span{white-space:nowrap}.impmerge select{width:auto}
-.catEd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:-2px 0 10px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}.ogap{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#666;white-space:nowrap}.ogap input{width:52px;padding:2px 4px}
+.catEd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:-2px 0 10px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}.rlg{margin:0 0 10px;border:1px solid #ccc;border-radius:6px;overflow:hidden}.rlh{background:#e5e5e5;font-weight:700;font-size:13px;padding:5px 10px}.rlr{display:grid;border-top:1px solid #ddd}.rlc{position:relative;padding:5px 8px 22px;border-left:1px solid #eee;font-size:12px;display:flex;flex-direction:column;min-height:44px}.rlc:first-child{border-left:none}.rlc small{color:#888;font-size:10.5px}.rlc.brk{box-shadow:inset 3px 0 0 #1565c0}.rlb{position:absolute;left:6px;bottom:3px;font-size:10px!important;padding:0 5px!important;opacity:.35}.rlc:hover .rlb,.rlc.brk .rlb{opacity:1}
+.ogap{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#666;white-space:nowrap}.ogap input{width:52px;padding:2px 4px}
 .vpsub{font-size:11px;color:#888;padding:8px 10px 2px;font-weight:600}
 .catSplit{display:inline-flex;gap:4px;align-items:center;margin-left:auto}.catNotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin:-4px 0 10px;padding:8px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}.catNote{display:flex;flex-direction:column;gap:4px}.catNote span{display:flex;gap:6px;align-items:center;font-weight:600}.catNotes .catSplit{margin-left:0}
 .catItem{display:inline-flex;gap:4px;align-items:center}.catItem input{width:110px;padding:3px 6px}.catItem select{width:auto;padding:2px 4px}.catSel{width:100%;min-width:88px;font-weight:600}
@@ -339,7 +340,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-107</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-108</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31920,8 +31921,8 @@ MAX: 9026 };
     function memberParse(d) {
       const cols = d.columns || [], ix = (re) => cols.findIndex((c) => re.test(c.name || ''));
       const ui = ix(/用途/), uc = ix(/使用者/), sc = ix(/予備/), ni = ix(/備考/);
-      const split = (t, sub2) => String(sub(t || '', V)).split(/[、\n]/).map((x) => x.trim()).filter(Boolean).map((x) => {
-        const m = /^(.*?)[：:](.*)$/.exec(x); return { role: m ? m[1].trim() : x, name: m ? m[2].trim() : '', sub: sub2 };
+      const split = (t, sub2) => String(t || '').split(/[、\n]/).map((x) => x.trim()).filter(Boolean).map((raw) => {
+        const x = sub(raw, V), m = /^(.*?)[：:](.*)$/.exec(x); return { key: raw + (sub2 ? '#予備' : ''), role: m ? m[1].trim() : x, name: m ? m[2].trim() : '', sub: sub2 };
       });
       return (d.rows || []).filter((r) => String(r[0] || '').trim()).map((r) => ({
         sys: String(r[0]).trim(), use: ui >= 0 ? String(r[ui] || '').trim() : '', note: ni >= 0 ? String(r[ni] || '').trim() : '',
@@ -31937,16 +31938,18 @@ MAX: 9026 };
         if (g.note) head.push(R('　' + g.note, { size: rs, color: TBL_HEAD_T }));
         trs.push(new TableRow({ cantSplit: true, children: [cell([P(head, { size: ts, line: tl })], { w: CW, colSpan: m, fill: headFill(d), ...M })] }));
         const mem = g.mem.length ? g.mem : [{ role: '（まだ割り当てがありません）', name: '' }];
-        for (let s = 0; s < mem.length; s += m) {
+        const br = ((d.radioBreak || {})[g.sys]) || [], lines = []; let cur = [];
+        mem.forEach((x) => { if (cur.length && (cur.length >= m || br.includes(x.key))) { lines.push(cur); cur = []; } cur.push(x); }); if (cur.length) lines.push(cur);
+        lines.forEach((line) => {
           const kids = [];
           for (let k = 0; k < m; k++) {
-            const x = mem[s + k];
+            const x = line[k];
             if (!x) { kids.push(cell([P([R('')], { size: ts, line: tl })], { w: widths[k], ...M })); continue; }
             const role = x.role + (x.sub ? '（予備）' : '');
             kids.push(cell([P([R(role, { size: rs, color: x.sub ? '8A6D00' : GRAY })], { size: rs, line: Math.round(tl * rs / ts) }), P([R(x.name || '—', { size: ts, bold: !!x.name, color: x.name ? undefined : GRAY })], { size: ts, line: tl })], { w: widths[k], valign: VerticalAlign.TOP, ...M }));
           }
           trs.push(new TableRow({ cantSplit: true, children: kids }));
-        }
+        });
       });
       return trs.length ? [fixedTable(widths, trs, { borders: allBorders(BORDER('808080', 4)) })] : [];
     }
@@ -32229,7 +32232,7 @@ MAX: 9026 };
       }
       if (d.memberGrid && cols.some((c) => /使用者/.test(c.name || ''))) {
         const m = Math.max(2, Math.min(6, Number(d.gridCols) || 4)), ts = tblTs(d), tl = tblLine(d, ts);
-        return memberParse(d).reduce((a, g) => a + tl + 80 + Math.max(1, Math.ceil(g.mem.length / m)) * (tl * 1.9 + 80), 0) + 300;
+        return memberParse(d).reduce((a, g) => { const br = ((d.radioBreak || {})[g.sys]) || []; let n = 0, c = 0; g.mem.forEach((x) => { if (c && (c >= m || br.includes(x.key))) { n++; c = 0; } c++; }); return a + tl + 80 + Math.max(1, n + (c ? 1 : 0)) * (tl * 1.9 + 80); }, 0) + 300;
       }
       const total = cols.reduce((a, c) => a + (Number(c.w) || 1), 0);
       const ts = tblTs(d);
@@ -35675,7 +35678,7 @@ function renderSecEd(){
   h+=todoCard(s);
   if(s.kind==='overview')h+=`<div class="card"><h2>実施概要</h2><p class="hint">「■ 名称」などの項目は「基本情報」タブで編集します。下は項目の後に続く注意事項です。</p>${textField('body',d.body,true)}</div>`;
   else if(s.kind==='text')h+=`<div class="card"><h2>本文</h2>${textField('body',d.body,true)}<div style="margin-top:10px;display:flex;gap:10px;align-items:center"><button class="sm" onclick="toBlocks()">＋ 画像・表も入れられるようにする</button><span class="hint">本文はそのまま残り、下に画像（地図・図面など）や表を足せるようになります</span></div></div>`;
-  else if(s.kind==='table'){if(s===radioSec(P))h+=radioEditor(s);h+=tableEditor(d)}
+  else if(s.kind==='table'){if(s===radioSec(P)){h+=radioEditor(s);if(d.memberGrid)h+=radioLayoutEditor(s)}h+=tableEditor(d)}
   else if(s.kind==='image')h+=`<div class="card"><h2>画像の上の文章（任意）</h2>${textField('before',d.before)}</div>
     <div class="card"><h2>画像（図面・地図など。ページ幅に合わせて自動縮小）</h2><div class="imgs">${(d.images||[]).map((im,k)=>imgTile(im,'simg',k,'',`curSec().data.images`)).join('')}</div>
       <div class="pasteZone" data-paste="sec"><b>スクリーンショットを貼り付け：</b>この枠をクリックして ⌘V（WindowsはCtrl+V）／画像ファイルをここにドラッグ<button class="sm" onclick="event.stopPropagation();pasteFromClipboard('sec')">クリップボードから貼り付け</button></div>
@@ -35872,6 +35875,17 @@ function syncRadio(p){const R=radioSec(p);if(!R||R.data.link===false||!staffSec(
   if(!d.radioAsg){d.radioAsg={};const ex=d.radioEx||{};const any=Object.values(ex).some(a=>a&&a.length);
     if(any)ppl.forEach(x=>{const inc=sys.filter(sy=>!(ex[sy]||[]).includes(x.key));if(inc.length&&inc.length<sys.length)d.radioAsg[x.key]={main:inc[0],sub:inc[1]||''}});delete d.radioEx}
   const A=d.radioAsg,OFF=new Set(d.radioOff||[]);(d.rows||[]).forEach(r=>{const sy=String(r[0]||'');r[uc]=ppl.filter(x=>!OFF.has(x.key)&&A[x.key]&&A[x.key].main===sy).map(x=>x.label).join('、');r[sc]=ppl.filter(x=>!OFF.has(x.key)&&A[x.key]&&A[x.key].sub===sy).map(x=>x.label).join('、')})}
+// 書き出しの並び：系統ごとのマスの並びを見ながら「ここから次の段」を入れる
+function radMembers(d){const cols=d.columns||[],ix=re=>cols.findIndex(c=>re.test(c.name||'')),uc=ix(/使用者/),sc=ix(/予備/),ui=ix(/用途/);
+  const sp=(t,sub)=>String(t||'').split(/[、\n]/).map(x=>x.trim()).filter(Boolean).map(x=>{const m=/^(.*?)[：:](.*)$/.exec(x);return {key:x+(sub?'#予備':''),role:m?m[1].trim():x,name:m?m[2].trim():'',sub}});
+  return (d.rows||[]).filter(r=>String(r[0]||'').trim()).map(r=>({sys:String(r[0]).trim(),use:ui>=0?String(r[ui]||''):'',mem:[...sp(uc>=0?r[uc]:''),...sp(sc>=0?r[sc]:'',true)]}))}
+function radBreak(sys,key){const d=radioSec(P).data;d.radioBreak=d.radioBreak||{};const a=d.radioBreak[sys]=d.radioBreak[sys]||[];const i=a.indexOf(key);if(i>=0)a.splice(i,1);else a.push(key);if(!a.length)delete d.radioBreak[sys];save();renderSecEd()}
+function radioLayoutEditor(sec){const d=sec.data,m=Math.max(2,Math.min(6,Number(d.gridCols)||4)),V=OMGen.vars(P),T=t=>OMGen.sub(t,V);
+  const html=radMembers(d).map(g=>{const br=(d.radioBreak||{})[g.sys]||[];let rows=[],cur=[];
+    g.mem.forEach((x,i)=>{if(cur.length&&(cur.length>=m||br.includes(x.key))){rows.push(cur);cur=[]}cur.push(x)});if(cur.length)rows.push(cur);
+    return `<div class="rlg"><div class="rlh">${esc(g.sys)}　${esc(g.use)}</div>${rows.length?rows.map((r,ri)=>`<div class="rlr" style="grid-template-columns:repeat(${m},1fr)">${r.map((x,k)=>{const on=br.includes(x.key),can=!(ri===0&&k===0);
+      return `<div class="rlc ${on?'brk':''}"><small>${esc(T(x.role))}${x.sub?'（予備）':''}</small><b>${esc(T(x.name)||'—')}</b>${can?`<button class="ghost sm rlb" title="${on?'改段をやめて前の段に続ける':'この人から次の段にする'}" onclick="radBreak('${esc(g.sys).replace(/'/g,"\\'")}','${esc(x.key).replace(/'/g,"\\'")}')">${on?'↩ 前の段に戻す':'↵ ここから次の段'}</button>`:''}</div>`}).join('')}</div>`).join(''):'<p class="hint">まだ割り当てがありません</p>'}</div>`}).join('');
+  return `<div class="card"><h2>書き出しの並び（使用者のマス）</h2><p class="hint" style="margin:0 0 8px">書き出しと同じ並びです。役割が変わるところで「↵ ここから次の段」を押すと、その人から下の段に送ります。もう一度押すと元に戻ります。</p>${html}</div>`}
 function radioEditor(sec){const d=sec.data,S=staffSec(P);
   if(!S)return `<div class="card"><h2>使用者</h2><p class="hint">「関係者・スタッフリスト」のページがないため、使用者は下の表に直接入力してください。</p></div>`;
   if(d.link===false)return `<div class="card"><h2>使用者</h2><p class="hint">スタッフリストとの連動を止めています。使用者は下の表に直接入力してください。</p><button class="sm" onclick="curSec().data.link=true;save();renderSecEd()">スタッフリストと連動する</button></div>`;
