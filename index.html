@@ -348,7 +348,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-134</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-135</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -36582,7 +36582,8 @@ async function libPut(entry,project){
 async function libGet(id){if(CLOUD){const p=await cloudGet(id);if(p&&p.meta)delete p.meta.crev;return p}const s=await idbGet('lib:'+id);return s?JSON.parse(s):null}
 async function libDel(id){if(CLOUD)return cloudDel(id);const ix=(await libIndex()).filter(x=>x.id!==id);await libSaveIndex(ix);await new Promise(r=>{const tx=DB.transaction('kv','readwrite');tx.objectStore('kv').delete('lib:'+id);tx.oncomplete=r;tx.onerror=r})}
 function organizerOf(p){const vs=(p.info.vars||[]);const v=(vs.find(x=>x.key==='主催')||{}).value||'';if(v)return v;const r=(p.info.overview||[]).find(x=>/^主催/.test(x.label||''));if(!r)return'';return String(r.value||'').replace(/\{\{([^}]+)\}\}/g,(m,k)=>((vs.find(x=>x.key===k)||{}).value||'')).replace(/〔[^〕]*〕/g,'').split('\n')[0].trim()}
-function summary(p){return{event:p.info.eventName||'（無題）',organizer:organizerOf(p),pages:(p.sections||[]).filter(s=>s.enabled!==false).length,days:(p.schedule.days||[]).length,font:p.fonts.ja,docDate:p.info.docDate||''}}
+function venueOf(p){const vs=(p.info.vars||[]);const v=(vs.find(x=>x.key==='会場名')||{}).value||'';if(v)return v;const r=(p.info.overview||[]).find(x=>/^会場/.test(x.label||''));if(!r)return'';return String(r.value||'').split('\n')[0].replace(/\{\{([^}]+)\}\}/g,(m,k)=>((vs.find(x=>x.key===k)||{}).value||'')).replace(/〔[^〕]*〕/g,'').trim()}
+function summary(p){return{event:p.info.eventName||'（無題）',organizer:organizerOf(p),venue:venueOf(p),pages:(p.sections||[]).filter(s=>s.enabled!==false).length,days:(p.schedule.days||[]).length,font:p.fonts.ja,docDate:p.info.docDate||''}}
 // 書き出すたびに、その案件の最新状態を履歴に記憶
 async function recordHistory(kind){
   if(CLOUD){CSAVE.last=kind;cloudFlush();return}
@@ -36611,7 +36612,7 @@ async function renderLib(){
   const tpls=ix.filter(x=>x.kind==='template'),hist=ix.filter(x=>x.kind==='history').sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   const curId=P.meta&&P.meta.id;
   const card=(x)=>{const isCur=x.kind==='history'&&x.id==='h_'+curId;const org=isCur?organizerOf(P):(x.organizer||'');return `<div class="libcard ${isCur?'cur':''}">
-    <div class="nm">${esc(x.name)}<span class="inf">${org?`主催：${esc(org)}<i>｜</i>`:''}${x.kind==='history'?'最終更新：':'保存：'}${fmtDate(x.date)}${x.docDate?`<i>｜</i>発行日 ${esc(x.docDate)}`:''}${isCur?'<b>編集中</b>':''}</span></div>
+    <div class="nm">${esc(x.name)}<span class="inf">${org?`主催：${esc(org)}<i>｜</i>`:''}${(isCur?venueOf(P):x.venue)?`会場：${esc(isCur?venueOf(P):x.venue)}<i>｜</i>`:''}${x.kind==='history'?'最終更新：':'保存：'}${fmtDate(x.date)}${x.docDate?`<i>｜</i>発行日 ${esc(x.docDate)}`:''}${isCur?'<b>編集中</b>':''}</span></div>
     ${x.kind==='template'&&x.event&&x.event!==x.name?`<div class="mt">元の案件：${esc(x.event)}</div>`:''}
     <div class="acts">
       <button class="sm primary" onclick="libReuse('${x.id}')">新規案件として使う</button>
@@ -36621,7 +36622,7 @@ async function renderLib(){
       <button class="ghost sm" onclick="libRemove('${x.id}')">削除</button></div></div>`};
   $('#main').innerHTML=`
   <div class="card"><h2>作業中</h2>
-    <div class="libgrid"><div class="libcard cur"><div class="nm">${esc(P.info.eventName||'（無題）')}<span class="inf">${organizerOf(P)?`主催：${esc(organizerOf(P))}<i>｜</i>`:''}${P.meta&&P.meta.updated?`最終更新：${fmtDate(P.meta.updated)}`:''}${P.info.docDate?`<i>｜</i>発行日 ${esc(P.info.docDate)}`:''}${P.meta&&P.meta.templateId?'<b>テンプレートを編集中</b>':''}${P.meta&&P.meta.basedOn?`<i>｜</i>元：${esc(P.meta.basedOn)}`:''}</span></div>
+    <div class="libgrid"><div class="libcard cur"><div class="nm">${esc(P.info.eventName||'（無題）')}<span class="inf">${organizerOf(P)?`主催：${esc(organizerOf(P))}<i>｜</i>`:''}${venueOf(P)?`会場：${esc(venueOf(P))}<i>｜</i>`:''}${P.meta&&P.meta.updated?`最終更新：${fmtDate(P.meta.updated)}`:''}${P.info.docDate?`<i>｜</i>発行日 ${esc(P.info.docDate)}`:''}${P.meta&&P.meta.templateId?'<b>テンプレートを編集中</b>':''}${P.meta&&P.meta.basedOn?`<i>｜</i>元：${esc(P.meta.basedOn)}`:''}</span></div>
       <div class="acts"><button class="sm" onclick="saveNow()">保存</button><button class="sm primary" onclick="saveAsTemplate()">テンプレートとして保存</button></div></div></div>
     <p class="hint" style="margin:8px 0 0">作業内容は自動でこの一覧に保存されます（「保存」ボタンでその場で保存）。この一覧はこのパソコンのこのブラウザ内に保存されます。会社のみんなと共有する場合は、公開URL版（https://a-ishida-al.github.io/A-L-Manual-Maker/）を使ってください。</p></div>
   <div class="card"><h2>テンプレート（${tpls.length}）</h2>${tpls.length?`<div class="libgrid">${tpls.map(card).join('')}</div>`:'<p class="hint">まだありません。よく使う案件を開いて「テンプレートとして保存」すると、ここに並びます。</p>'}</div>
@@ -36646,7 +36647,7 @@ function renderCloudLib(){
   const card=(x)=>{const mine=canEditEntry(x);const isCur=x.id===curId;
     const org=isCur?organizerOf(P):(x.organizer||'');
     return `<div class="libcard ${isCur?'cur':''}">
-    <div class="nm">${esc(x.name||'（無題）')}<span class="inf">作成：${esc(byName(x))}${org?`<i>｜</i>主催：${esc(org)}`:''}<i>｜</i>最終更新：${fmtDate(x.date)}${x.updatedByName&&x.updatedBy!==x.createdBy?'（'+esc(x.updatedBy===me.email?'自分':x.updatedByName)+'）':''}${x.docDate?`<i>｜</i>発行日 ${esc(x.docDate)}`:''}${isCur?'<b>表示中</b>':''}</span></div>
+    <div class="nm">${esc(x.name||'（無題）')}<span class="inf">作成：${esc(byName(x))}${org?`<i>｜</i>主催：${esc(org)}`:''}${(x.id===curId?venueOf(P):x.venue)?`<i>｜</i>会場：${esc(x.id===curId?venueOf(P):x.venue)}`:''}<i>｜</i>最終更新：${fmtDate(x.date)}${x.updatedByName&&x.updatedBy!==x.createdBy?'（'+esc(x.updatedBy===me.email?'自分':x.updatedByName)+'）':''}${x.docDate?`<i>｜</i>発行日 ${esc(x.docDate)}`:''}${isCur?'<b>表示中</b>':''}</span></div>
     ${x.kind==='template'&&x.event&&x.event!==x.name||x.basedOn?`<div class="mt">${x.kind==='template'&&x.event&&x.event!==x.name?'元の案件：'+esc(x.event)+'　':''}${x.basedOn?'元にした案件：'+esc(x.basedOn):''}</div>`:''}
     <div class="acts">
       ${canEdit()?`<button class="sm primary" onclick="libReuse('${x.id}')">${x.kind==='template'?'このテンプレートで新規作成':'複製して新規作成'}</button>`:''}
@@ -36657,7 +36658,7 @@ function renderCloudLib(){
   const curE=curEntry();
   $('#main').innerHTML=`
   <div class="card"><h2>作業中</h2>
-    <div class="libgrid"><div class="libcard cur"><div class="nm">${esc(P.info.eventName||'（無題）')}<span class="inf">作成：${esc(curE?byName(curE):'自分')}${organizerOf(P)?`<i>｜</i>主催：${esc(organizerOf(P))}`:''}${curE?`<i>｜</i>最終更新：${fmtDate(curE.date)}`:''}${P.info.docDate?`<i>｜</i>発行日 ${esc(P.info.docDate)}`:''}${P.meta&&P.meta.templateId?'<b>テンプレートを編集中</b>':''}${!canEdit()?'<b>閲覧のみ</b>':''}</span></div>
+    <div class="libgrid"><div class="libcard cur"><div class="nm">${esc(P.info.eventName||'（無題）')}<span class="inf">作成：${esc(curE?byName(curE):'自分')}${organizerOf(P)?`<i>｜</i>主催：${esc(organizerOf(P))}`:''}${venueOf(P)?`<i>｜</i>会場：${esc(venueOf(P))}`:''}${curE?`<i>｜</i>最終更新：${fmtDate(curE.date)}`:''}${P.info.docDate?`<i>｜</i>発行日 ${esc(P.info.docDate)}`:''}${P.meta&&P.meta.templateId?'<b>テンプレートを編集中</b>':''}${!canEdit()?'<b>閲覧のみ</b>':''}</span></div>
       ${canEdit()?`<div class="acts"><button class="sm" onclick="saveNow()">保存</button><button class="sm primary" onclick="saveAsTemplate()">テンプレートとして保存</button></div>`:''}</div></div>
     <p class="hint" style="margin:8px 0 0">${canEdit()?'作業データは自動で共有に保存され、メンバー全員がこの一覧から見られます。メンバーはどのデータも開いて編集できます。削除とメンバー管理はオーナーだけができます。':'閲覧のみの権限です。データを開いて見ること、ファイルに保存することができます。'}</p></div>
   <div class="card"><div class="libtools"><input type="text" id="libQ" placeholder="案件名・作成者で検索" value="${esc(LIBF.q)}" oninput="LIBF.q=this.value;clearTimeout(window._lq);window._lq=setTimeout(()=>{renderCloudLib();const i=$('#libQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)">
