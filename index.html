@@ -49,6 +49,7 @@ main{padding:18px;max-width:1400px;margin:0 auto}
 .warn{color:var(--red);font-size:12px;font-weight:600}
 label.f{display:block;margin-bottom:10px}
 label.f>span{display:block;font-size:11px;color:var(--sub);margin-bottom:3px}
+div.f{margin-bottom:10px}.f .fl{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--sub);margin-bottom:3px;white-space:nowrap}.f .fl .auto{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#1d4f91;cursor:pointer;margin-left:auto}.f .fl .auto input{margin:0;width:auto}.f .fh{display:block;font-size:10.5px;color:var(--sub);margin-top:3px}
 input[type=text],input[type=time],input[type=number],select,textarea{font:inherit;border:1px solid #c8c8c8;border-radius:6px;padding:6px 8px;width:100%;background:#fff}
 textarea{min-height:120px;line-height:1.6;font-size:12.5px}
 textarea.tall{min-height:340px}
@@ -365,7 +366,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-138</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-139</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -510,7 +511,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
     <select id="pvJump" onchange="pvJumpTo(this.value)" title="ページへ移動" hidden></select>
     <select id="pvZoom" onchange="pvZoom()" title="表示倍率"><option value="0.5">50%</option><option value="0.75" selected>75%</option><option value="1">100%</option><option value="1.25">125%</option></select>
     <span class="pvsep"></span>
-    <button class="pvb" onclick="window.print()" title="印刷画面を開きます（PDFとして保存もここから）"><i class="ofi pr">⎙</i>印刷／PDF</button>
+    <button class="pvb" onclick="printPdf()" title="印刷画面を開きます（PDFとして保存もここから）"><i class="ofi pr">⎙</i>印刷／PDF</button>
     <button class="pvb ofc word" id="pvExport"><i class="ofi">W</i><span>Word書き出し</span></button>
     <button class="pvb ofc ppt" id="pvExport2" style="display:none" onclick="exportManualPpt()"><i class="ofi">P</i><span>PowerPoint書き出し</span></button>
     <span class="pvsep"></span>
@@ -35412,7 +35413,25 @@ let saveTimer, DB=null;
 function idb(){return new Promise((res)=>{try{const r=indexedDB.open('omg_db',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
 function idbGet(k){return new Promise((res)=>{if(!DB)return res(null);const t=DB.transaction('kv').objectStore('kv').get(k);t.onsuccess=()=>res(t.result||null);t.onerror=()=>res(null)})}
 function idbPut(k,v){return new Promise((res,rej)=>{if(!DB)return rej();const tx=DB.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=res;tx.onerror=rej})}
-function save(){try{syncRadio(P)}catch(e){console.warn(e)}if(!UNDO_APPLY&&P&&P.meta&&P.meta.pristine)delete P.meta.pristine;if(!UNDO_APPLY)localAuto();clearTimeout(window._bt);window._bt=setTimeout(()=>{if(TAB==='manual')renderSecListBadges()},500);if(!UNDO_APPLY)undoLater();if(CLOUD&&!UNDO_APPLY)cloudAuto();else if(CLOUD&&UNDO_APPLY&&me&&cloudReady)cloudAuto();clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{const js=JSON.stringify(P);try{await idbPut(LS_KEY,js);try{localStorage.removeItem(LS_KEY)}catch(e){}}catch(e){try{localStorage.setItem(LS_KEY,js)}catch(e2){toast('自動保存できませんでした。「作業データを保存」でファイル保存してください')}}},300)}
+// 発行日：作業した日（編集した日）に自動で書き換える
+function todayDot(){const d=new Date();return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`}
+function touchDocDate(){if(!P||!P.info||P.info.autoDate===false)return;const t=todayDot();if(P.info.docDate===t)return;P.info.docDate=t;const el=document.getElementById('fDocDate');if(el&&document.activeElement!==el)el.value=t}
+function setAutoDate(on){P.info.autoDate=!!on;if(on)touchDocDate();save()}
+// 版数：PDF書き出し（印刷）の回数で Ver.N.0 にする
+function verNote(){const n=(P&&P.info&&P.info.pdfCount)||0;return P&&P.info&&P.info.autoVer===false?`PDF書き出し ${n}回（版数は手入力）`:`PDF書き出し ${n}回 → 次に書き出すと Ver.${n+1}.0`}
+function setAutoVer(on){P.info.autoVer=!!on;if(on&&P.info.pdfCount)P.info.version=`Ver.${P.info.pdfCount}.0`;const v=document.getElementById('fVersion');if(v)v.value=P.info.version||'';const n=document.getElementById('fVerNote');if(n)n.textContent=verNote();save()}
+async function printPdf(){
+  if(!P.info)return window.print();
+  P.info.pdfCount=(P.info.pdfCount||0)+1;
+  if(P.info.autoVer!==false){P.info.version=`Ver.${P.info.pdfCount}.0`;
+    if(LASTPV&&LASTPV.proj&&LASTPV.proj!==P&&LASTPV.proj.info)LASTPV.proj.info.version=P.info.version;
+    if(LASTPV&&$('#pv').classList.contains('on')){try{OMHtml.render(OMGen.build(OMHtml.D,LASTPV.proj,LASTPV.mode,LASTPV.opts),$('#pvPages'));pvJumpBuild()}catch(e){console.error(e)}
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}}
+  save();if(TAB==='info'){const v=document.getElementById('fVersion');if(v)v.value=P.info.version||'';const n=document.getElementById('fVerNote');if(n)n.textContent=verNote()}
+  toast(`PDF書き出し ${P.info.pdfCount}回目${P.info.autoVer!==false?'（'+P.info.version+'）':''}`);
+  window.print();
+}
+function save(){try{syncRadio(P)}catch(e){console.warn(e)}if(!UNDO_APPLY)touchDocDate();if(!UNDO_APPLY&&P&&P.meta&&P.meta.pristine)delete P.meta.pristine;if(!UNDO_APPLY)localAuto();clearTimeout(window._bt);window._bt=setTimeout(()=>{if(TAB==='manual')renderSecListBadges()},500);if(!UNDO_APPLY)undoLater();if(CLOUD&&!UNDO_APPLY)cloudAuto();else if(CLOUD&&UNDO_APPLY&&me&&cloudReady)cloudAuto();clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{const js=JSON.stringify(P);try{await idbPut(LS_KEY,js);try{localStorage.removeItem(LS_KEY)}catch(e){}}catch(e){try{localStorage.setItem(LS_KEY,js)}catch(e2){toast('自動保存できませんでした。「作業データを保存」でファイル保存してください')}}},300)}
 async function load(){DB=await idb();try{const s=(await idbGet(LS_KEY))||localStorage.getItem(LS_KEY);if(s)return JSON.parse(s)}catch(e){}return null}
 
 // ---------- 初期化 ----------
@@ -35552,8 +35571,8 @@ function renderInfo(){
     <div class="card"><h2>表紙・ヘッダー</h2>
       <label class="f"><span>イベント名（ファイル名にも使用）</span><input type="text" data-k="eventName" value="${esc(I.eventName)}" placeholder="例：TGS26_GF"></label>
       <div class="grid2">
-        <label class="f"><span>発行日（例：2026.09.13）</span><input type="text" data-k="docDate" value="${esc(I.docDate)}"></label>
-        <label class="f"><span>版数</span><input type="text" data-k="version" value="${esc(I.version)}"></label>
+        <div class="f"><span class="fl">発行日<label class="auto"><input type="checkbox" ${I.autoDate!==false?'checked':''} onchange="setAutoDate(this.checked)">作業した日に自動で更新</label></span><input type="text" id="fDocDate" data-k="docDate" value="${esc(I.docDate)}" placeholder="例：2026.09.13"></div>
+        <div class="f"><span class="fl">版数<label class="auto"><input type="checkbox" ${I.autoVer!==false?'checked':''} onchange="setAutoVer(this.checked)">PDF書き出しの回数で自動</label></span><input type="text" id="fVersion" data-k="version" value="${esc(I.version)}"><small class="fh" id="fVerNote">${verNote()}</small></div>
       </div>
       <label class="f"><span>表紙のタイトル</span><input type="text" data-k="coverTitle" value="${esc(I.coverTitle||'運営マニュアル')}"></label>
       <label class="f"><span>表紙のサブタイトル（1行ずつ）</span><textarea data-k="coverLines" style="min-height:60px">${esc((I.coverLines||[]).join('\n'))}</textarea></label>
@@ -35586,7 +35605,7 @@ function renderInfo(){
     </table><button class="sm" onclick="P.info.overview.push({label:'',value:''});save();render()">＋ 行を追加</button>
     <p class="hint">注意事項（キャラもの禁止・撮影禁止など）は「マニュアル構成」→「実施概要」ページの本文で編集できます。</p>
   </div>`;
-  $$('#main [data-k]').forEach(el=>el.oninput=()=>{const k=el.dataset.k;P.info[k]=k==='coverLines'?el.value.split('\n'):el.value;save()});
+  $$('#main [data-k]').forEach(el=>el.oninput=()=>{const k=el.dataset.k;P.info[k]=k==='coverLines'?el.value.split('\n'):el.value;if(k==='docDate'&&P.info.autoDate!==false){P.info.autoDate=false;const c=el.parentNode.querySelector('.auto input');if(c)c.checked=false}if(k==='version'&&P.info.autoVer!==false){P.info.autoVer=false;const c=el.parentNode.querySelector('.auto input');if(c)c.checked=false;$('#fVerNote').textContent=verNote()}save()});
 }
 async function setLogo(key,input){
   if(!input){P.images[key]=null;save();render();return}
@@ -36771,7 +36790,7 @@ async function doReuse(){
   const p=JSON.parse(JSON.stringify(src));
   p.meta={id:OMTpl.uid()+OMTpl.uid(),created:new Date().toISOString(),basedOn:from};
   const nm=$('#ruName').value.trim();if(nm)p.info.eventName=nm;
-  if($('#ruDate').checked){p.info.docDate='';p.info.version='Ver.1.0'}
+  if($('#ruDate').checked){p.info.docDate='';p.info.version='Ver.1.0';p.info.pdfCount=0}
   if($('#ruOverview').checked)(p.info.overview||[]).forEach(r=>r.value='');
   if($('#ruVars').checked)(p.info.vars||[]).forEach(v=>v.value='');
   if($('#ruBlocks').checked)p.schedule.days.forEach(d=>d.blocks=[]);
