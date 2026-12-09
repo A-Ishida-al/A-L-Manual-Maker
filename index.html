@@ -343,7 +343,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-121</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-122</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31753,8 +31753,10 @@ MAX: 9026 };
       const ptsLines = pts ? pts.split('\n').reduce((a, l) => a + Math.max(1, Math.ceil(l.length / Math.floor(CW / (BASE * 20)))), 0) + 1 : 0;
       const ptsH = pts ? ptsLines * lineOf(BASE) + 500 : 0;
       const headH = 380;
-      const rowH = Math.max(180, Math.min(520, Math.floor((CH - ptsH - headH - 300 - extraH) / n)));
-      const fs = rowH < 260 ? 6 : 7; // 表内文字サイズ
+      // 1日分は必ず1ページに収める（行の高さを縮める）
+      const rowH = Math.max(90, Math.min(520, Math.floor((CH - ptsH - headH - 300 - extraH) / n)));
+      const fs = rowH < 130 ? 5 : rowH < 170 ? 5.5 : rowH < 260 ? 6 : 7; // 表内文字サイズ
+      const tiny = rowH < Math.round(fs * 20 * 1.15); // 時刻を毎行は書けない → 正時だけ
 
       // 各列のブロックをスロットに割り当て（重なりは後勝ちせず先勝ち）
       const grid = cols.map(() => new Array(n).fill(null));
@@ -31781,8 +31783,15 @@ MAX: 9026 };
       }));
       for (let r = 0; r < n; r++) {
         const onHour = slots[r] % 60 === 0;
-        const kids = [cell([P([R(toHM(slots[r]), { size: fs, color: onHour ? '000000' : GRAY, bold: onHour })], { size: fs, align: AlignmentType.CENTER })],
+        let kids;
+        if (!tiny) kids = [cell([P([R(toHM(slots[r]), { size: fs, color: onHour ? '000000' : GRAY, bold: onHour })], { size: fs, align: AlignmentType.CENTER })],
           { w: widths[0], mt: 0, mb: 0, ml: 20, mr: 20, borders: { top: lineB, bottom: lineB, left: colB, right: colB } })];
+        else if (r === 0 || onHour) {
+          // 行が低いときは、時刻のマスを1時間ぶん縦につなげて正時だけ書く
+          let k = 1; while (r + k < n && slots[r + k] % 60 !== 0) k++;
+          kids = [cell([P([R(toHM(slots[r]), { size: fs, color: '000000', bold: true })], { size: fs, align: AlignmentType.CENTER, line: Math.round(fs * 20 * 1.15) })],
+            { w: widths[0], mt: 0, mb: 0, ml: 20, mr: 20, valign: VerticalAlign.TOP, rowSpan: k > 1 ? k : undefined, borders: { top: colB, bottom: colB, left: colB, right: colB } })];
+        } else kids = [];
         cols.forEach((c, ci) => {
           const g = grid[ci][r];
           if (g === 'covered') return;
@@ -31810,7 +31819,8 @@ MAX: 9026 };
         });
         rows.push(new TableRow({ height: { value: rowH, rule: HeightRule.EXACT }, cantSplit: true, children: kids }));
       }
-      const out = [fixedTable(widths, rows, { borders: allBorders(colB) })];
+      const tbl = fixedTable(widths, rows, { borders: allBorders(colB) }); if (tbl.o) tbl.o.keepTogether = true;
+      const out = [tbl];
       if (pts) {
         out.push(spacer(200));
         out.push(redBox(`【本日のポイント】${day.title || ''}`, pts.split('\n'), BASE));
