@@ -106,7 +106,8 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 .findhit{outline:3px solid #ffcc00!important;outline-offset:1px;box-shadow:0 0 0 6px rgba(255,204,0,.25)!important}
 .lcaps{display:flex}.lcaps input{font-size:12px;padding:4px 6px;text-align:center}
 .impmerge{margin:10px 0 0;padding:10px 12px;background:#fff8e6;border:1px solid #f1d08a;border-radius:8px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px}.impmerge .f{margin:0;display:flex;gap:8px;align-items:center}.impmerge .f span{white-space:nowrap}.impmerge select{width:auto}
-.catEd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:-2px 0 10px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}.l2t{display:flex;gap:10px;align-items:center;margin:6px 0 2px}
+.catEd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:-2px 0 10px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}.blk .bdet{display:block;font-weight:400;font-size:.86em;white-space:pre-wrap;margin-top:3px;opacity:.85}
+.l2t{display:flex;gap:10px;align-items:center;margin:6px 0 2px}
 .tcimg:has(.tcmulti){flex-direction:column;align-items:stretch}.tcimg .tcops.static{position:static;display:flex;justify-content:center;margin-top:4px}.tcmulti{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;width:100%}.tcone{position:relative;flex:1 1 72px;min-width:72px;display:flex;align-items:center;justify-content:center;border:1px solid #eee;border-radius:3px;background:#fff}.tcone img{max-height:100px}.tcone-op{position:absolute;top:2px;left:2px;display:none;gap:2px;flex-wrap:wrap}.tcone:hover .tcone-op{display:flex}.tcone-op .sm{padding:0 4px;font-size:10px;background:#fff}
 .ietools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.ietools .seg{display:inline-flex;gap:0}.ietools .seg .sm{border-radius:0}.ietools .seg .sm:first-child{border-radius:6px 0 0 6px}.ietools .seg .sm:last-child{border-radius:0 6px 6px 0}.ietools .sm.on{background:#222;color:#fff;border-color:#222}.ieopt{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;margin-bottom:8px;padding:6px 10px;background:#f6f8fb;border-radius:6px}.ieopt[hidden]{display:none}.ieopt select{width:auto}#ieModal .row>button{flex:none;width:auto;padding:8px 18px}.iewrap{position:relative;display:flex;justify-content:center;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px;border-radius:6px;padding:8px}#ieCv{display:block;touch-action:none;box-shadow:0 1px 4px rgba(0,0,0,.2)}#ieSel{position:absolute;border:2px dashed #e53935;background:rgba(229,57,53,.08);pointer-events:none}
 .rlg{margin:0 0 10px;border:1px solid #ccc;border-radius:6px;overflow:hidden}.rlh{background:#e5e5e5;font-weight:700;font-size:13px;padding:5px 10px}.rlr{display:grid;border-top:1px solid #ddd}.rlc{position:relative;padding:5px 8px 22px;border-left:1px solid #eee;font-size:12px;display:flex;flex-direction:column;min-height:44px}.rlc:first-child{border-left:none}.rlc small{color:#888;font-size:10.5px}.rlc.brk{box-shadow:inset 3px 0 0 #1565c0}.rlb{position:absolute;left:6px;bottom:3px;font-size:10px!important;padding:0 5px!important;opacity:.35}.rlc:hover .rlb,.rlc.brk .rlb{opacity:1}
@@ -343,7 +344,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-122</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-123</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -409,7 +410,8 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <div class="modal" id="blkModal"><div class="box">
   <h3 id="blkTitle">ブロック</h3>
   <label class="f"><span>色</span><div class="swatches" id="bColor"></div></label>
-  <label class="f"><span>内容（改行可）</span><textarea id="bText" style="min-height:52px"></textarea></label>
+  <label class="f"><span>項目（例：試遊）</span><textarea id="bText" style="min-height:38px" rows="1"></textarea></label>
+  <label class="f"><span>詳細（任意・改行可）<small class="hint">　表では「項目 → 時間 → 詳細」の順に並びます</small></span><textarea id="bDetail" style="min-height:64px" placeholder="例：壁側4台＋通路側8台（＋bHapticsブースに1台）"></textarea></label>
   <div class="grid2">
     <label class="f"><span>列</span><select id="bCol"></select></label>
     <label class="f"><span>横に何列ぶん使うか</span><select id="bSpan"></select></label>
@@ -31802,10 +31804,12 @@ MAX: 9026 };
             const time = bTime(b);
             const label = String(b.text || '');
             const paras = [];
-            const fitsTwo = g.span * rowH >= (label.split('\n').length + 1) * (fs * 20 * 1.25) + 40;
+            const detail = String(b.detail || '').trim(), dl = detail ? detail.split('\n') : [];
+            const fitsTwo = g.span * rowH >= (label.split('\n').length + 1 + dl.length) * (fs * 20 * 1.25) + 40;
             if (fitsTwo) {
               label.split('\n').forEach((t) => paras.push(P([R(t, { size: fs, bold: true })], { size: fs, line: Math.round(fs * 20 * 1.25), align: AlignmentType.CENTER })));
               if (time) paras.push(P([R(time, { size: fs - 0.5 })], { size: fs, line: Math.round(fs * 20 * 1.25), align: AlignmentType.CENTER }));
+              if (dl.length) { paras.push(P([R('', { size: 2 })], { line: 60 })); dl.forEach((t) => paras.push(P(inlineRuns(t, { size: fs - 0.5 }), { size: fs, line: Math.round(fs * 20 * 1.2), align: AlignmentType.CENTER }))); }
             } else {
               paras.push(P([R(label.replace(/\n/g, ' '), { size: fs, bold: true }), ...(time ? [R(' ' + time, { size: fs - 0.5 })] : [])],
                 { size: fs, line: Math.round(fs * 20 * 1.2), align: AlignmentType.CENTER }));
@@ -32414,6 +32418,9 @@ MAX: 9026 };
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.OMImport = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
+  // 香盤のブロック：最初の空行までを「項目」、残りを「詳細」に分ける（分けられないときはそのまま）
+  function splitDetail(b) { const m = /^([\s\S]*?\S)\s*\n[ \t　]*\n([\s\S]*\S)\s*$/.exec(b.text || ''); if (m && m[1].split('\n').length <= 3) { b.text = m[1].trim(); b.detail = m[2].replace(/\n[ \t　]*\n/g, '\n').trim(); } return b; }
+
 
   // ---------------- ZIP ----------------
   function readZip(u8) {
@@ -32680,7 +32687,7 @@ MAX: 9026 };
           if (rg) { s = Number(rg[1]) * 60 + Number(rg[2]); e = Number(rg[3]) * 60 + Number(rg[4]); txt = txt.replace(RANGE, '').trim(); }
           if (e <= s) e = s + rate;
           const ce = colOf(c1);
-          blocks.push({ col: ci, span: Math.max(1, (ce < 0 ? ci : ce) - ci + 1), start: hhmm(Math.round(s)), end: hhmm(Math.round(e)), text: txt.replace(/\r/g, ''), color: nearestPalette(x.fill), showTime: true });
+          blocks.push(splitDetail({ col: ci, span: Math.max(1, (ce < 0 ? ci : ce) - ci + 1), start: hhmm(Math.round(s)), end: hhmm(Math.round(e)), text: txt.replace(/\r/g, ''), color: nearestPalette(x.fill), showTime: true }));
         }
       }
       // ---- シート上の図形・テキストボックス（Excelの描画） ----
@@ -32754,7 +32761,7 @@ MAX: 9026 };
             }
             if (e <= s) e = s + rate;
             txt = String(txt || '').split('\n').map((x) => x.replace(/^[\s　]+|[\s　]+$/g, '')).filter(Boolean).join('\n');
-            blocks.push({ col: hit[0].i, span: hit[hit.length - 1].i - hit[0].i + 1, start: hhmm(Math.round(s)), end: hhmm(Math.round(e)), text: txt, color: nearestPalette(fill), showTime: true });
+            blocks.push(splitDetail({ col: hit[0].i, span: hit[hit.length - 1].i - hit[0].i + 1, start: hhmm(Math.round(s)), end: hhmm(Math.round(e)), text: txt, color: nearestPalette(fill), showTime: true }));
             shapeCount++;
           };
           shapes.filter((x) => x.text).forEach((sh) => {
@@ -33926,7 +33933,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const pc = PAL[b.color] || PAL.white || { fill: 'FFFFFF', label: '' };
         const label = String(b.text || '');
         const cell = ws.getCell(r1, c1);
-        cell.value = { richText: [{ text: label, font: font({ bold: true, size: BASE - 0.5 }) }, ...(OMGen_bTime(b) ? [{ text: (label ? '\n' : '') + OMGen_bTime(b), font: font({ size: BASE - 1.5 }) }] : [])] };
+        cell.value = { richText: [{ text: label, font: font({ bold: true, size: BASE - 0.5 }) }, ...(OMGen_bTime(b) ? [{ text: (label ? '\n' : '') + OMGen_bTime(b), font: font({ size: BASE - 1.5 }) }] : []), ...(b.detail ? [{ text: '\n\n' + String(b.detail).trim(), font: font({ size: BASE - 1.5 }) }] : [])] };
         cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argb(pc.fill) } };
         for (let r = r1; r <= r2; r++) for (let k = c1; k <= c2; k++) {
@@ -35600,7 +35607,7 @@ function dayEditor(d){
     html+=`<tr><td class="time ${slots[r]%60===0?'h':''}">${OMGen.toHM(slots[r])}</td>`;
     cols.forEach((c,ci)=>{const g=grid[ci][r];if(g==='x')return;
       if(g){const b=d.blocks[g.bi];const pc=palMap()[b.color]||palMap().white||{fill:'FFFFFF',label:''};const lab=String(b.text||'');
-        html+=`<td class="blk" draggable="true" data-gb="${g.bi}" rowspan="${g.span}" colspan="${g.cs}" style="background:#${pc.fill}" onclick="editBlock(${g.bi})">${esc(lab)}${OMGen.bTime(b)?`<small>${esc(OMGen.bTime(b))}</small>`:''}${b.toEnd?'<small class="toendmk">▼ 表の最後まで</small>':''}</td>`}
+        html+=`<td class="blk" draggable="true" data-gb="${g.bi}" rowspan="${g.span}" colspan="${g.cs}" style="background:#${pc.fill}" onclick="editBlock(${g.bi})">${esc(lab)}${OMGen.bTime(b)?`<small>${esc(OMGen.bTime(b))}</small>`:''}${b.detail?`<small class="bdet">${esc(b.detail)}</small>`:''}${b.toEnd?'<small class="toendmk">▼ 表の最後まで</small>':''}</td>`}
       else html+=`<td class="slot" data-gs="${ci},${slots[r]}" onclick="newBlock(${ci},${slots[r]})"></td>`});
     html+='</tr>';
   }
@@ -35648,11 +35655,11 @@ function blkForm(b){
   $('#bStart').innerHTML=starts.map(t=>`<option>${t}</option>`).join('');
   const fillSpan=()=>{const c=+$('#bCol').value;$('#bSpan').innerHTML=d.columns.slice(c).map((x,i)=>`<option value="${i+1}">${i+1}列${i?'（〜'+esc(d.columns[c+i].name.replace(/\n/g,' '))+'）':''}</option>`).join('')};
   $('#bCol').onchange=()=>{const v=$('#bSpan').value;fillSpan();$('#bSpan').value=Math.min(+v,$('#bSpan').options.length)||1};
-  $('#bText').value=b.text||'';$('#bCol').value=String(b.col);fillSpan();$('#bSpan').value=String(Math.min(+b.span||1,$('#bSpan').options.length));$('#bStart').value=b.start;$('#bToEnd').checked=!!b.toEnd;$('#bTimeMode').value=b.timeMode||(b.showTime===false?'none':b.toEnd?'start':'range');$('#bTimeText').value=b.timeText||'';
+  $('#bText').value=b.text||'';$('#bDetail').value=b.detail||'';$('#bCol').value=String(b.col);fillSpan();$('#bSpan').value=String(Math.min(+b.span||1,$('#bSpan').options.length));$('#bStart').value=b.start;$('#bToEnd').checked=!!b.toEnd;$('#bTimeMode').value=b.timeMode||(b.showTime===false?'none':b.toEnd?'start':'range');$('#bTimeText').value=b.timeText||'';
   // 色
   const L=palList();let cur=b.color&&palMap()[b.color]?b.color:'blue';if(!L.some(p=>p.key===cur))cur=(L[0]||{}).key;
   $('#bColor').innerHTML=L.map(p=>`<label class="${p.key===cur?'on':''}" data-c="${p.key}"><i style="background:#${p.fill}"></i></label>`).join('')+`<label onclick="closeModal('blkModal');PALOPEN=true;renderSched()" style="color:var(--sub)">＋ 色を追加・編集</label>`;
-  const setPh=()=>{$('#bText').placeholder='内容を入力'};
+  const setPh=()=>{$('#bText').placeholder='項目を入力'};
   $$('#bColor label[data-c]').forEach(l=>l.onclick=()=>{$$('#bColor label').forEach(x=>x.classList.remove('on'));l.classList.add('on');setPh()});setPh();
   // 時間
   if(!$('#bDurM').options.length)$('#bDurM').innerHTML=[0,5,10,15,20,25,30,35,40,45,50,55].map(m=>`<option value="${m}">${m}</option>`).join('');
@@ -35693,7 +35700,7 @@ function editBlock(i){editing=i;$('#blkTitle').textContent='ブロックを編�
 function saveBlock(){
   const d=P.schedule.days[DAY],S=P.schedule;
   const tm=$('#bTimeMode').value,te=$('#bToEnd').checked;
-  const b={text:$('#bText').value,col:Number($('#bCol').value),span:Number($('#bSpan').value)||1,start:$('#bStart').value,end:te?S.end:calcEnd(),color:($('#bColor label.on')||{}).dataset?.c||'white',showTime:tm!=='none',timeMode:tm,timeText:$('#bTimeText').value,toEnd:te};
+  const b={text:$('#bText').value,detail:$('#bDetail').value,col:Number($('#bCol').value),span:Number($('#bSpan').value)||1,start:$('#bStart').value,end:te?S.end:calcEnd(),color:($('#bColor label.on')||{}).dataset?.c||'white',showTime:tm!=='none',timeMode:tm,timeText:$('#bTimeText').value,toEnd:te};
   if(te&&OMGen.toMin(b.start)>=OMGen.toMin(S.end)){$('#bWarn').textContent='開始が香盤表の終わりより後になっています';return}
   if(!te&&OMGen.toMin(b.end)<=OMGen.toMin(b.start)){$('#bWarn').textContent=BMODE==='dur'?'所要時間を入力してください':'終了は開始より後にしてください';return}
   if(OMGen.toMin(b.end)>24*60){$('#bWarn').textContent='24:00を超える時間は入れられません';return}
@@ -36495,7 +36502,8 @@ async function applyImport(){if(P&&P.sections&&P.sections.length)await saveToHis
 // =========================================================
 // ライブラリ（書き出し履歴・テンプレート）
 // =========================================================
-function ensureMeta(p){p.meta=p.meta||{};(p.sections||[]).forEach(sc=>{if(sc.kind==='table'&&/配布物/.test(sc.title||'')){const d=sc.data||{},bl=[];if(String(d.before||'').trim())bl.push({type:'text',body:d.before});bl.push({type:'table',columns:d.columns||[],rows:d.rows||[],header:d.header!==false});bl.push({type:'image',images:[{slot:'配布物の写真',w:16,h:10}],width:100,caps:true});if(String(d.after||'').trim())bl.push({type:'text',body:d.after});sc.kind='blocks';sc.data={blocks:bl};sc.pages='auto'}});if(!p.meta.distImg){p.meta.distImg=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(!t||(t.columns||[]).some(c=>c.img))return;t.columns.unshift({name:'写真',w:1.6,align:'center',img:true});(t.rows||[]).forEach(r=>r.unshift(''))})}if(!p.meta.distVert){p.meta.distVert=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.vertical==null){t.vertical=true;t.perRow=4}})}if(!p.meta.distVert2){p.meta.distVert2=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.vertical){t.perRow=2;t.labels=false}})}if(!p.meta.distNum){p.meta.distNum=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.num==null)t.num=true})}if(!p.meta.distCenter){p.meta.distCenter=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.allCenter==null)t.allCenter=true})}if(!p.meta.tblCompact){p.meta.tblCompact=1;try{const S=staffSec(p);if(S&&S.data&&!S.data.tsize)S.data.tsize='xs';const Rd=radioSec(p);if(Rd&&Rd.data&&Rd.data.memberGrid==null){Rd.data.memberGrid=true;Rd.data.gridCols=4}}catch(e){}}if(!p.meta.stageVar){p.meta.stageVar=1;const sg=(p.sections||[]).find(x=>/ステージ進行/.test(x.title||'')&&x.data&&typeof x.data.body==='string');if(sg&&sg.data.body.includes('トランシーバーの〔系統〕')){sg.data.body=sg.data.body.replace('トランシーバーの〔系統〕を常に聞ける状態にしてください。','トランシーバーの{{系統:ステージ進行}}を常に聞ける状態にしてください。\n・{{系統:ステージ進行}}のメンバー：{{メンバー:ステージ進行}}')}}if(!p.meta.distCat){p.meta.distCat=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!/物販/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(!t||(t.columns||[]).some(c=>c.cat))return;t.cats=[{name:'配布物',color:'blue'},{name:'物販',color:'pink'}];t.columns.unshift({name:'区分',w:1.2,align:'center',cat:true});(t.rows||[]).forEach(r=>r.unshift('配布物'))})}splitStaffRadio(p);try{syncRadio(p)}catch(e){}(p.sections||[]).forEach(sc=>{fixStrayBody(sc);if(/^会場レイアウト/.test(sc.title||'')&&sc.data&&sc.data.blocks)sc.data.blocks.forEach(b=>{if(b.type==='image'&&b.stack==null)b.stack=true});if(sc.kind==='text'&&sc.title==='地震・災害時対応'){sc.kind='blocks';sc.data={blocks:[{type:'text',body:(sc.data&&sc.data.body)||''},{type:'image',images:[{slot:'避難経路・非常口マップ',w:16,h:11}],width:100}]};sc.pages='auto'}const bl=sc.data&&sc.data.blocks;if(bl)bl.forEach((b,i)=>{if(b&&b.type==='image'&&(b.images||[]).length===1&&b.images[0].slot==='運営体制図（指揮系統）'&&!b.images[0].dataUrl)bl[i]=OMTpl.orgDefault()})});if(p.info){p.info.vars=p.info.vars||[];['開催日','会場住所','会場名','主催'].forEach(k=>{if(!p.info.vars.some(v=>v.key===k))p.info.vars.unshift({key:k,value:''})})}if(!p.meta.id)p.meta.id=OMTpl.uid()+OMTpl.uid();if(!p.meta.created)p.meta.created=new Date().toISOString();return p}
+function ensureMeta(p){p.meta=p.meta||{};(p.sections||[]).forEach(sc=>{if(sc.kind==='table'&&/配布物/.test(sc.title||'')){const d=sc.data||{},bl=[];if(String(d.before||'').trim())bl.push({type:'text',body:d.before});bl.push({type:'table',columns:d.columns||[],rows:d.rows||[],header:d.header!==false});bl.push({type:'image',images:[{slot:'配布物の写真',w:16,h:10}],width:100,caps:true});if(String(d.after||'').trim())bl.push({type:'text',body:d.after});sc.kind='blocks';sc.data={blocks:bl};sc.pages='auto'}});if(!p.meta.distImg){p.meta.distImg=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(!t||(t.columns||[]).some(c=>c.img))return;t.columns.unshift({name:'写真',w:1.6,align:'center',img:true});(t.rows||[]).forEach(r=>r.unshift(''))})}if(!p.meta.distVert){p.meta.distVert=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.vertical==null){t.vertical=true;t.perRow=4}})}if(!p.meta.distVert2){p.meta.distVert2=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.vertical){t.perRow=2;t.labels=false}})}if(!p.meta.distNum){p.meta.distNum=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.num==null)t.num=true})}if(!p.meta.distCenter){p.meta.distCenter=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.allCenter==null)t.allCenter=true})}if(!p.meta.schedDetail){p.meta.schedDetail=1;try{const split=b=>{if(b.detail||typeof b.text!=='string')return;const m=/^([\s\S]*?\S)\s*\n[ \t　]*\n([\s\S]*\S)\s*$/.exec(b.text);if(m&&m[1].split('\n').length<=3){b.text=m[1].trim();b.detail=m[2].replace(/\n[ \t　]*\n/g,'\n').trim()}};
+  ((p.schedule||{}).days||[]).forEach(d=>(d.blocks||[]).forEach(split))}catch(e){}}if(!p.meta.tblCompact){p.meta.tblCompact=1;try{const S=staffSec(p);if(S&&S.data&&!S.data.tsize)S.data.tsize='xs';const Rd=radioSec(p);if(Rd&&Rd.data&&Rd.data.memberGrid==null){Rd.data.memberGrid=true;Rd.data.gridCols=4}}catch(e){}}if(!p.meta.stageVar){p.meta.stageVar=1;const sg=(p.sections||[]).find(x=>/ステージ進行/.test(x.title||'')&&x.data&&typeof x.data.body==='string');if(sg&&sg.data.body.includes('トランシーバーの〔系統〕')){sg.data.body=sg.data.body.replace('トランシーバーの〔系統〕を常に聞ける状態にしてください。','トランシーバーの{{系統:ステージ進行}}を常に聞ける状態にしてください。\n・{{系統:ステージ進行}}のメンバー：{{メンバー:ステージ進行}}')}}if(!p.meta.distCat){p.meta.distCat=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!/物販/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(!t||(t.columns||[]).some(c=>c.cat))return;t.cats=[{name:'配布物',color:'blue'},{name:'物販',color:'pink'}];t.columns.unshift({name:'区分',w:1.2,align:'center',cat:true});(t.rows||[]).forEach(r=>r.unshift('配布物'))})}splitStaffRadio(p);try{syncRadio(p)}catch(e){}(p.sections||[]).forEach(sc=>{fixStrayBody(sc);if(/^会場レイアウト/.test(sc.title||'')&&sc.data&&sc.data.blocks)sc.data.blocks.forEach(b=>{if(b.type==='image'&&b.stack==null)b.stack=true});if(sc.kind==='text'&&sc.title==='地震・災害時対応'){sc.kind='blocks';sc.data={blocks:[{type:'text',body:(sc.data&&sc.data.body)||''},{type:'image',images:[{slot:'避難経路・非常口マップ',w:16,h:11}],width:100}]};sc.pages='auto'}const bl=sc.data&&sc.data.blocks;if(bl)bl.forEach((b,i)=>{if(b&&b.type==='image'&&(b.images||[]).length===1&&b.images[0].slot==='運営体制図（指揮系統）'&&!b.images[0].dataUrl)bl[i]=OMTpl.orgDefault()})});if(p.info){p.info.vars=p.info.vars||[];['開催日','会場住所','会場名','主催'].forEach(k=>{if(!p.info.vars.some(v=>v.key===k))p.info.vars.unshift({key:k,value:''})})}if(!p.meta.id)p.meta.id=OMTpl.uid()+OMTpl.uid();if(!p.meta.created)p.meta.created=new Date().toISOString();return p}
 async function libIndex(){if(CLOUD)return CLIB.slice();try{const s=await idbGet('lib_index');return s?JSON.parse(s):[]}catch(e){return[]}}
 async function libSaveIndex(ix){await idbPut('lib_index',JSON.stringify(ix))}
 async function libPut(entry,project){
