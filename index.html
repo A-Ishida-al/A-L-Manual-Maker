@@ -105,7 +105,8 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 .findhit{outline:3px solid #ffcc00!important;outline-offset:1px;box-shadow:0 0 0 6px rgba(255,204,0,.25)!important}
 .lcaps{display:flex}.lcaps input{font-size:12px;padding:4px 6px;text-align:center}
 .impmerge{margin:10px 0 0;padding:10px 12px;background:#fff8e6;border:1px solid #f1d08a;border-radius:8px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px}.impmerge .f{margin:0;display:flex;gap:8px;align-items:center}.impmerge .f span{white-space:nowrap}.impmerge select{width:auto}
-.catEd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:-2px 0 10px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}.vpsub{font-size:11px;color:#888;padding:8px 10px 2px;font-weight:600}
+.catEd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:-2px 0 10px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}.ogap{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#666;white-space:nowrap}.ogap input{width:52px;padding:2px 4px}
+.vpsub{font-size:11px;color:#888;padding:8px 10px 2px;font-weight:600}
 .catSplit{display:inline-flex;gap:4px;align-items:center;margin-left:auto}.catNotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin:-4px 0 10px;padding:8px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}.catNote{display:flex;flex-direction:column;gap:4px}.catNote span{display:flex;gap:6px;align-items:center;font-weight:600}.catNotes .catSplit{margin-left:0}
 .catItem{display:inline-flex;gap:4px;align-items:center}.catItem input{width:110px;padding:3px 6px}.catItem select{width:auto;padding:2px 4px}.catSel{width:100%;min-width:88px;font-weight:600}
 .hcol{display:inline-flex;gap:4px;align-items:center}.hsw{display:inline-block;width:18px;height:18px;border:1px solid #aaa;border-radius:4px}.csw.sm2{width:20px;height:20px;min-width:20px;border-radius:4px;border-color:#bbb}.csw.sm2.on{outline:2px solid #333;outline-offset:1px}.vopt label{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}.vopt select{width:auto;padding:2px 6px}.vopt{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:-2px 0 8px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}
@@ -337,7 +338,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-104</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-105</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -36913,6 +36914,7 @@ function orgEditor(b,bi){
   orgEach(b.nodes,(n,d,par,arr,i)=>{rows+=`<div class="orgrow" style="--d:${d}"><span class="og">${d?'└':''}</span>
     <textarea class="orole" rows="${Math.max(1,String(n.role||'').split('\n').length)}" placeholder="役職名（改行できます）" oninput="this.rows=Math.max(1,this.value.split('\\n').length);orgSet(${bi},'${n.id}','role',this.value)">${esc(n.role||'')}</textarea>
     <textarea class="oname" rows="${Math.max(1,String(n.name||'').split('\n').length)}" placeholder="名前（改行できます）" oninput="this.rows=Math.max(1,this.value.split('\\n').length);orgSet(${bi},'${n.id}','name',this.value)">${esc(n.name||'')}</textarea>
+    ${(n.children||[]).length&&!b.orgLevel?`<label class="ogap" title="この箱から下の箱までの縦線の長さ（空欄は標準）">下の線<input type="number" min="6" max="120" step="2" value="${n.gap??''}" placeholder="${b.orgGap??30}" oninput="const x=orgFind(curSec().data.blocks[${bi}],'${n.id}');if(x){if(this.value==='')delete x.n.gap;else x.n.gap=Number(this.value);orgPreview(${bi})}" onchange="save()"></label>`:''}
     <span class="oops"><button class="sm" onclick="orgOp(${bi},'${n.id}','child')" title="この下に枝分かれを追加">＋ 下に枝分かれ</button><button class="sm" onclick="orgOp(${bi},'${n.id}','sib')" title="同じ階層に追加">＋ 横に追加</button>
     <button class="ghost sm" onclick="orgOp(${bi},'${n.id}','up')" title="上へ" ${i===0?'disabled':''}>↑</button><button class="ghost sm" onclick="orgOp(${bi},'${n.id}','down')" title="下へ" ${i===arr.length-1?'disabled':''}>↓</button>
     <button class="ghost sm" onclick="orgOp(${bi},'${n.id}','out')" title="ひとつ上の階層へ" ${d===0?'disabled':''}>←</button><button class="ghost sm" onclick="orgOp(${bi},'${n.id}','in')" title="すぐ上の項目の下へ（階層を下げる）" ${i===0?'disabled':''}>→</button>
@@ -36921,7 +36923,7 @@ function orgEditor(b,bi){
   return `<p class="hint" style="margin:0 0 8px">役職名と名前を入れてください。「＋ 下に枝分かれ」で部下を、「＋ 横に追加」で同じ階層の役職を足せます。← → で階層を上げ下げ、↑ ↓ で順番を変えられます。</p>
     <div class="orged">${rows||'<p class="hint">項目がありません</p>'}</div>
     <div style="margin:8px 0 12px"><button class="sm" onclick="orgOp(${bi},null,'root')">＋ 一番上に項目を追加</button></div>
-    <div class="vopt"><label><b>段の並べ方</b><select onchange="curSec().data.blocks[${bi}].orgLevel=this.value==='lv';save();orgPreview(${bi})"><option value="c" ${!b.orgLevel?'selected':''}>詰める（上の箱のすぐ下に並べる）</option><option value="lv" ${b.orgLevel?'selected':''}>同じ階層の高さをそろえる</option></select></label><label><b>縦の線の長さ</b><input type="range" min="10" max="80" step="2" value="${b.orgGap??30}" oninput="curSec().data.blocks[${bi}].orgGap=Number(this.value);this.nextElementSibling.textContent=this.value;orgPreview(${bi})" onchange="save()"><span>${b.orgGap??30}</span></label></div>
+    <div class="vopt"><label><b>段の並べ方</b><select onchange="curSec().data.blocks[${bi}].orgLevel=this.value==='lv';save();orgPreview(${bi})"><option value="c" ${!b.orgLevel?'selected':''}>詰める（上の箱のすぐ下に並べる）</option><option value="lv" ${b.orgLevel?'selected':''}>同じ階層の高さをそろえる</option></select></label><label><b>縦の線の長さ（標準）</b><input type="range" min="10" max="80" step="2" value="${b.orgGap??30}" oninput="curSec().data.blocks[${bi}].orgGap=Number(this.value);this.nextElementSibling.textContent=this.value;orgPreview(${bi})" onchange="save()"><span>${b.orgGap??30}</span></label></div>
     <p class="hint" style="margin:0 0 6px">図の箱をドラッグして、ほかの箱の<b>まん中</b>に落とすとその下に、<b>左右の端</b>に落とすとその横に移動します。</p>
     <div class="orgpv" id="orgpvw${bi}" style="max-width:${Math.round(760*(b.width||100)/100)}px"><div class="orgcv"><img id="orgpv${bi}" alt="" draggable="false" onpointerdown="orgDragStart(event,${bi})"><div class="orghl" hidden></div></div></div>
     <div class="row" style="margin-top:10px">${sizeCtl(b,bi,'orgpvw'+bi)}</div>`;
@@ -36970,13 +36972,13 @@ function orgPng(b,editor){
     const c=n.children||[];n._sw=Math.max(n._w,c.reduce((a,x)=>a+x._sw,0)+GX*Math.max(0,c.length-1))};
   const ns=b.nodes||[];if(!ns.length){b._png=null;return}
   ns.forEach(prep);const LV=[];orgEach(ns,(n,d)=>{LV[d]=Math.max(LV[d]||0,n._h)});const Y=[0];for(let d=1;d<LV.length;d++)Y[d]=Y[d-1]+LV[d-1]+GY;
-  const place=(n,x0,d,py)=>{n._x=x0+n._sw/2-n._w/2;n._y=b.orgLevel?Y[d]:py;const c=n.children||[];const tot=c.reduce((a,x)=>a+x._sw,0)+GX*Math.max(0,c.length-1);let x=x0+n._sw/2-tot/2;const cy=n._y+(b.orgLevel?LV[d]:n._h)+GY;c.forEach(k=>{place(k,x,d+1,cy);x+=k._sw+GX})};
+  const place=(n,x0,d,py)=>{n._x=x0+n._sw/2-n._w/2;n._y=b.orgLevel?Y[d]:py;const c=n.children||[];const tot=c.reduce((a,x)=>a+x._sw,0)+GX*Math.max(0,c.length-1);let x=x0+n._sw/2-tot/2;const ng=b.orgLevel?GY:Math.max(6,Number(n.gap??GY));n._g=ng;const cy=n._y+(b.orgLevel?LV[d]:n._h)+ng;c.forEach(k=>{place(k,x,d+1,cy);x+=k._sw+GX})};
   let x=0;ns.forEach(n=>{place(n,x,0,0);x+=n._sw+GX*2});
   let bot=0;orgEach(ns,n=>{bot=Math.max(bot,n._y+n._h)});
   const PAD=4,W=x-GX*2+PAD*2,H=bot+PAD*2;
   cv.width=Math.ceil(W*K);cv.height=Math.ceil(H*K);g.scale(K,K);g.translate(PAD,PAD);g.fillStyle='#fff';g.fillRect(-PAD,-PAD,W,H);g.textBaseline='middle';g.textAlign='center';
   g.strokeStyle='#222';g.lineWidth=1.2;
-  orgEach(ns,n=>{const c=n.children||[];if(!c.length)return;const cx=n._x+n._w/2,by=n._y+n._h,my=c[0]._y-GY/2;g.beginPath();g.moveTo(cx,by);g.lineTo(cx,my);
+  orgEach(ns,n=>{const c=n.children||[];if(!c.length)return;const cx=n._x+n._w/2,by=n._y+n._h,my=c[0]._y-(n._g||GY)/2;g.beginPath();g.moveTo(cx,by);g.lineTo(cx,my);
     const xs=c.map(k=>k._x+k._w/2);g.moveTo(Math.min(cx,...xs),my);g.lineTo(Math.max(cx,...xs),my);xs.forEach((kx,j)=>{g.moveTo(kx,my);g.lineTo(kx,c[j]._y)});g.stroke()});
   const txt=(t,x,y,font,color)=>{g.font=font;const parts=t.split(/(〔[^〕]*〕)/).filter(Boolean),tw=parts.reduce((a,p)=>a+g.measureText(p).width,0);let px=x-tw/2;g.textAlign='left';
     parts.forEach(p=>{const w=g.measureText(p).width;if(/^〔/.test(p)){g.fillStyle='#ffef00';g.fillRect(px,y-LH/2+1,w,LH-2)}g.fillStyle=/^〔/.test(p)?'#000':color;g.fillText(p,px,y);px+=w})};
@@ -36984,7 +36986,7 @@ function orgPng(b,editor){
     n._r.forEach((l,j)=>txt(l,n._x+n._w/2,n._y+3+LH*j+LH/2,FB,'#fff'));n._n.forEach((l,j)=>txt(l,n._x+n._w/2,n._y+n._hh+5+LH*j+LH/2,FN,'#000'))});
   const rects=[];orgEach(ns,n=>rects.push({id:n.id,role:T(n.role)||'（役職名なし）',x:n._x+PAD,y:n._y+PAD,w:n._w,h:n._h}));
   Object.defineProperty(b,'_rects',{value:{W,H,list:rects},enumerable:false,writable:true,configurable:true});
-  orgEach(ns,n=>{['_r','_n','_w','_h','_hh','_sw','_x','_y'].forEach(k=>delete n[k])});
+  orgEach(ns,n=>{['_r','_n','_w','_h','_hh','_sw','_x','_y','_g'].forEach(k=>delete n[k])});
   Object.defineProperty(b,'_png',{value:{dataUrl:cv.toDataURL('image/png'),w:Math.round(W),h:Math.round(H)},enumerable:false,writable:true,configurable:true});
 }
 // ---------- 画像ブロック：形をそろえる・トリミング ----------
