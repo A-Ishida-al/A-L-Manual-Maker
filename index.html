@@ -340,7 +340,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-114</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-115</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -32114,7 +32114,7 @@ MAX: 9026 };
       const totalW = Math.round(CW * Math.min(100, Math.max(10, Number(b.width) || 100)) / 100);
       // 縦に1枚ずつの場合、2枚以上なら1ページに2枚入る高さまでにする
       const capP = (im) => (b.caps && im && String(im.cap || '').trim() ? P([R(String(im.cap).trim(), { size: BASE - 0.5 })], { size: BASE, align: AlignmentType.CENTER, before: 40 }) : null);
-      const maxH = Math.round(CH * (b.stack && rows.length >= 2 ? 0.44 : 0.85)), out = [];
+      const maxH = Math.round(CH * (b.stack && rows.length >= 2 && !b.big ? 0.44 : b.big ? 0.95 : 0.85)), out = [];
       rows.forEach(({ idx, L }) => {
         let tw = totalW, H = Math.round(L.h * totalW);
         if (H > maxH) { tw = Math.round(totalW * maxH / H); H = maxH; }
@@ -32266,7 +32266,7 @@ MAX: 9026 };
     }
     function imageH(b) {
       const totalW = CW * Math.min(100, Number(b.width) || 100) / 100;
-      const rs = imgLayout(b), mh = CH * (b.stack && rs.length >= 2 ? 0.44 : 0.85);
+      const rs = imgLayout(b), mh = CH * (b.stack && rs.length >= 2 && !b.big ? 0.44 : b.big ? 0.95 : 0.85);
       return rs.reduce((a, r) => a + Math.min(mh, r.L.h * totalW) + 200, 0);
     }
     function estimatePages(s) {
@@ -37089,7 +37089,7 @@ function layEditor(b,bi){
     h+=`<div class="lbot" onpointerdown="layDrag(event,${bi},${idx[0]},'h')" title="上下にドラッグして高さを変える"><i></i></div></div>`;
     if(b.caps)h+=`<div class="lcaps" style="gap:${G}px;margin:-${Math.max(0,G-4)}px 0 ${G}px">${idx.map((k,p)=>{const w=idx.length===2?Math.round((EW-G)*(p?1-L.wl:L.wl)):EW;return `<input type="text" style="width:${w}px" placeholder="写真の説明（例：ステッカー）" value="${esc((b.images[k]||{}).cap||'')}" oninput="curSec().data.blocks[${bi}].images[${k}].cap=this.value;save()">`}).join('')}</div>`});
   if(!rows.length)h+='<p class="hint" style="padding:20px">画像がありません。下の枠に貼り付けるか、ファイルを選んでください。</p>';
-  h+=`</div><label class="stk"><input type="checkbox" ${b.caps?'checked':''} onchange="curSec().data.blocks[${bi}].caps=this.checked;save();renderSecEd()"> 写真の下に説明（品名など）を入れる</label><label class="stk" style="margin-top:4px"><input type="checkbox" ${b.stack?'checked':''} onchange="curSec().data.blocks[${bi}].stack=this.checked;save();renderSecEd()"> 横に並べず、縦に1枚ずつ大きく貼る（平面図・地図など。2枚以上は1ページに2枚入る大きさになります）</label>
+  h+=`</div><label class="stk"><input type="checkbox" ${b.caps?'checked':''} onchange="curSec().data.blocks[${bi}].caps=this.checked;save();renderSecEd()"> 写真の下に説明（品名など）を入れる</label><label class="stk" style="margin-top:4px"><input type="checkbox" ${b.stack?'checked':''} onchange="curSec().data.blocks[${bi}].stack=this.checked;save();renderSecEd()"> 横に並べず、縦に1枚ずつ大きく貼る（平面図・地図など。2枚以上は1ページに2枚入る大きさになります）</label>${b.stack?`<label class="stk" style="margin-top:4px;margin-left:22px"><input type="checkbox" ${b.big?'checked':''} onchange="curSec().data.blocks[${bi}].big=this.checked;save();renderSecEd()"> 1ページに1枚、できるだけ大きく（縦長の図は ↻ 90°回転 と組み合わせるとページいっぱいになります）</label>`:''}
     <div class="row" style="margin-top:12px;align-items:flex-end;gap:12px">${sizeCtl(b,bi,'imgs'+bi)}
     <div class="hint" style="flex:1">1段に2枚まで並びます。画像の<b>あいだの線</b>を左右にドラッグすると幅、<b>段の下の線</b>を上下にドラッグすると高さが変わります（はみ出た部分は自動で切り抜き）。写す範囲は「トリミング」で調整します。<br>
     <input type="file" accept="image/*,application/pdf,.pdf" multiple onchange="blkAddImgs(${bi},this)"> <button class="ghost sm" onclick="layReset(${bi})">並びを最初の状態に戻す</button></div></div>`;
@@ -37099,8 +37099,14 @@ function layCell(b,bi,k,w,n){const im=b.images[k],arr=`curSec().data.blocks[${bi
   const body=im.slot&&!im.dataUrl?`<div class="slotBox"><b>〔画像：${esc(im.slot===true?'差し替え':im.slot)}〕</b><small>クリックして ⌘V で貼り付け<br>または画像・PDFをここにドラッグ</small></div>`:`<img src="${im.dataUrl}" draggable="false">`;
   return `<div class="im lcell ${im.slot&&!im.dataUrl?'slotTile':''}" style="width:${w}px" draggable="true" data-dnd="bimg" data-i="${k}" data-axis="x" data-a="${bi}" ${im.slot&&!im.dataUrl?`data-slotarr="${arr}" data-k="${k}"`:''}>${body}
     ${im.slot&&im.dataUrl&&im.slot!==true?`<div class="slotCap">${esc(im.slot)}</div>`:''}
-    <div class="lops">${im.dataUrl?`<button class="sm" onclick="openCrop(${bi},${k})">トリミング</button>`:''}<label class="sm btnl">${im.dataUrl?'差し替え':'画像を選ぶ'}<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="imgReplace(${arr},${k},this)"></label><button class="sm" onclick="if(confirm('この画像を削除しますか？')){${arr}.splice(${k},1);save();reImgs()}">削除</button>
+    <div class="lops">${im.dataUrl?`<button class="sm" onclick="openCrop(${bi},${k})">トリミング</button>`:''}${im.dataUrl?`<button class="sm" onclick="imgRot(${bi},${k})" title="横長の図を縦向きにすると、縦長のページいっぱいに大きく入ります">↻ 90°回転</button>`:''}<label class="sm btnl">${im.dataUrl?'差し替え':'画像を選ぶ'}<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="imgReplace(${arr},${k},this)"></label><button class="sm" onclick="if(confirm('この画像を削除しますか？')){${arr}.splice(${k},1);save();reImgs()}">削除</button>
     ${b.stack?'':`<button class="sm" onclick="laySolo(${bi},${k})">${n===2?'1段に1枚にする':'横に並べる'}</button>`}<button class="sm" ${k===0?'disabled':''} onclick="imgMv(${bi},${k},-1)" title="前へ">◀</button><button class="sm" ${k===b.images.length-1?'disabled':''} onclick="imgMv(${bi},${k},1)" title="後ろへ">▶</button></div></div>`}
+// 画像を90°回転（横長の平面図を縦にして大きく入れる）
+async function imgRot(bi,k){const arr=curSec().data.blocks[bi].images,im=arr[k],src=imgSrc(im);
+  const el=await new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ng;i.src=src.dataUrl});
+  const cv=document.createElement('canvas');cv.width=el.naturalHeight;cv.height=el.naturalWidth;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.translate(cv.width,0);g.rotate(Math.PI/2);g.drawImage(el,0,0);
+  const png=/^data:image\/png/.test(src.dataUrl),url=cv.toDataURL(png?'image/png':'image/jpeg',0.92);
+  const keep={};['slot','cap','solo'].forEach(x=>{if(im[x]!=null)keep[x]=im[x]});arr[k]={dataUrl:url,w:cv.width,h:cv.height,...keep};save();renderSecEd();toast('画像を90°回転しました')}
 function laySolo(bi,k){const b=curSec().data.blocks[bi],im=b.images[k];const row=OMGen.imgLayout(b).find(r=>r.idx.includes(k));
   if(row&&row.idx.length===2){row.idx.forEach(i=>{b.images[i].solo=true;delete b.images[i].lay})}else{delete im.solo;delete im.lay;const nx=b.images[k+1],pv=b.images[k-1];if(nx&&nx.solo){delete nx.solo;delete nx.lay}else if(pv&&pv.solo){delete pv.solo;delete pv.lay}}
   save();renderSecEd()}
