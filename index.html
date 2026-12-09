@@ -346,7 +346,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-128</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-129</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31887,7 +31887,7 @@ MAX: 9026 };
       if (cols.length && d.listStyle && !d.vertical) return listBlock(d);
       if (cols.length && d.vertical) return vertTable(d);
       if (cols.length && d.memberGrid && cols.some((c) => /使用者/.test(c.name || ''))) return memberGrid(d);
-      if (cols.length && d.num) { const nb = numberer(d); d = { ...d, num: false, columns: [{ name: 'No.', w: (Number(d.numW) || Math.max(0.9, cols.reduce((a, c) => a + (Number(c.w) || 1), 0) * 0.06)), align: 'center' }, ...cols], rows: (d.rows || []).map((r) => [r.some((v, x) => !(cols[x] || {}).cat && v && (typeof v === 'object' ? v.dataUrl : String(v).trim())) ? String(nb(r)) : '', ...r]) }; return tableBlock(d); }
+      if (cols.length && d.num) { const nb = numberer(d); d = { ...d, num: false, columns: [{ name: 'No.', w: (Number(d.numW) || Math.max(0.9, cols.reduce((a, c) => a + (Number(c.w) || 1), 0) * 0.06)), align: 'center', _minW: Math.round(tblTs(d) * 20 * 2.4 + 220) }, ...cols], rows: (d.rows || []).map((r) => [r.some((v, x) => !(cols[x] || {}).cat && v && (typeof v === 'object' ? v.dataUrl : String(v).trim())) ? String(nb(r)) : '', ...r]) }; return tableBlock(d); }
       if (cols.length && d.twoCol && !d.vertical) {
         // 2列に並べる：左の列を埋めたら、すき間をあけて右に続ける
         const rows = d.rows || [], n = rows.length, k = Math.max(1, Math.min(n, Number(d.twoColAt) || Math.ceil(n / 2))), tot = cols.reduce((a, c) => a + (Number(c.w) || 1), 0);
@@ -31902,6 +31902,9 @@ MAX: 9026 };
           if (i === cols.length - 1) return CW - acc;
           const w = Math.round(CW * (Number(c.w) || 1) / total); acc += w; return w;
         });
+        // 「No.」などの短い見出しが折り返さない幅を確保（足りない分はほかの列から少しずつ）
+        cols.forEach((c, i) => { const mw = c._minW || (/^(no\.?|ｎｏ．?|番号)$/i.test(String(c.name || '').trim()) ? Math.round(tblTs(d) * 20 * 2.4 + 220) : 0); if (!mw || widths[i] >= mw) return; const need = mw - widths[i], others = widths.reduce((a, w, j) => a + (j === i ? 0 : w), 0);
+          widths.forEach((w, j) => { if (j !== i) widths[j] = Math.round(w - need * w / others); }); widths[i] = mw; const diff = CW - widths.reduce((a, b) => a + b, 0); widths[widths.length - 1 === i ? 0 : widths.length - 1] += diff; });
         const ts = tblTs(d), tl = tblLine(d, ts), M = tblTight(d) ? { mt: tblPad(d), mb: tblPad(d), ml: 50, mr: 50 } : {};
         const BB = d._gap != null ? { top: BORDER('808080', 4), bottom: BORDER('808080', 4), left: BORDER('808080', 4), right: BORDER('808080', 4) } : undefined;
         const NB = allBorders(NONE), gapCell = (w) => cell([P([R('', { size: 2 })], { line: 40 })], { w, borders: { top: NONE, bottom: NONE, left: NONE, right: NONE }, mt: 0, mb: 0 });
