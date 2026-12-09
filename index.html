@@ -106,7 +106,8 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 .findhit{outline:3px solid #ffcc00!important;outline-offset:1px;box-shadow:0 0 0 6px rgba(255,204,0,.25)!important}
 .lcaps{display:flex}.lcaps input{font-size:12px;padding:4px 6px;text-align:center}
 .impmerge{margin:10px 0 0;padding:10px 12px;background:#fff8e6;border:1px solid #f1d08a;border-radius:8px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px}.impmerge .f{margin:0;display:flex;gap:8px;align-items:center}.impmerge .f span{white-space:nowrap}.impmerge select{width:auto}
-.catEd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:-2px 0 10px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}.ietools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.ietools .seg{display:inline-flex;gap:0}.ietools .seg .sm{border-radius:0}.ietools .seg .sm:first-child{border-radius:6px 0 0 6px}.ietools .seg .sm:last-child{border-radius:0 6px 6px 0}.ietools .sm.on{background:#222;color:#fff;border-color:#222}.ieopt{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;margin-bottom:8px;padding:6px 10px;background:#f6f8fb;border-radius:6px}.ieopt[hidden]{display:none}.ieopt select{width:auto}#ieModal .row>button{flex:none;width:auto;padding:8px 18px}.iewrap{position:relative;display:flex;justify-content:center;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px;border-radius:6px;padding:8px}#ieCv{display:block;touch-action:none;box-shadow:0 1px 4px rgba(0,0,0,.2)}#ieSel{position:absolute;border:2px dashed #e53935;background:rgba(229,57,53,.08);pointer-events:none}
+.catEd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:-2px 0 10px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}.tcimg:has(.tcmulti){flex-direction:column;align-items:stretch}.tcimg .tcops.static{position:static;display:flex;justify-content:center;margin-top:4px}.tcmulti{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;width:100%}.tcone{position:relative;flex:1 1 72px;min-width:72px;display:flex;align-items:center;justify-content:center;border:1px solid #eee;border-radius:3px;background:#fff}.tcone img{max-height:100px}.tcone-op{position:absolute;top:2px;left:2px;display:none;gap:2px;flex-wrap:wrap}.tcone:hover .tcone-op{display:flex}.tcone-op .sm{padding:0 4px;font-size:10px;background:#fff}
+.ietools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.ietools .seg{display:inline-flex;gap:0}.ietools .seg .sm{border-radius:0}.ietools .seg .sm:first-child{border-radius:6px 0 0 6px}.ietools .seg .sm:last-child{border-radius:0 6px 6px 0}.ietools .sm.on{background:#222;color:#fff;border-color:#222}.ieopt{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;margin-bottom:8px;padding:6px 10px;background:#f6f8fb;border-radius:6px}.ieopt[hidden]{display:none}.ieopt select{width:auto}#ieModal .row>button{flex:none;width:auto;padding:8px 18px}.iewrap{position:relative;display:flex;justify-content:center;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px;border-radius:6px;padding:8px}#ieCv{display:block;touch-action:none;box-shadow:0 1px 4px rgba(0,0,0,.2)}#ieSel{position:absolute;border:2px dashed #e53935;background:rgba(229,57,53,.08);pointer-events:none}
 .rlg{margin:0 0 10px;border:1px solid #ccc;border-radius:6px;overflow:hidden}.rlh{background:#e5e5e5;font-weight:700;font-size:13px;padding:5px 10px}.rlr{display:grid;border-top:1px solid #ddd}.rlc{position:relative;padding:5px 8px 22px;border-left:1px solid #eee;font-size:12px;display:flex;flex-direction:column;min-height:44px}.rlc:first-child{border-left:none}.rlc small{color:#888;font-size:10.5px}.rlc.brk{box-shadow:inset 3px 0 0 #1565c0}.rlb{position:absolute;left:6px;bottom:3px;font-size:10px!important;padding:0 5px!important;opacity:.35}.rlc:hover .rlb,.rlc.brk .rlb{opacity:1}
 .ogap{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#666;white-space:nowrap}.ogap input{width:52px;padding:2px 4px}
 .vpsub{font-size:11px;color:#888;padding:8px 10px 2px;font-weight:600}
@@ -341,7 +342,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-116</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-117</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35999,7 +36000,7 @@ document.addEventListener('pointerdown',e=>{if(!IE||e.target.id!=='ieCv')return;
 function ieCropApply(){const s=IE.sel;if(!s){toast('画像の上をドラッグして範囲を囲んでください');return}iePush();const c=document.createElement('canvas');c.width=Math.round(s.w);c.height=Math.round(s.h);c.getContext('2d').drawImage(IE.cv,s.x,s.y,s.w,s.h,0,0,c.width,c.height);ieSet(c)}
 function ieSave(){const c=IE.cv,url=c.toDataURL(IE.png&&c.width*c.height<1500000?'image/png':'image/jpeg',0.92);IE.done({dataUrl:url,w:c.width,h:c.height,orig:IE.orig});$('#ieModal').classList.remove('on');IE=null;toast('画像を保存しました')}
 // 表のマス／画像ブロックから開く
-function tcEdit(at){const [,ri,k]=at.split('|').map(Number),t=tcTable(at),v=t.rows[ri]&&t.rows[ri][k];imgEdit(v,n=>tcSet(at,n))}
+function tcEdit(at,j=0){const v=tcCell(at),its=tcItems(v).slice();if(!its[j])return;imgEdit(its[j],n=>{its[j]=n;tcSetItems(at,its)})}
 function blkImgEdit(bi,k){const arr=curSec().data.blocks[bi].images,im=arr[k];imgEdit(im,n=>{const keep={};['slot','cap','solo','lay'].forEach(x=>{if(im[x]!=null)keep[x]=im[x]});arr[k]={...n,...keep};save();renderSecEd()})}
 // 表の色分け（区分の列：配布物／物販など）
 const CAT_DEF=()=>[{name:'配布物',color:'blue'},{name:'物販',color:'pink'}];
@@ -36016,12 +36017,26 @@ function catDel(bi,i){const t=catTbl(bi),ci=t.columns.findIndex(c=>c.cat),old=t.
 function catCell(d,v,T,ri,k){const pm=palMap(),c=(d.cats||[]).find(x=>x.name===v);
   return `<td><select class="catSel" style="background:#${c?(pm[c.color]||{fill:'fff'}).fill:'fff'}" onchange="${T}.rows[${ri}][${k}]=this.value;save();setTimeout(renderSecEd,0);this.style.background='#'+((palMap()[((${T}.cats||[]).find(x=>x.name===this.value)||{}).color]||{fill:'fff'}).fill)">${(d.cats||[]).map(x=>`<option ${x.name===v?'selected':''}>${esc(x.name)}</option>`).join('')}${c||!v?'':`<option selected>${esc(v)}</option>`}</select></td>`}
 // 表のマスに画像（列の「画像の列」にチェック）
-function tcImg(v,T,ri,k,bi){const has=v&&typeof v==='object'&&v.dataUrl;const at=`${bi==null?'':bi}|${ri}|${k}`;
-  return `<div class="tcimg ${has?'':'empty'}" data-tcell="${at}">${has?`<img src="${v.dataUrl}" draggable="false">`:'<span>クリックして ⌘V<br>またはドラッグ</span>'}
-    <div class="tcops">${has?`<button class="sm" onclick="tcEdit('${at}')">編集</button>`:''}<label class="sm btnl">${has?'差し替え':'選ぶ'}<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="tcPick('${at}',this)"></label>${has?`<button class="ghost sm" onclick="tcSet('${at}',null)">削除</button>`:''}</div></div>`}
+function tcImg(v,T,ri,k,bi){const has=v&&typeof v==='object'&&v.dataUrl;const at=`${bi==null?'':bi}|${ri}|${k}`,its=has?tcItems(v):[];
+  const body=!has?'<span>クリックして ⌘V<br>またはドラッグ</span>':its.length<2?`<img src="${v.dataUrl}" draggable="false">`:
+    `<div class="tcmulti">${its.map((x,j)=>`<div class="tcone"><img src="${x.dataUrl}" draggable="false"><div class="tcone-op"><button class="sm" onclick="tcEdit('${at}',${j})" title="この画像を編集">編集</button><button class="sm" ${j===0?'disabled':''} onclick="tcMove('${at}',${j},-1)" title="左へ">◀</button><button class="sm" ${j===its.length-1?'disabled':''} onclick="tcMove('${at}',${j},1)" title="右へ">▶</button><button class="ghost sm" onclick="tcDelOne('${at}',${j})" title="この画像を外す">×</button></div></div>`).join('')}</div>`;
+  return `<div class="tcimg ${has?'':'empty'}" data-tcell="${at}">${body}
+    <div class="tcops ${its.length>1?'static':''}">${has&&its.length<2?`<button class="sm" onclick="tcEdit('${at}',0)">編集</button>`:''}<label class="sm btnl">${has?'＋ 追加':'選ぶ'}<input type="file" accept="image/*,application/pdf,.pdf" multiple hidden onchange="tcPick('${at}',this)"></label>${has?`<button class="ghost sm" onclick="if(confirm('このマスの画像をすべて外しますか？'))tcSet('${at}',null)">${its.length>1?'すべて削除':'削除'}</button>`:''}</div></div>`}
+// 1つのマスに複数の画像：items に1枚ずつ持ち、並べた1枚の絵（dataUrl）を作って書き出しに使う
+function tcItems(v){return v&&v.items&&v.items.length?v.items:(v&&v.dataUrl?[{dataUrl:v.dataUrl,w:v.w,h:v.h,orig:v.orig}]:[])}
+async function tcCompose(items){if(items.length===1){const x=items[0];return {dataUrl:x.dataUrl,w:x.w,h:x.h,orig:x.orig}}
+  const els=await Promise.all(items.map(x=>ieLoad(x.dataUrl))),H=Math.min(900,Math.max(...els.map(e=>e.naturalHeight))),gap=Math.round(H*0.06);
+  const ws=els.map(e=>Math.round(e.naturalWidth*H/e.naturalHeight)),W=ws.reduce((a,b)=>a+b,0)+gap*(els.length-1);
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);let x=0;els.forEach((e,i)=>{g.drawImage(e,x,0,ws[i],H);x+=ws[i]+gap});
+  return {dataUrl:cv.toDataURL('image/jpeg',0.9),w:W,h:H,items}}
+function tcCell(at){const [,ri,k]=at.split('|').map(Number),t=tcTable(at);return t.rows[ri]?t.rows[ri][k]:null}
+async function tcSetItems(at,items){if(!items.length)return tcSet(at,null);tcSet(at,await tcCompose(items))}
+async function tcAdd(at,imgs){const v=tcCell(at),its=v&&v.dataUrl?tcItems(v).slice():[];its.push(...imgs);await tcSetItems(at,its)}
+function tcMove(at,j,d){const its=tcItems(tcCell(at)).slice(),i=j+d;if(i<0||i>=its.length)return;[its[j],its[i]]=[its[i],its[j]];tcSetItems(at,its)}
+function tcDelOne(at,j){const its=tcItems(tcCell(at)).slice();its.splice(j,1);tcSetItems(at,its)}
 function tcTable(at){const [bi]=at.split('|');return bi===''?curSec().data:curSec().data.blocks[+bi]}
 function tcSet(at,im){const [,ri,k]=at.split('|').map(Number),t=tcTable(at);if(!t.rows[ri])return;t.rows[ri][k]=im||'';save();renderSecEd()}
-async function tcPick(at,inp){const f=inp.files[0];if(!f)return;try{const a=await readImages(f,{single:true});if(a.length)tcSet(at,a[0])}catch(e){console.error('[OMG img]',e);toast(readErrMsg(e,''))}}
+async function tcPick(at,inp){const fs=[...inp.files];if(!fs.length)return;const all=[];for(const f of fs){try{all.push(...await readImages(f))}catch(e){console.error('[OMG img]',e);toast(readErrMsg(e,f.name))}}if(all.length)await tcAdd(at,all)}
 function toBlocks(img){const s=curSec();if(!s||s.kind!=='text')return;const body=(s.data&&s.data.body)||'';s.kind='blocks';s.data={blocks:[{type:'text',body},{type:'image',images:img?[{slot:img,w:16,h:11}]:[],width:100}]};s.pages='auto';save();render();toast('画像・表を足せる形にしました')}
 function blkAdd(t){const bl=curSec().data.blocks;bl.push(t==='text'?{type:'text',body:'■ 見出し\n・本文'}:t==='table'?{type:'table',header:true,columns:[{name:'項目',w:2,align:'left'},{name:'内容',w:5,align:'left'}],rows:[['','']]}:t==='image'?{type:'image',images:[],width:100}:t==='org'?OMTpl.orgDefault():{type:'schedule',dayId:(P.schedule.days[0]||{}).id});save();renderSecEd()}
 function blkMv(i,dir){const a=curSec().data.blocks,j=i+dir;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();renderSecEd()}
@@ -36719,7 +36734,7 @@ async function putImages(files,at){
   const imgs=[];for(const f of files){try{imgs.push(...await readImages(f,{single:at&&at.kind==='lrow'||(TAB==='sched')}))}catch(e){console.error('[OMG img]',e);toast(readErrMsg(e,''))}}
   if(!imgs.length)return true;
   at=at||PASTE_AT;
-  if(at&&at.kind==='tcell'&&TAB==='manual'&&at.sec===SEL){tcSet(at.at,imgs[0]);toast('表のマスに画像を入れました');return true}
+  if(at&&at.kind==='tcell'&&TAB==='manual'&&at.sec===SEL){tcAdd(at.at,imgs);toast('表のマスに画像を入れました');return true}
   if(at&&at.kind==='slot'&&(TAB==='info'||(TAB==='manual'&&at.sec===SEL))){
     try{const A=(new Function('return '+at.arr))();const old=A[at.k]||{};A[at.k]={...imgs[0],slot:old.slot};if(imgs.length>1)A.splice(at.k+1,0,...imgs.slice(1));save();reImgs();toast('画像を入れました（「'+(old.slot===true?'画像':old.slot||'画像')+'」）');return true}catch(e){}
   }
