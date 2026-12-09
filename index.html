@@ -344,7 +344,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-123</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-124</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -409,7 +409,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <!-- ブロック編集モーダル -->
 <div class="modal" id="blkModal"><div class="box">
   <h3 id="blkTitle">ブロック</h3>
-  <label class="f"><span>色</span><div class="swatches" id="bColor"></div></label>
+  <label class="f"><span>色</span><div class="swatches" id="bColor"></div></label><div id="bPalPanel" hidden></div>
   <label class="f"><span>項目（例：試遊）</span><textarea id="bText" style="min-height:38px" rows="1"></textarea></label>
   <label class="f"><span>詳細（任意・改行可）<small class="hint">　表では「項目 → 時間 → 詳細」の順に並びます</small></span><textarea id="bDetail" style="min-height:64px" placeholder="例：壁側4台＋通路側8台（＋bHapticsブースに1台）"></textarea></label>
   <div class="grid2">
@@ -35637,15 +35637,21 @@ function paletteEditor(){
   <table class="ed" style="width:auto"><tr><th style="width:90px">色</th><th style="width:80px"></th></tr>
   ${L.map((p,i)=>`<tr><td><input type="color" value="#${p.fill}" oninput="palEdit(${i},'fill',this.value)"></td>
     <td><button class="ghost sm" onclick="palMove(${i},-1)">↑</button>${p.key==='white'?'':`<button class="ghost sm" onclick="palDel(${i})">×</button>`}</td></tr>`).join('')}</table>
-  <div style="display:flex;gap:6px;margin-top:6px"><button class="sm" onclick="palAdd()">＋ 色を追加</button><div style="flex:1"></div><button class="ghost sm" onclick="if(confirm('色の設定を標準に戻しますか？')){delete P.palette;save();renderSched()}">標準の色に戻す</button></div></div>`;
+  <div style="display:flex;gap:6px;margin-top:6px"><button class="sm" onclick="palAdd()">＋ 色を追加</button><div style="flex:1"></div><button class="ghost sm" onclick="if(confirm('色の設定を標準に戻しますか？')){delete P.palette;save();renderSched();bPalRefresh()}">標準の色に戻す</button></div></div>`;
 }
+// ブロック編集の画面の中で色を追加・編集する（画面を閉じない）
+function bChipWire(){$$('#bColor label[data-c]').forEach(l=>l.onclick=()=>{$$('#bColor label').forEach(x=>x.classList.remove('on'));l.classList.add('on')})}
+function bPalToggle(){const pn=$('#bPalPanel');pn.hidden=!pn.hidden;if(!pn.hidden)bPalRefresh()}
+function bPalRefresh(){if(!$('#blkModal').classList.contains('on'))return;const cur=(($('#bColor label.on')||{}).dataset||{}).c,L=palList(),pn=$('#bPalPanel');
+  $('#bColor').innerHTML=L.map(p=>`<label class="${p.key===cur?'on':''}" data-c="${p.key}"><i style="background:#${p.fill}"></i></label>`).join('')+`<label onclick="bPalToggle()" style="color:var(--sub)">${pn.hidden?'＋ 色を追加・編集':'▲ 色の編集を閉じる'}</label>`;bChipWire();
+  if(!pn.hidden)pn.innerHTML=paletteEditor().replace('<div class="card" style="background:#fafafa">','<div class="card" style="background:#fafafa;margin:6px 0 10px;padding:12px">')}
 function palEnsure(){if(!Array.isArray(P.palette)||!P.palette.length)P.palette=palList().map(p=>({...p}));return P.palette}
-function palEdit(i,k,v){const L=palEnsure();L[i][k]=k==='fill'?v.replace('#','').toUpperCase():v;save();clearTimeout(palEdit._t);palEdit._t=setTimeout(()=>{const a=document.activeElement;const sel=a&&a.closest&&a.closest('.ed')?[...document.querySelectorAll('.ed input')].indexOf(a):-1;renderSched();if(sel>=0){const x=document.querySelectorAll('.ed input')[sel];if(x){x.focus();if(x.setSelectionRange&&x.type==='text')x.setSelectionRange(x.value.length,x.value.length)}}},500)}
-function palAdd(){const L=palEnsure();L.splice(L.length-1,0,{key:'c'+OMTpl.uid(),fill:'D9EAD3',name:'新しい色',label:''});save();renderSched()}
+function palEdit(i,k,v){const L=palEnsure();L[i][k]=k==='fill'?v.replace('#','').toUpperCase():v;save();if($('#blkModal').classList.contains('on')){const ch=$$('#bColor label[data-c]')[i];if(ch)ch.querySelector('i').style.background='#'+L[i].fill}clearTimeout(palEdit._t);palEdit._t=setTimeout(()=>{const a=document.activeElement;const sel=a&&a.closest&&a.closest('.ed')?[...document.querySelectorAll('.ed input')].indexOf(a):-1;renderSched();if(sel>=0){const x=document.querySelectorAll('.ed input')[sel];if(x){x.focus();if(x.setSelectionRange&&x.type==='text')x.setSelectionRange(x.value.length,x.value.length)}}},500)}
+function palAdd(){const L=palEnsure();L.splice(L.length-1,0,{key:'c'+OMTpl.uid(),fill:'D9EAD3',name:'新しい色',label:''});save();renderSched();bPalRefresh()}
 function palDel(i){const L=palEnsure();const k=L[i].key;const used=P.schedule.days.reduce((a,d)=>a+(d.blocks||[]).filter(b=>b.color===k).length+(d.rows||[]).filter(r=>r.color===k).length,0);
   if(!confirm(used?`この色は ${used} 件のブロックで使われています。削除すると、それらは「白」になります。削除しますか？`:'この色を削除しますか？'))return;
-  L.splice(i,1);P.schedule.days.forEach(d=>{(d.blocks||[]).forEach(b=>{if(b.color===k)b.color='white'});(d.rows||[]).forEach(r=>{if(r.color===k)r.color=undefined})});save();renderSched()}
-function palMove(i,dir){const L=palEnsure(),j=i+dir;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];save();renderSched()}
+  L.splice(i,1);P.schedule.days.forEach(d=>{(d.blocks||[]).forEach(b=>{if(b.color===k)b.color='white'});(d.rows||[]).forEach(r=>{if(r.color===k)r.color=undefined})});save();renderSched();bPalRefresh()}
+function palMove(i,dir){const L=palEnsure(),j=i+dir;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];save();renderSched();bPalRefresh()}
 
 let BMODE=localStorage.getItem('omg_bmode')||'end';
 function blkForm(b){
@@ -35658,9 +35664,9 @@ function blkForm(b){
   $('#bText').value=b.text||'';$('#bDetail').value=b.detail||'';$('#bCol').value=String(b.col);fillSpan();$('#bSpan').value=String(Math.min(+b.span||1,$('#bSpan').options.length));$('#bStart').value=b.start;$('#bToEnd').checked=!!b.toEnd;$('#bTimeMode').value=b.timeMode||(b.showTime===false?'none':b.toEnd?'start':'range');$('#bTimeText').value=b.timeText||'';
   // 色
   const L=palList();let cur=b.color&&palMap()[b.color]?b.color:'blue';if(!L.some(p=>p.key===cur))cur=(L[0]||{}).key;
-  $('#bColor').innerHTML=L.map(p=>`<label class="${p.key===cur?'on':''}" data-c="${p.key}"><i style="background:#${p.fill}"></i></label>`).join('')+`<label onclick="closeModal('blkModal');PALOPEN=true;renderSched()" style="color:var(--sub)">＋ 色を追加・編集</label>`;
+  $('#bColor').innerHTML=L.map(p=>`<label class="${p.key===cur?'on':''}" data-c="${p.key}"><i style="background:#${p.fill}"></i></label>`).join('')+`<label onclick="bPalToggle()" style="color:var(--sub)">＋ 色を追加・編集</label>`;$('#bPalPanel').hidden=true;
   const setPh=()=>{$('#bText').placeholder='項目を入力'};
-  $$('#bColor label[data-c]').forEach(l=>l.onclick=()=>{$$('#bColor label').forEach(x=>x.classList.remove('on'));l.classList.add('on');setPh()});setPh();
+  bChipWire();setPh();
   // 時間
   if(!$('#bDurM').options.length)$('#bDurM').innerHTML=[0,5,10,15,20,25,30,35,40,45,50,55].map(m=>`<option value="${m}">${m}</option>`).join('');
   const dur=Math.max(5,OMGen.toMin(b.end)-OMGen.toMin(b.start));
