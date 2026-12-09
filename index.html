@@ -61,7 +61,8 @@ table.ed th{font-size:11px;color:var(--sub);font-weight:600;text-align:left;padd
 table.ed td{padding:2px 3px;vertical-align:top}
 table.ed input,table.ed textarea{padding:4px 6px;font-size:12px}
 table.ed textarea{min-height:30px;height:30px;resize:vertical}
-.split{display:grid;grid-template-columns:330px 1fr;gap:14px;align-items:start}
+.split>*{min-width:0}.colcards{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-start}.colcard{flex:0 1 210px;min-width:180px;padding:6px;border:1px solid #eee;border-radius:6px;background:#fcfcfc}.colcard input[type=text]{width:100%;box-sizing:border-box}
+.split{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px;align-items:start}
 .seclist{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;position:sticky;top:110px;max-height:calc(100vh - 130px);display:flex;flex-direction:column}
 .seclist .items{overflow:auto;flex:1}
 .secitem{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid #eee;cursor:pointer}
@@ -113,6 +114,7 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 .ietools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.ietools .seg{display:inline-flex;gap:0}.ietools .seg .sm{border-radius:0}.ietools .seg .sm:first-child{border-radius:6px 0 0 6px}.ietools .seg .sm:last-child{border-radius:0 6px 6px 0}.ietools .sm.on{background:#222;color:#fff;border-color:#222}.ieopt{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;margin-bottom:8px;padding:6px 10px;background:#f6f8fb;border-radius:6px}.ieopt[hidden]{display:none}.ieopt select{width:auto}#ieModal .row>button{flex:none;width:auto;padding:8px 18px}.iewrap{position:relative;display:flex;justify-content:center;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px;border-radius:6px;padding:8px}#ieCv{display:block;touch-action:none;box-shadow:0 1px 4px rgba(0,0,0,.2)}#ieSel{position:absolute;border:2px dashed #e53935;background:rgba(229,57,53,.08);pointer-events:none}
 .rlg{margin:0 0 10px;border:1px solid #ccc;border-radius:6px;overflow:hidden}.rlh{background:#e5e5e5;font-weight:700;font-size:13px;padding:5px 10px}.rlr{display:grid;border-top:1px solid #ddd}.rlc{position:relative;padding:5px 8px 22px;border-left:1px solid #eee;font-size:12px;display:flex;flex-direction:column;min-height:44px}.rlc:first-child{border-left:none}.rlc small{color:#888;font-size:10.5px}.rlc.brk{box-shadow:inset 3px 0 0 #1565c0}.rlb{position:absolute;left:6px;bottom:3px;font-size:10px!important;padding:0 5px!important;opacity:.35}.rlc:hover .rlb,.rlc.brk .rlb{opacity:1}
 .ogap{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#666;white-space:nowrap}.ogap input{width:52px;padding:2px 4px}
+td.rowops{white-space:nowrap;padding-left:2px!important;padding-right:0!important}td.rowops .sm,td.rowops .dh{padding:2px 3px!important;min-width:0;margin:0}td.rowops .dh{cursor:grab;color:#aaa}
 .vpsub{font-size:11px;color:#888;padding:8px 10px 2px;font-weight:600}
 .catSplit{display:inline-flex;gap:4px;align-items:center;margin-left:auto}.catNotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin:-4px 0 10px;padding:8px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}.catNote{display:flex;flex-direction:column;gap:4px}.catNote span{display:flex;gap:6px;align-items:center;font-weight:600}.catNotes .catSplit{margin-left:0}
 .catItem{display:inline-flex;gap:4px;align-items:center}.catItem input{width:110px;padding:3px 6px}.catItem select{width:auto;padding:2px 4px}.catSel{width:100%;min-width:88px;font-weight:600}
@@ -346,7 +348,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-129</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-132</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -32228,11 +32230,13 @@ MAX: 9026 };
       if (d.after) out.push(...markup(d.after));
       return out;
     }
-    function renderMemo() {
-      const out = [];
-      const h = 520;
-      const count = Math.floor((CH - 200) / h);
-      for (let i = 0; i < count; i++) out.push(P([R('')], { line: h, border: { bottom: { style: BorderStyle.DOTTED, size: 4, color: 'BFBFBF', space: 1 } } }));
+    function renderMemo(sec) {
+      // 線の高さ＋下線のすき間ぶん余裕をみて、指定のページ数（標準1ページ）にぴったり収める
+      const out = [], h = 520, count = Math.floor((CH - 700) / (h + 30)), pages = Math.max(1, Number(sec && sec.pages) || 1);
+      for (let pg = 0; pg < pages; pg++) {
+        if (pg) out.push(new Paragraph({ pageBreakBefore: true, spacing: { line: 40, lineRule: 'exact' }, children: [R('', { size: 2 })] }));
+        for (let i = 0; i < count; i++) out.push(P([R('')], { line: h, border: { bottom: { style: BorderStyle.DOTTED, size: 4, color: 'BFBFBF', space: 1 } } }));
+      }
       return out;
     }
 
@@ -35841,14 +35845,14 @@ function tableEditor(d,bi=null){
   const core=`${opts}${vopt}
   <div class="impbar"><button class="sm" onclick="openImp(${bi})">📥 Excel・スプレッドシートから取り込む</button><span class="hint">すでに作ってあるリストを読み込んで、この表を埋めます</span></div>
   <div class="hint" style="margin-bottom:6px">${d.vertical?'列名（縦の表では各列の幅は自動でそろいます。写真は上の「写真の大きさ」で変えられます）':'列名・幅の比率・揃え（下の入力欄は、書き出しと同じ幅の比率で並びます）'}</div>
-  <table class="ed"><tr>${cols.map((c,k)=>`<td><input type="text" value="${esc(c.name)}" oninput="${T}.columns[${k}].name=this.value;save()">
+  <div class="colcards">${cols.map((c,k)=>`<div class="colcard"><input type="text" value="${esc(c.name)}" oninput="${T}.columns[${k}].name=this.value;save()">
     <div style="display:flex;gap:2px;margin-top:2px"><input type="number" step="0.5" min="0.5" value="${c.w||1}" title="幅の比率" ${d.vertical?'hidden':''} style="width:52px" oninput="${T}.columns[${k}].w=Number(this.value)||1;save()" onchange="renderSecEd()">
     <select style="width:62px;${d.allCenter||d.vertical?'display:none':''}" onchange="${T}.columns[${k}].align=this.value;save()"><option value="left" ${c.align!=='center'?'selected':''}>左</option><option value="center" ${c.align==='center'?'selected':''}>中央</option></select>
-    <button class="ghost sm" ${k===0?'disabled':''} onclick="tblCol(${k},'left',${bi})" title="この列を左へ">◀</button><button class="ghost sm" ${k===cols.length-1?'disabled':''} onclick="tblCol(${k},'right',${bi})" title="この列を右へ">▶</button><button class="ghost sm" onclick="tblCol(${k},'del',${bi})">×</button></div>${c.cat?'<span class="imgcol hint">色分けの区分</span>':`<label class="imgcol" title="この列のマスに画像を入れる"><input type="checkbox" ${c.img?'checked':''} onchange="${T}.columns[${k}].img=this.checked;save();renderSecEd()"> 画像の列</label>`}</td>`).join('')}<td><button class="sm" onclick="tblCol(0,'add',${bi})">＋列</button></td></tr></table>
+    <button class="ghost sm" ${k===0?'disabled':''} onclick="tblCol(${k},'left',${bi})" title="この列を左へ">◀</button><button class="ghost sm" ${k===cols.length-1?'disabled':''} onclick="tblCol(${k},'right',${bi})" title="この列を右へ">▶</button><button class="ghost sm" onclick="tblCol(${k},'del',${bi})">×</button></div>${c.cat?'<span class="imgcol hint">色分けの区分</span>':`<label class="imgcol" title="この列のマスに画像を入れる"><input type="checkbox" ${c.img?'checked':''} onchange="${T}.columns[${k}].img=this.checked;save();renderSecEd()"> 画像の列</label>`}</div>`).join('')}<div class="colcard"><button class="sm" onclick="tblCol(0,'add',${bi})">＋列</button></div></div>
   <hr style="border:none;border-top:1px solid #eee;margin:10px 0">
-  <table class="ed edfix">${edCols(d,d.num?4:0,12)}<tr>${d.num?'<th class="ednum">No.</th>':''}${cols.map(c=>`<th>${esc(c.name)}</th>`).join('')}<th></th></tr>
+  <table class="ed edfix">${edCols(d,d.num?4:0,7)}<tr>${d.num?'<th class="ednum">No.</th>':''}${cols.map(c=>`<th>${esc(c.name)}</th>`).join('')}<th></th></tr>
   ${rows.map((r,ri)=>`<tr data-dnd="tbl" data-i="${ri}" data-a="${bi}">${d.num?`<td class="ednum">${NUMS[ri]}</td>`:''}${cols.map((c,k)=>k===SEQ?`<td class="ednum" title="自動で連番が入ります">${esc(r[k]||'')}</td>`:c.cat?catCell(d,r[k],T,ri,k):c.img?`<td>${tcImg(r[k],T,ri,k,bi)}</td>`:LINKCOL(d,bi).includes(k)?`<td><div class="linked" title="関係者・スタッフリストと連動しています。上の表で入れる人を選んでください">${esc(r[k]||'')||'<span class="hint">（なし）</span>'}</div></td>`:`<td><textarea oninput="${T}.rows[${ri}][${k}]=this.value;save()">${esc(r[k]||'')}</textarea></td>`).join('')}
-    <td style="white-space:nowrap"><span class="dh" draggable="true" title="ドラッグで並べ替え">⠿</span><button class="ghost sm" onclick="tblRow(${ri},-1,${bi})">↑</button><button class="ghost sm" onclick="tblRow(${ri},1,${bi})">↓</button><button class="ghost sm" onclick="${T}.rows.splice(${ri},1);save();renderSecEd()">×</button></td></tr>`).join('')}
+    <td class="rowops"><span class="dh" draggable="true" title="ドラッグで並べ替え">⠿</span><button class="ghost sm" title="上へ" onclick="tblRow(${ri},-1,${bi})">↑</button><button class="ghost sm" title="下へ" onclick="tblRow(${ri},1,${bi})">↓</button><button class="ghost sm" title="この行を削除" onclick="${T}.rows.splice(${ri},1);save();renderSecEd()">×</button></td></tr>`).join('')}
   </table>
   <div style="display:flex;gap:6px;margin-top:6px"><button class="sm" onclick="${T}.rows.push([]);save();renderSecEd()">＋ 行を追加</button><button class="sm" onclick="PASTE_BI=${bi};openModal('pasteModal');$('#pasteArea').value=''">Excelから貼り付け</button></div>
 `;
@@ -36045,8 +36049,9 @@ async function copyVar(el,k){const t='{{'+k+'}}';try{await navigator.clipboard.w
   el.classList.add('done');setTimeout(()=>el.classList.remove('done'),900);toast(t+' をコピーしました（本文で ⌘V）')}
 // 編集画面の表：書き出しと同じ幅の比率で並べる／番号の列
 function numW(d){const t=(d.columns||[]).reduce((a,c)=>a+(Number(c.w)||1),0);return Number(d.numW)||Math.round(Math.max(0.9,t*0.06)*10)/10}
-function edCols(d,lead,tail){const cols=d.columns||[];if(d.vertical)return '';const tot=cols.reduce((a,c)=>a+(Number(c.w)||1),0)||1;if(lead)lead=(100-tail)*numW(d)/(tot+numW(d));const avail=100-lead-tail;
-  return `<colgroup>${lead?`<col style="width:${lead}%">`:''}${cols.map(c=>`<col style="width:${(avail*(Number(c.w)||1)/tot).toFixed(2)}%">`).join('')}${tail?`<col style="width:${tail}%">`:''}</colgroup>`}
+function edCols(d,lead,tail){const cols=d.columns||[];if(d.vertical)return '';const tot=cols.reduce((a,c)=>a+(Number(c.w)||1),0)||1,TP=tail?86:0;// 右端の操作ボタンは固定幅、残りを幅の比率で分ける
+  const fr=x=>`calc((100% - ${TP}px) * ${x.toFixed(4)})`,all=tot+(lead?numW(d):0);
+  return `<colgroup>${lead?`<col style="width:${fr(numW(d)/all)}">`:''}${cols.map(c=>`<col style="width:${fr((Number(c.w)||1)/all)}">`).join('')}${tail?`<col style="width:${TP}px">`:''}</colgroup>`}
 function edNums(d){const cols=d.columns||[],ci=cols.findIndex(c=>c.cat),cnt={};return (d.rows||[]).map(r=>{if(!r.some((v,i)=>!(cols[i]||{}).cat&&v&&(typeof v==='object'?v.dataUrl:String(v).trim())))return '';const k=ci>=0?String(r[ci]||''):'';cnt[k]=(cnt[k]||0)+1;return cnt[k]})}
 // 入力した時点で番号を振り直す（空の行には番号なし）
 document.addEventListener('change',e=>{const tr=e.target.closest&&e.target.closest('tr[data-dnd="tbl"]');if(!tr)return;const tb=tr.closest('table');if(!tb||!tb.querySelector('.ednum'))return;
