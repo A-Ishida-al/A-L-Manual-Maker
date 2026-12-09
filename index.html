@@ -340,7 +340,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-113</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-114</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31841,6 +31841,13 @@ MAX: 9026 };
       if (cols.length && d.vertical) return vertTable(d);
       if (cols.length && d.memberGrid && cols.some((c) => /使用者/.test(c.name || ''))) return memberGrid(d);
       if (cols.length && d.num) { const nb = numberer(d); d = { ...d, num: false, columns: [{ name: 'No.', w: (Number(d.numW) || Math.max(0.9, cols.reduce((a, c) => a + (Number(c.w) || 1), 0) * 0.06)), align: 'center' }, ...cols], rows: (d.rows || []).map((r) => [r.some((v, x) => !(cols[x] || {}).cat && v && (typeof v === 'object' ? v.dataUrl : String(v).trim())) ? String(nb(r)) : '', ...r]) }; return tableBlock(d); }
+      if (cols.length && d.twoCol && !d.vertical) {
+        // 2列に並べる：左の列を埋めたら、すき間をあけて右に続ける
+        const rows = d.rows || [], n = rows.length, k = Math.max(1, Math.min(n, Number(d.twoColAt) || Math.ceil(n / 2))), tot = cols.reduce((a, c) => a + (Number(c.w) || 1), 0);
+        const L = rows.slice(0, k), Rr = rows.slice(k), m = Math.max(L.length, Rr.length), blank = cols.map(() => '');
+        const nr = []; for (let i = 0; i < m; i++) { const x = [...(L[i] || blank), '', ...(Rr[i] || blank)]; x._lb = !L[i]; x._rb = !Rr[i]; nr.push(x); }
+        return tableBlock({ ...d, twoCol: false, _gap: cols.length, _half: cols.length, columns: [...cols, { name: '', w: tot * 0.06 }, ...cols], rows: nr });
+      }
       if (cols.length) {
         const total = cols.reduce((a, c) => a + (Number(c.w) || 1), 0);
         let acc = 0;
@@ -31849,18 +31856,21 @@ MAX: 9026 };
           const w = Math.round(CW * (Number(c.w) || 1) / total); acc += w; return w;
         });
         const ts = tblTs(d), tl = tblLine(d, ts), M = tblTight(d) ? { mt: tblPad(d), mb: tblPad(d), ml: 50, mr: 50 } : {};
-        const trs = showHead ? [new TableRow({ tableHeader: true, children: cols.map((c, i) => cell([P([R(c.name || '', { size: ts, bold: true, color: TBL_HEAD_T })], { size: ts, align: AlignmentType.CENTER, line: tl })], { w: widths[i], fill: headFill(d), ...M })) })] : [];
+        const BB = d._gap != null ? { top: BORDER('808080', 4), bottom: BORDER('808080', 4), left: BORDER('808080', 4), right: BORDER('808080', 4) } : undefined;
+        const NB = allBorders(NONE), gapCell = (w) => cell([P([R('', { size: 2 })], { line: 40 })], { w, borders: { top: NONE, bottom: NONE, left: NONE, right: NONE }, mt: 0, mb: 0 });
+        const trs = showHead ? [new TableRow({ tableHeader: true, children: cols.map((c, i) => i === d._gap ? gapCell(widths[i]) : cell([P([R(c.name || '', { size: ts, bold: true, color: TBL_HEAD_T })], { size: ts, align: AlignmentType.CENTER, line: tl })], { w: widths[i], fill: headFill(d), ...M, borders: BB })) })] : [];
         (d.rows || []).forEach((row) => {
           trs.push(new TableRow({
             cantSplit: true,
             children: cols.map((c, i) => { const v = row[i];
-              if (v && typeof v === 'object') return cell([(v.dataUrl && image(v, widths[i] - 120, Math.round(imgMaxH(d)), AlignmentType.CENTER)) || P([R('')])], { w: widths[i], valign: VerticalAlign.CENTER });
-              if (c.cat) { const em = !row.some((x, j) => !(cols[j] || {}).cat && !(cols[j] || {}).noData && x && (typeof x === 'object' ? x.dataUrl : String(x).trim() && !/^\d+$/.test(String(x).trim()) || j !== 0)); return cell(cellParas(em ? '' : String(v || ''), ts, AlignmentType.CENTER, true), { w: widths[i], fill: em ? undefined : catFill(d, v), valign: VerticalAlign.CENTER }); }
+              if (d._gap != null && (i === d._gap || (row._rb && i > d._gap) || (row._lb && i < d._gap))) return gapCell(widths[i]);
+              if (v && typeof v === 'object') return cell([(v.dataUrl && image(v, widths[i] - 120, Math.round(imgMaxH(d)), AlignmentType.CENTER)) || P([R('')])], { w: widths[i], valign: VerticalAlign.CENTER, borders: BB });
+              if (c.cat) { const em = !row.some((x, j) => !(cols[j] || {}).cat && !(cols[j] || {}).noData && x && (typeof x === 'object' ? x.dataUrl : String(x).trim() && !/^\d+$/.test(String(x).trim()) || j !== 0)); return cell(cellParas(em ? '' : String(v || ''), ts, AlignmentType.CENTER, true), { w: widths[i], fill: em ? undefined : catFill(d, v), valign: VerticalAlign.CENTER, borders: BB }); }
               return cell(cellParas(sub(c.img ? '' : (v || ''), V), ts, d.allCenter || c.align === 'center' ? AlignmentType.CENTER : AlignmentType.LEFT, d.firstColShade && i === 0, tl),
-              { w: widths[i], fill: d.firstColShade && i === 0 ? 'EDEDED' : undefined, valign: VerticalAlign.CENTER, ...M }); }),
+              { w: widths[i], fill: d.firstColShade && i === 0 ? 'EDEDED' : undefined, valign: VerticalAlign.CENTER, ...M, borders: BB }); }),
           }));
         });
-        if (trs.length) out.push(fixedTable(widths, trs, { borders: allBorders(BORDER('808080', 4)) }));
+        if (trs.length) out.push(fixedTable(widths, trs, { borders: d._gap != null ? NB : allBorders(BORDER('808080', 4)) }));
       }
       return out;
     }
@@ -32237,6 +32247,7 @@ MAX: 9026 };
         const m = Math.max(2, Math.min(6, Number(d.gridCols) || 4)), ts = tblTs(d), tl = tblLine(d, ts);
         return memberParse(d).reduce((a, g) => { const br = ((d.radioBreak || {})[g.sys]) || []; let n = 0, c = 0; g.mem.forEach((x) => { if (c && (c >= m || br.includes(x.key))) { n++; c = 0; } c++; }); return a + tl + 80 + Math.max(1, n + (c ? 1 : 0)) * (tl * 1.9 + 80); }, 0) + 300;
       }
+      if (d.twoCol && !d.vertical) { const n = (d.rows || []).length, k = Math.max(1, Math.min(n, Number(d.twoColAt) || Math.ceil(n / 2))); return tableH({ ...d, twoCol: false, rows: (d.rows || []).slice(0, Math.max(k, n - k)) }); }
       const total = cols.reduce((a, c) => a + (Number(c.w) || 1), 0);
       const ts = tblTs(d);
       let h = d.header === false ? 0 : 320;
@@ -35719,7 +35730,7 @@ function tableEditor(d,bi=null){
   const opts='';
   const showLbl=d.vertical?d.labels!==false:d.header!==false,lblSet=d.vertical?'labels':'header',hc=d.headColor||'';
   const swd='#'+String((P.style&&P.style.tableHeadFill)||'D9D9D9').replace('#','');
-  const TSZ=`<label><b>行の高さ</b><select onchange="${T}.rowH=this.value;save()">${[['','標準'],['n','狭く'],['nn','いちばん狭く']].map(([v,n])=>`<option value="${v}" ${(d.rowH||'')===v?'selected':''}>${n}</option>`).join('')}</select></label><label><b>文字サイズ</b><select onchange="${T}.tsize=this.value;save()">${[['','標準'],['m','少し小さく'],['s','小（詰めて表示）'],['xs','さらに小（1ページに多く）'],['xxs','最小']].map(([v,n])=>`<option value="${v}" ${(d.tsize||'')===v?'selected':''}>${n}</option>`).join('')}</select></label>`;
+  const TSZ=`${d.vertical?'':`<label><b>2列に並べる</b><select onchange="${T}.twoCol=this.value==='1';save();renderSecEd()"><option value="" ${!d.twoCol?'selected':''}>しない</option><option value="1" ${d.twoCol?'selected':''}>する（左がいっぱいになったら右へ）</option></select></label>${d.twoCol?`<label>左の列は<input type="number" min="1" style="width:64px" value="${d.twoColAt||''}" placeholder="${Math.ceil((d.rows||[]).length/2)}" onchange="${T}.twoColAt=Number(this.value)||null;save()">行目まで（空欄＝半分ずつ）</label>`:''}`}<label><b>行の高さ</b><select onchange="${T}.rowH=this.value;save()">${[['','標準'],['n','狭く'],['nn','いちばん狭く']].map(([v,n])=>`<option value="${v}" ${(d.rowH||'')===v?'selected':''}>${n}</option>`).join('')}</select></label><label><b>文字サイズ</b><select onchange="${T}.tsize=this.value;save()">${[['','標準'],['m','少し小さく'],['s','小（詰めて表示）'],['xs','さらに小（1ページに多く）'],['xxs','最小']].map(([v,n])=>`<option value="${v}" ${(d.tsize||'')===v?'selected':''}>${n}</option>`).join('')}</select></label>`;
   const isRad=radioSec(P)&&radioSec(P).data===d;
   const vopt=bi==null?`<div class="vopt">${TSZ}${isRad?`<label><b>使用者の書き出し</b><select onchange="${T}.memberGrid=this.value==='g';save();renderSecEd()"><option value="g" ${d.memberGrid?'selected':''}>表（役割と氏名をマスに並べる）</option><option value="t" ${!d.memberGrid?'selected':''}>文章（、で区切る）</option></select></label>${d.memberGrid?`<label>横に<select onchange="${T}.gridCols=Number(this.value);save()">${[3,4,5,6].map(n=>`<option ${(d.gridCols||4)===n?'selected':''}>${n}</option>`).join('')}</select>人</label>`:''}`:''}</div>`:`<div class="vopt"><label><b>表の向き</b><select onchange="${T}.vertical=this.value==='v';save();renderSecEd()"><option value="h" ${!d.vertical?'selected':''}>横（1件＝1行）</option><option value="v" ${d.vertical?'selected':''}>縦（1件＝1列）</option></select></label>${d.vertical?`<label>横に<select onchange="${T}.perRow=Number(this.value);save()">${[2,3,4,5].map(n=>`<option ${(d.perRow||2)===n?'selected':''}>${n}</option>`).join('')}</select>件で次の段へ</label><label>1ページに<select onchange="${T}.perPage=Number(this.value);save()">${[[2,'2件'],[4,'4件'],[6,'6件'],[8,'8件'],[0,'制限なし']].map(([v,n])=>`<option value="${v}" ${(d.perPage==null?4:d.perPage)===v?'selected':''}>${n}</option>`).join('')}</select>まで</label>`:`<label><b>文字の揃え</b><select onchange="${T}.allCenter=this.value==='c';save();renderSecEd()"><option value="c" ${d.allCenter?'selected':''}>すべて中央</option><option value="k" ${!d.allCenter?'selected':''}>列ごとに設定</option></select></label>`}${TSZ}<label><b>項目名</b><select onchange="${T}.${lblSet}=this.value==='1';save();renderSecEd()"><option value="1" ${showLbl?'selected':''}>出す（${d.vertical?'左端':'1行目'}）</option><option value="0" ${!showLbl?'selected':''}>出さない</option></select></label>${showLbl?`<span class="hcol"><b>色</b><i class="hsw" style="background:${hc&&palMap()[hc]?'#'+palMap()[hc].fill:swd}"></i><select onchange="if(this.value)${T}.headColor=this.value;else delete ${T}.headColor;save();renderSecEd()"><option value="" ${!hc?'selected':''}>標準（グレー）</option>${palList().filter(p=>p.key!=='white').map(p=>`<option value="${p.key}" ${hc===p.key?'selected':''}>${esc(p.name||'色')}</option>`).join('')}</select></span>`:''}<label><input type="checkbox" ${d.num?'checked':''} onchange="${T}.num=this.checked;save();renderSecEd()"> 番号（No.）を付ける</label>${d.num&&!d.vertical?`<label>番号の幅<input type="number" step="0.1" min="0.3" value="${numW(d)}" style="width:64px" title="ほかの列の「幅の比率」と同じ単位です" onchange="${T}.numW=Number(this.value)||null;save();renderSecEd()"></label>`:''}${(d.columns||[]).some(c=>c.img)?`<label><b>写真の大きさ</b><select onchange="${T}.imgSize=this.value;save()">${[['s','小'],['','標準'],['l','大'],['xl','特大']].map(([v,n])=>`<option value="${v}" ${(d.imgSize||'')===v?'selected':''}>${n}</option>`).join('')}</select></label>`:''}<label><b>色分け</b><select onchange="catOn(${T},this.value==='1');save();renderSecEd()"><option value="0" ${!(d.columns||[]).some(c=>c.cat)?'selected':''}>しない</option><option value="1" ${(d.columns||[]).some(c=>c.cat)?'selected':''}>する（区分ごとに色）</option></select></label></div>${(d.columns||[]).some(c=>c.cat)?catEd(d,bi,T):''}`;
   {const ci=(d.columns||[]).findIndex(c=>c.cat);if(ci>=0&&(d.cats||[]).length){let prev=d.cats[0].name,ch=false;(d.rows||[]).forEach(r=>{if(!r[ci]||!d.cats.some(c=>c.name===r[ci])&&!String(r[ci]).trim()){r[ci]=prev;ch=true}prev=r[ci]});if(ch)setTimeout(save,0)}}
