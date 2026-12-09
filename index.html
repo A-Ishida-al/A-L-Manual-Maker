@@ -348,7 +348,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-132</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-133</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31857,9 +31857,25 @@ MAX: 9026 };
             { w: CW - lw, valign: VerticalAlign.TOP, mt: 30, mb: 30 }),
         ],
       }));
+      // 下の本文の「■ 見出し」も、上の項目と同じ「左に見出し・右に内容」の形で並べる
+      let rest = d.body || '';
+      if (rest && d.bodyPlain !== true) {
+        const lines = String(rest).split('\n'), first = lines.findIndex((l) => /^\s*■/.test(l));
+        if (first >= 0) {
+          const head = lines.slice(0, first).join('\n').trim(), groups = [];
+          lines.slice(first).forEach((l) => { const m = /^\s*■\s*(.*)$/.exec(l); if (m) groups.push({ label: m[1].trim(), body: [] }); else groups[groups.length - 1].body.push(l); });
+          groups.forEach((gp) => {
+            const txt = gp.body.join('\n').replace(/^\s*\n|\n\s*$/g, '');
+            rows.push(new TableRow({ children: [
+              cell([P([R('■ ' + gp.label, { bold: true })])], { w: lw, valign: VerticalAlign.TOP, ml: 0, mt: 30, mb: 30 }),
+              cell(txt.trim() ? markup(txt) : [P([R('')])], { w: CW - lw, valign: VerticalAlign.TOP, mt: 30, mb: 30 }) ] }));
+          });
+          rest = head;
+        }
+      }
       const out = [];
       if (rows.length) out.push(fixedTable([lw, CW - lw], rows, { borders: allBorders(NONE) }));
-      if (d.body) { out.push(spacer(160)); out.push(...markup(d.body)); }
+      if (rest) { out.push(spacer(160)); out.push(...markup(rest)); }
       return out;
     }
     function renderText(sec) { return markup((sec.data || {}).body || ''); }
@@ -35793,7 +35809,7 @@ function renderSecEd(){
     <div style="flex:1"></div><button class="sm" onclick="delSec()">このページを削除</button></div></div>`;
   const d=s.data||(s.data={});
   h+=todoCard(s);
-  if(s.kind==='overview')h+=`<div class="card"><h2>実施概要</h2><p class="hint">「■ 名称」などの項目は「基本情報」タブで編集します。下は項目の後に続く注意事項です。</p>${textField('body',d.body,true)}</div>`;
+  if(s.kind==='overview')h+=`<div class="card"><h2>実施概要</h2><p class="hint">「■ 名称」などの項目は「基本情報」タブで編集します。下は項目の後に続く注意事項です。</p>${textField('body',d.body,true)}<label class="stk" style="margin-top:6px"><input type="checkbox" ${d.bodyPlain!==true?'checked':''} onchange="curSec().data.bodyPlain=!this.checked;save()"> 「■ 見出し」の部分も、上の項目（服装など）と同じ「左に見出し・右に内容」の形で並べる</label></div>`;
   else if(s.kind==='text')h+=`<div class="card"><h2>本文</h2>${textField('body',d.body,true)}<div style="margin-top:10px;display:flex;gap:10px;align-items:center"><button class="sm" onclick="toBlocks()">＋ 画像・表も入れられるようにする</button><span class="hint">本文はそのまま残り、下に画像（地図・図面など）や表を足せるようになります</span></div></div>`;
   else if(s.kind==='table'){if(s===radioSec(P)){h+=radioEditor(s);if(d.memberGrid)h+=radioLayoutEditor(s)}h+=tableEditor(d)}
   else if(s.kind==='image')h+=`<div class="card"><h2>画像の上の文章（任意）</h2>${textField('before',d.before)}</div>
