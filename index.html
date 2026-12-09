@@ -85,6 +85,7 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 .orgpv{border:1px solid var(--line);border-radius:8px;padding:10px;background:#fff;margin:0 auto}.orgpv img{width:100%;display:block;cursor:grab;touch-action:none;user-select:none}.orgcv{position:relative}
 .orghl{position:absolute;pointer-events:none;border:3px solid var(--red);border-radius:3px;box-sizing:border-box;background:rgba(200,30,30,.08)}
 .orghl.before{border-width:0 0 0 6px}.orghl.after{border-width:0 6px 0 0}.orghl.bad{border-color:#999;background:rgba(0,0,0,.08)}
+.orgnum{position:absolute;pointer-events:none;transform:translate(6px,-50%);font-size:10px;font-weight:700;color:#1565c0;background:rgba(255,255,255,.92);border:1px solid #90caf9;border-radius:4px;padding:0 3px;line-height:14px;white-space:nowrap}.orgnum.h{transform:translate(-50%,30%);color:#2e7d32;border-color:#a5d6a7}
 .orgghost{position:fixed;z-index:9999;pointer-events:none;background:#404040;color:#fff;font-size:12px;font-weight:600;padding:5px 10px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .lay{position:relative;max-width:100%}.lrow2{display:flex;position:relative}
 .lcell{position:relative;overflow:hidden;background:#eee;border-radius:2px;cursor:grab;flex:0 0 auto}.lcell>img{width:100%;height:100%;object-fit:cover;display:block}
@@ -338,7 +339,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-106</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-107</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -36923,7 +36924,7 @@ function orgEditor(b,bi){
     <div class="orged">${rows||'<p class="hint">項目がありません</p>'}</div>
     <div style="margin:8px 0 12px"><button class="sm" onclick="orgOp(${bi},null,'root')">＋ 一番上に項目を追加</button></div>
     <div class="vopt"><label><b>段の並べ方</b><select onchange="curSec().data.blocks[${bi}].orgLevel=this.value==='lv';save();orgPreview(${bi})"><option value="c" ${!b.orgLevel?'selected':''}>詰める（上の箱のすぐ下に並べる）</option><option value="lv" ${b.orgLevel?'selected':''}>同じ階層の高さをそろえる</option></select></label><label><b>縦の線の長さ（標準）</b><input type="range" min="10" max="80" step="2" value="${b.orgGap??30}" oninput="curSec().data.blocks[${bi}].orgGap=Number(this.value);this.nextElementSibling.textContent=this.value;orgPreview(${bi})" onchange="save()"><span>${b.orgGap??30}</span></label></div>
-    <p class="hint" style="margin:0 0 6px"><b>縦の線</b>にマウスを乗せると ↕ になります。そのまま上下にドラッグすると、その箇所の線だけ伸び縮みします。図の箱をドラッグして、ほかの箱の<b>まん中</b>に落とすとその下に、<b>左右の端</b>に落とすとその横に移動します。</p>
+    <p class="hint" style="margin:0 0 6px"><b>縦の線</b>にマウスを乗せて上下にドラッグすると、その箇所の線だけ伸び縮みします。<b>横の線</b>の上で左右にドラッグすると、その下の箱どうしの間隔が変わります。図の上の青・緑の数字が今の長さです（書き出しには出ません）。図の箱をドラッグして、ほかの箱の<b>まん中</b>に落とすとその下に、<b>左右の端</b>に落とすとその横に移動します。</p>
     <div class="orgpv" id="orgpvw${bi}" style="max-width:${Math.round(760*(b.width||100)/100)}px"><div class="orgcv"><img id="orgpv${bi}" alt="" draggable="false" onpointerdown="orgDragStart(event,${bi})" onpointermove="orgHover(event,${bi})"><div class="orghl" hidden></div></div></div>
     <div class="row" style="margin-top:10px">${sizeCtl(b,bi,'orgpvw'+bi)}</div>`;
 }
@@ -36931,11 +36932,13 @@ function orgHit(b,img,cx,cy){const R=b._rects;if(!R)return null;const r=img.getB
   const n=R.list.find(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h);if(!n)return null;const f=(x-n.x)/n.w;return {n,zone:f<.22?'before':f>.78?'after':'child',k:r.width/R.W}}
 // 線のところを上下にドラッグして、その箱から下の箱までの長さを変える
 function orgGapHit(b,img,cx,cy){const R=b._rects;if(!R||!R.gaps)return null;const r=img.getBoundingClientRect(),x=(cx-r.left)*R.W/r.width,y=(cy-r.top)*R.H/r.height;
-  return R.gaps.find(q=>x>=q.x1&&x<=q.x2&&y>=q.y1-2&&y<=q.y2+2&&(Math.abs(x-q.cx)<14||y>=q.y1+(q.y2-q.y1)/2-8))||null}
-function orgHover(e,bi){const b=curSec().data.blocks[bi],img=e.currentTarget;if(img.dataset.drag)return;img.style.cursor=orgGapHit(b,img,e.clientX,e.clientY)?'ns-resize':orgHit(b,img,e.clientX,e.clientY)?'grab':''}
+  const h=R.gaps.find(q=>q.hg!=null&&x>=q.x1&&x<=q.x2&&Math.abs(y-q.my)<=5&&Math.abs(x-q.cx)>=10);if(h)return {...h,kind:'h'};
+  const v=R.gaps.find(q=>x>=q.x1&&x<=q.x2&&y>=q.y1-2&&y<=q.y2+2&&(Math.abs(x-q.cx)<14||y>=q.y1+(q.y2-q.y1)/2-8));return v?{...v,kind:'v'}:null}
+function orgHover(e,bi){const b=curSec().data.blocks[bi],img=e.currentTarget;if(img.dataset.drag)return;const q=orgGapHit(b,img,e.clientX,e.clientY);img.style.cursor=q?(q.kind==='h'?'ew-resize':'ns-resize'):orgHit(b,img,e.clientX,e.clientY)?'grab':''}
 function orgGapDrag(e,bi,q){const b=curSec().data.blocks[bi],img=e.currentTarget,f=orgFind(b,q.id);if(!f)return;e.preventDefault();
-  const r=img.getBoundingClientRect(),k=b._rects.H/r.height,sy=e.clientY,g0=q.g,tip=document.createElement('div');tip.className='orgghost';document.body.appendChild(tip);img.dataset.drag=1;document.body.style.cursor='ns-resize';
-  const mv=ev=>{const g=Math.round(Math.max(6,Math.min(160,g0+(ev.clientY-sy)*k)));f.n.gap=g;orgPreview(bi);tip.textContent=`「${q.role}」の下の線：${g}`;tip.style.left=ev.clientX+14+'px';tip.style.top=ev.clientY+10+'px'};
+  const H=q.kind==='h',r=img.getBoundingClientRect(),k=b._rects.H/r.height,sx=e.clientX,sy=e.clientY,g0=H?q.hg:q.g,tip=document.createElement('div');tip.className='orgghost';document.body.appendChild(tip);img.dataset.drag=1;document.body.style.cursor=H?'ew-resize':'ns-resize';
+  const mv=ev=>{let g;if(H){g=Math.round(Math.max(0,Math.min(160,g0+(ev.clientX-sx)*k*2)));f.n.hgap=g}else{g=Math.round(Math.max(6,Math.min(160,g0+(ev.clientY-sy)*k)));f.n.gap=g}orgPreview(bi);
+    tip.textContent=H?`「${q.role}」の下の箱どうしの間：${g}`:`「${q.role}」の下の線：${g}`;tip.style.left=ev.clientX+14+'px';tip.style.top=ev.clientY+10+'px'};
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);tip.remove();delete img.dataset.drag;document.body.style.cursor='';save()};
   addEventListener('pointermove',mv);addEventListener('pointerup',up)}
 function orgDragStart(e,bi){
@@ -36969,7 +36972,11 @@ function orgOp(bi,id,op){
   else if(op==='del'){if((n.children||[]).length&&!confirm('「'+(n.role||'この項目')+'」の下の項目もまとめて削除されます。よろしいですか？'))return;arr.splice(i,1)}
   save();renderSecEd();
 }
-function orgPreview(bi){const b=(curSec()&&curSec().data.blocks||[])[bi],img=$('#orgpv'+bi);if(!b||!img||b.type!=='org')return;orgPng(b,true);img.src=b._png?b._png.dataUrl:''}
+function orgPreview(bi){const b=(curSec()&&curSec().data.blocks||[])[bi],img=$('#orgpv'+bi);if(!b||!img||b.type!=='org')return;orgPng(b,true);img.src=b._png?b._png.dataUrl:'';
+  // 線の長さを数字で重ねて表示（編集画面だけ。書き出しには出ない）
+  const cv=img.parentElement;cv.querySelectorAll('.orgnum').forEach(x=>x.remove());const R=b._rects;if(!R||!R.gaps||b.orgShowNum===false)return;
+  const pct=(v,t)=>(v/t*100).toFixed(3)+'%';R.gaps.forEach(q=>{const a=document.createElement('span');a.className='orgnum v';a.textContent='↕'+q.g;a.style.left=pct(q.cx,R.W);a.style.top=pct((q.y1+q.my)/2,R.H);cv.appendChild(a);
+    if(q.hg!=null){const h=document.createElement('span');h.className='orgnum h';h.textContent='↔'+q.hg;h.style.left=pct(q.bx,R.W);h.style.top=pct(q.my,R.H);cv.appendChild(h)}})}
 // 体制図を画像にする（Word・PPT・プレビュー共通）。保存データには入れない（毎回作り直す）
 function orgPng(b,editor){
   const V=OMGen.vars(P),T=t=>OMGen.sub(t,V),F=`"${(P.fonts&&P.fonts.ja)||'Yu Gothic'}", "Hiragino Sans", "Yu Gothic", sans-serif`;
@@ -36978,10 +36985,10 @@ function orgPng(b,editor){
   const wrap=(t,font)=>{g.font=font;const out=[];String(t||'').split('\n').forEach(l=>{let cur='';for(const ch of l){if(g.measureText(cur+ch).width>MAXW-PADX*2&&cur){out.push(cur);cur=ch}else cur+=ch}out.push(cur)});return out};
   const FB=`bold ${FS}px ${F}`,FN=`${FS}px ${F}`;
   const prep=n=>{n._r=wrap(T(n.role),FB);n._n=wrap(T(n.name),FN);g.font=FB;let w=Math.max(...n._r.map(x=>g.measureText(x).width));g.font=FN;w=Math.max(w,...n._n.map(x=>g.measureText(x).width));n._w=Math.max(MINW,Math.min(MAXW,w+PADX*2));n._hh=n._r.length*LH+6;n._h=n._hh+n._n.length*LH+10;(n.children||[]).forEach(prep);
-    const c=n.children||[];n._sw=Math.max(n._w,c.reduce((a,x)=>a+x._sw,0)+GX*Math.max(0,c.length-1))};
+    const c=n.children||[],hx=b.orgLevel?GX:Math.max(0,Number(n.hgap??GX));n._sw=Math.max(n._w,c.reduce((a,x)=>a+x._sw,0)+hx*Math.max(0,c.length-1))};
   const ns=b.nodes||[];if(!ns.length){b._png=null;return}
   ns.forEach(prep);const LV=[];orgEach(ns,(n,d)=>{LV[d]=Math.max(LV[d]||0,n._h)});const Y=[0];for(let d=1;d<LV.length;d++)Y[d]=Y[d-1]+LV[d-1]+GY;
-  const place=(n,x0,d,py)=>{n._x=x0+n._sw/2-n._w/2;n._y=b.orgLevel?Y[d]:py;const c=n.children||[];const tot=c.reduce((a,x)=>a+x._sw,0)+GX*Math.max(0,c.length-1);let x=x0+n._sw/2-tot/2;const ng=b.orgLevel?GY:Math.max(6,Number(n.gap??GY));n._g=ng;const cy=n._y+(b.orgLevel?LV[d]:n._h)+ng;c.forEach(k=>{place(k,x,d+1,cy);x+=k._sw+GX})};
+  const place=(n,x0,d,py)=>{n._x=x0+n._sw/2-n._w/2;n._y=b.orgLevel?Y[d]:py;const c=n.children||[],hx=b.orgLevel?GX:Math.max(0,Number(n.hgap??GX));n._hx=hx;const tot=c.reduce((a,x)=>a+x._sw,0)+hx*Math.max(0,c.length-1);let x=x0+n._sw/2-tot/2;const ng=b.orgLevel?GY:Math.max(6,Number(n.gap??GY));n._g=ng;const cy=n._y+(b.orgLevel?LV[d]:n._h)+ng;c.forEach(k=>{place(k,x,d+1,cy);x+=k._sw+hx})};
   let x=0;ns.forEach(n=>{place(n,x,0,0);x+=n._sw+GX*2});
   let bot=0;orgEach(ns,n=>{bot=Math.max(bot,n._y+n._h)});
   const PAD=4,W=x-GX*2+PAD*2,H=bot+PAD*2;
@@ -36994,9 +37001,9 @@ function orgPng(b,editor){
   orgEach(ns,n=>{g.fillStyle='#fff';g.fillRect(n._x,n._y,n._w,n._h);g.fillStyle=HDR;g.fillRect(n._x,n._y,n._w,n._hh);g.lineWidth=1;g.strokeStyle='#222';g.strokeRect(n._x,n._y,n._w,n._h);
     n._r.forEach((l,j)=>txt(l,n._x+n._w/2,n._y+3+LH*j+LH/2,FB,'#fff'));n._n.forEach((l,j)=>txt(l,n._x+n._w/2,n._y+n._hh+5+LH*j+LH/2,FN,'#000'))});
   const rects=[];orgEach(ns,n=>rects.push({id:n.id,role:T(n.role)||'（役職名なし）',x:n._x+PAD,y:n._y+PAD,w:n._w,h:n._h}));
-  const gaps=[];if(!b.orgLevel)orgEach(ns,n=>{const c=n.children||[];if(!c.length)return;const xs=[n._x+n._w/2,...c.map(k=>k._x+k._w/2)];gaps.push({id:n.id,role:T(n.role)||'',x1:Math.min(...xs)-8+PAD,x2:Math.max(...xs)+8+PAD,y1:n._y+n._h+PAD,y2:Math.min(...c.map(k=>k._y))+PAD,cx:n._x+n._w/2+PAD,g:n._g})});
+  const gaps=[];if(!b.orgLevel)orgEach(ns,n=>{const c=n.children||[];if(!c.length)return;const xs=[n._x+n._w/2,...c.map(k=>k._x+k._w/2)];const y2=Math.min(...c.map(k=>k._y));gaps.push({id:n.id,role:T(n.role)||'',x1:Math.min(...xs)-8+PAD,x2:Math.max(...xs)+8+PAD,y1:n._y+n._h+PAD,y2:y2+PAD,my:y2-(n._g||GY)/2+PAD,cx:n._x+n._w/2+PAD,g:n._g,hg:c.length>1?n._hx:null,bx:c.length>1?(c[0]._x+c[0]._w+c[1]._x)/2+PAD:null})});
   Object.defineProperty(b,'_rects',{value:{W,H,list:rects,gaps},enumerable:false,writable:true,configurable:true});
-  orgEach(ns,n=>{['_r','_n','_w','_h','_hh','_sw','_x','_y','_g'].forEach(k=>delete n[k])});
+  orgEach(ns,n=>{['_r','_n','_w','_h','_hh','_sw','_x','_y','_g','_hx'].forEach(k=>delete n[k])});
   Object.defineProperty(b,'_png',{value:{dataUrl:cv.toDataURL('image/png'),w:Math.round(W),h:Math.round(H)},enumerable:false,writable:true,configurable:true});
 }
 // ---------- 画像ブロック：形をそろえる・トリミング ----------
