@@ -340,7 +340,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-110</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-111</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -37005,7 +37005,9 @@ function orgPng(b,editor){
     const c=n.children||[];n._sw=Math.max(n._w,c.reduce((a,x,i)=>a+x._sw+(i?LG(n,x):0),0))};
   const ns=b.nodes||[];if(!ns.length){b._png=null;return}
   ns.forEach(prep);const LV=[];orgEach(ns,(n,d)=>{LV[d]=Math.max(LV[d]||0,n._h)});const Y=[0];for(let d=1;d<LV.length;d++)Y[d]=Y[d-1]+LV[d-1]+GY;
-  const place=(n,x0,d,py)=>{n._x=x0+n._sw/2-n._w/2;n._y=b.orgLevel?Y[d]:py;const c=n.children||[];const tot=c.reduce((a,x,i)=>a+x._sw+(i?LG(n,x):0),0);let x=x0+n._sw/2-tot/2;const ng=b.orgLevel?GY:Math.max(6,Number(n.gap??GY));n._g=ng;const cy=n._y+(b.orgLevel?LV[d]:n._h)+ng;c.forEach((k,i)=>{if(i){k._lg=LG(n,k);k._lx=x;x+=k._lg}place(k,x,d+1,cy);x+=k._sw})};
+  const place=(n,x0,d,py)=>{n._x=x0+n._sw/2-n._w/2;n._y=b.orgLevel?Y[d]:py;const c=n.children||[];const tot=c.reduce((a,x,i)=>a+x._sw+(i?LG(n,x):0),0);let x=x0+n._sw/2-tot/2;const ng=b.orgLevel?GY:Math.max(6,Number(n.gap??GY));n._g=ng;const cy=n._y+(b.orgLevel?LV[d]:n._h)+ng;c.forEach((k,i)=>{if(i){k._lg=LG(n,k);k._lx=x;x+=k._lg}place(k,x,d+1,cy);x+=k._sw});
+    // 上の箱は、すぐ下の箱たちのまん中に置く（枝の先が広くても三角形のバランスになる）
+    if(c.length){const a=c[0]._x+c[0]._w/2,z=c[c.length-1]._x+c[c.length-1]._w/2;n._x=Math.max(x0,Math.min(x0+n._sw-n._w,(a+z)/2-n._w/2))}};
   let x=0;ns.forEach(n=>{place(n,x,0,0);x+=n._sw+GX*2});
   let bot=0;orgEach(ns,n=>{bot=Math.max(bot,n._y+n._h)});
   const PAD=4,W=x-GX*2+PAD*2,H=bot+PAD*2;
