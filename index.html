@@ -106,7 +106,8 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 .findhit{outline:3px solid #ffcc00!important;outline-offset:1px;box-shadow:0 0 0 6px rgba(255,204,0,.25)!important}
 .lcaps{display:flex}.lcaps input{font-size:12px;padding:4px 6px;text-align:center}
 .impmerge{margin:10px 0 0;padding:10px 12px;background:#fff8e6;border:1px solid #f1d08a;border-radius:8px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px}.impmerge .f{margin:0;display:flex;gap:8px;align-items:center}.impmerge .f span{white-space:nowrap}.impmerge select{width:auto}
-.catEd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:-2px 0 10px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}.tcimg:has(.tcmulti){flex-direction:column;align-items:stretch}.tcimg .tcops.static{position:static;display:flex;justify-content:center;margin-top:4px}.tcmulti{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;width:100%}.tcone{position:relative;flex:1 1 72px;min-width:72px;display:flex;align-items:center;justify-content:center;border:1px solid #eee;border-radius:3px;background:#fff}.tcone img{max-height:100px}.tcone-op{position:absolute;top:2px;left:2px;display:none;gap:2px;flex-wrap:wrap}.tcone:hover .tcone-op{display:flex}.tcone-op .sm{padding:0 4px;font-size:10px;background:#fff}
+.catEd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:-2px 0 10px;padding:6px 10px;background:#f6f8fb;border-radius:6px;font-size:13px}.l2t{display:flex;gap:10px;align-items:center;margin:6px 0 2px}
+.tcimg:has(.tcmulti){flex-direction:column;align-items:stretch}.tcimg .tcops.static{position:static;display:flex;justify-content:center;margin-top:4px}.tcmulti{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;width:100%}.tcone{position:relative;flex:1 1 72px;min-width:72px;display:flex;align-items:center;justify-content:center;border:1px solid #eee;border-radius:3px;background:#fff}.tcone img{max-height:100px}.tcone-op{position:absolute;top:2px;left:2px;display:none;gap:2px;flex-wrap:wrap}.tcone:hover .tcone-op{display:flex}.tcone-op .sm{padding:0 4px;font-size:10px;background:#fff}
 .ietools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.ietools .seg{display:inline-flex;gap:0}.ietools .seg .sm{border-radius:0}.ietools .seg .sm:first-child{border-radius:6px 0 0 6px}.ietools .seg .sm:last-child{border-radius:0 6px 6px 0}.ietools .sm.on{background:#222;color:#fff;border-color:#222}.ieopt{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;margin-bottom:8px;padding:6px 10px;background:#f6f8fb;border-radius:6px}.ieopt[hidden]{display:none}.ieopt select{width:auto}#ieModal .row>button{flex:none;width:auto;padding:8px 18px}.iewrap{position:relative;display:flex;justify-content:center;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px;border-radius:6px;padding:8px}#ieCv{display:block;touch-action:none;box-shadow:0 1px 4px rgba(0,0,0,.2)}#ieSel{position:absolute;border:2px dashed #e53935;background:rgba(229,57,53,.08);pointer-events:none}
 .rlg{margin:0 0 10px;border:1px solid #ccc;border-radius:6px;overflow:hidden}.rlh{background:#e5e5e5;font-weight:700;font-size:13px;padding:5px 10px}.rlr{display:grid;border-top:1px solid #ddd}.rlc{position:relative;padding:5px 8px 22px;border-left:1px solid #eee;font-size:12px;display:flex;flex-direction:column;min-height:44px}.rlc:first-child{border-left:none}.rlc small{color:#888;font-size:10.5px}.rlc.brk{box-shadow:inset 3px 0 0 #1565c0}.rlb{position:absolute;left:6px;bottom:3px;font-size:10px!important;padding:0 5px!important;opacity:.35}.rlc:hover .rlb,.rlc.brk .rlb{opacity:1}
 .ogap{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#666;white-space:nowrap}.ogap input{width:52px;padding:2px 4px}
@@ -342,7 +343,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-117</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-118</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35785,7 +35786,7 @@ function blocksEditor(d){
   bl.forEach((b,bi)=>{
     h+=`<div class="card" data-dnd="mblk" data-i="${bi}"><h2><span class="dh" draggable="true" title="ドラッグで並べ替え">⠿</span>${BLK_LABEL[b.type]||b.type}<span style="flex:1"></span>
       <button class="ghost sm" onclick="blkMv(${bi},-1)">↑</button><button class="ghost sm" onclick="blkMv(${bi},1)">↓</button><button class="ghost sm" onclick="blkDel(${bi})">削除</button></h2>`;
-    if(b.type==='text')h+=textField('body',b.body,false,bi);
+    if(b.type==='text'){h+=textField('body',b.body,false,bi);if(listLines(b.body).length>=2)h+=`<div class="l2t"><button class="sm" onclick="listToTable(${bi})">▦ ①②…の箇条書きを表にする</button><span class="hint">「① 名前：説明」の行を、名前と説明の列に分けた表に変えて見やすくします</span></div>`}
     else if(b.type==='table')h+=tableEditor(b,bi);
     else if(b.type==='image')h+=layEditor(b,bi);
     if(b.type==='image')h+=`<div class="pasteZone" data-paste="blk" data-bi="${bi}"><b>スクリーンショットを貼り付け：</b>この枠をクリックして ⌘V／画像ファイルをここにドラッグ<button class="sm" onclick="event.stopPropagation();pasteFromClipboard('blk',${bi})">クリップボードから貼り付け</button></div>`;
@@ -36034,6 +36035,19 @@ async function tcSetItems(at,items){if(!items.length)return tcSet(at,null);tcSet
 async function tcAdd(at,imgs){const v=tcCell(at),its=v&&v.dataUrl?tcItems(v).slice():[];its.push(...imgs);await tcSetItems(at,its)}
 function tcMove(at,j,d){const its=tcItems(tcCell(at)).slice(),i=j+d;if(i<0||i>=its.length)return;[its[j],its[i]]=[its[i],its[j]];tcSetItems(at,its)}
 function tcDelOne(at,j){const its=tcItems(tcCell(at)).slice();its.splice(j,1);tcSetItems(at,its)}
+// 「① 名前（記号）：説明」の箇条書き → 表
+function listLines(t){return String(t||'').split('\n').map((l,i)=>({l,i})).filter(x=>/^\s*([①-⑳]|\d+[.．)）]|・)\s*[^：:]{1,60}[：:]/.test(x.l))}
+function listToTable(bi){const bl=curSec().data.blocks,b=bl[bi],lines=String(b.body||'').split('\n'),hit=listLines(b.body);if(hit.length<2)return;
+  const s0=hit[0].i;let e0=s0;while(e0+1<lines.length&&(hit.some(x=>x.i===e0+1)||(lines[e0+1].trim()&&!/^\s*(■|※|【)/.test(lines[e0+1])&&!hit.some(x=>x.i>e0+1&&false))))e0++;
+  // 続きの行（説明の折り返し）も同じ項目に含める
+  const items=[];for(let i=s0;i<=e0;i++){const l=lines[i];const m=/^\s*([①-⑳]|\d+[.．)）]|・)\s*([^：:]{1,60})[：:]\s*(.*)$/.exec(l);if(m)items.push({no:m[1]==='・'?'':m[1].replace(/[.．)）]$/,''),name:m[2].trim(),desc:m[3].trim()});else if(items.length)items[items.length-1].desc+=(items[items.length-1].desc?'\n':'')+l.trim()}
+  if(!confirm(items.length+'行の箇条書きを表に変えますか？（「1つ戻す」で元に戻せます）'))return;
+  const code=items.map(x=>{const m=/^(.*?)[（(]([A-Za-zＡ-Ｚ][A-Za-zＡ-Ｚ・,、\s]*)[）)]\s*$/.exec(x.name);return m?{...x,name:m[1].trim(),code:m[2].trim()}:x}),hasCode=code.some(x=>x.code),hasNo=code.some(x=>x.no);
+  const cols=[...(hasNo?[{name:'No.',w:0.6,align:'center',manual:true}]:[]),{name:'エリア',w:2.4,align:'left'},...(hasCode?[{name:'図の記号',w:1,align:'center'}]:[]),{name:'内容',w:6,align:'left'}];
+  const rows=code.map(x=>[...(hasNo?[x.no]:[]),x.name,...(hasCode?[x.code||'']:[]),x.desc]);
+  const before=lines.slice(0,s0).join('\n').replace(/\s+$/,''),after=lines.slice(e0+1).join('\n').replace(/^\s+/,'');
+  const nb=[];if(before.trim())nb.push({type:'text',body:before});nb.push({type:'table',header:true,firstColShade:!hasNo,columns:cols,rows,tsize:'',rowH:''});if(after.trim())nb.push({type:'text',body:after});
+  bl.splice(bi,1,...nb);save();renderSecEd();toast('箇条書きを表にしました')}
 function tcTable(at){const [bi]=at.split('|');return bi===''?curSec().data:curSec().data.blocks[+bi]}
 function tcSet(at,im){const [,ri,k]=at.split('|').map(Number),t=tcTable(at);if(!t.rows[ri])return;t.rows[ri][k]=im||'';save();renderSecEd()}
 async function tcPick(at,inp){const fs=[...inp.files];if(!fs.length)return;const all=[];for(const f of fs){try{all.push(...await readImages(f))}catch(e){console.error('[OMG img]',e);toast(readErrMsg(e,f.name))}}if(all.length)await tcAdd(at,all)}
