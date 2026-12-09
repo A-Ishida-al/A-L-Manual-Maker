@@ -348,7 +348,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-133</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-134</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -36065,9 +36065,12 @@ async function copyVar(el,k){const t='{{'+k+'}}';try{await navigator.clipboard.w
   el.classList.add('done');setTimeout(()=>el.classList.remove('done'),900);toast(t+' をコピーしました（本文で ⌘V）')}
 // 編集画面の表：書き出しと同じ幅の比率で並べる／番号の列
 function numW(d){const t=(d.columns||[]).reduce((a,c)=>a+(Number(c.w)||1),0);return Number(d.numW)||Math.round(Math.max(0.9,t*0.06)*10)/10}
-function edCols(d,lead,tail){const cols=d.columns||[];if(d.vertical)return '';const tot=cols.reduce((a,c)=>a+(Number(c.w)||1),0)||1,TP=tail?86:0;// 右端の操作ボタンは固定幅、残りを幅の比率で分ける
-  const fr=x=>`calc((100% - ${TP}px) * ${x.toFixed(4)})`,all=tot+(lead?numW(d):0);
-  return `<colgroup>${lead?`<col style="width:${fr(numW(d)/all)}">`:''}${cols.map(c=>`<col style="width:${fr((Number(c.w)||1)/all)}">`).join('')}${tail?`<col style="width:${TP}px">`:''}</colgroup>`}
+function edCols(d,lead,tail){const cols=d.columns||[];if(d.vertical)return '';const tot=cols.reduce((a,c)=>a+(Number(c.w)||1),0)||1,TP=tail?86:0;// 右端の操作ボタンは固定幅、残りを幅の比率で分ける（実際の幅は edFr で設定）
+  const all=tot+(lead?numW(d):0),fr=x=>`data-fr="${x.toFixed(4)}" style="width:${(x*100*0.92).toFixed(2)}%"`;
+  return `<colgroup data-tp="${TP}">${lead?`<col ${fr(numW(d)/all)}>`:''}${cols.map(c=>`<col ${fr((Number(c.w)||1)/all)}>`).join('')}${tail?`<col style="width:${TP}px">`:''}</colgroup>`}
+function edFr(tb){const cg=tb.querySelector('colgroup[data-tp]');if(!cg)return;const W=tb.clientWidth,TP=Number(cg.dataset.tp)||0;if(!W)return;cg.querySelectorAll('col[data-fr]').forEach(c=>{c.style.width=Math.floor((W-TP)*Number(c.dataset.fr))+'px'})}
+const EDFR_RO=new ResizeObserver(es=>es.forEach(e=>edFr(e.target)));
+new MutationObserver(()=>{document.querySelectorAll('table.edfix:not([data-fro])').forEach(tb=>{tb.dataset.fro=1;edFr(tb);EDFR_RO.observe(tb)})}).observe(document.documentElement,{childList:true,subtree:true});
 function edNums(d){const cols=d.columns||[],ci=cols.findIndex(c=>c.cat),cnt={};return (d.rows||[]).map(r=>{if(!r.some((v,i)=>!(cols[i]||{}).cat&&v&&(typeof v==='object'?v.dataUrl:String(v).trim())))return '';const k=ci>=0?String(r[ci]||''):'';cnt[k]=(cnt[k]||0)+1;return cnt[k]})}
 // 入力した時点で番号を振り直す（空の行には番号なし）
 document.addEventListener('change',e=>{const tr=e.target.closest&&e.target.closest('tr[data-dnd="tbl"]');if(!tr)return;const tb=tr.closest('table');if(!tb||!tb.querySelector('.ednum'))return;
