@@ -366,7 +366,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.10-140</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.10-141</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35092,7 +35092,7 @@ async function pullImages(p) {
     objs.forEach((o) => { o.dataUrl = d || ''; o._hl = (d || '').length });
   }));
 }
-function bodyJson(p) { return JSON.stringify(p, function (k, v) { if (k === 'dataUrl' && typeof v === 'string' && v.startsWith('data:') && this && this._h) return ''; if (k === 'crev' || k === 'dirty') return undefined; return v }) }
+function bodyJson(p) { return JSON.stringify(p, function (k, v) { if (k === 'dataUrl' && typeof v === 'string' && v.startsWith('data:') && this && this._h) return ''; if (k === 'crev' || k === 'dirty' || k === 'dv140') return undefined; return v }) }
 
 // ---------- 作業データの保存・読み込み（本文は800KBごとに分けて保存） ----------
 const ENTRY_DROP = ['createdBy', 'createdByName', 'createdAt', 'updatedAt', 'updatedBy', 'updatedByName', 'rev', 'parts', 'sid'];
@@ -35326,7 +35326,9 @@ async function libSnap(snap) {
     const first = !cloudReady; cloudReady = true;
     const id = curEntryId(), ent = id && CLIB.find((x) => x.id === id);
     if (ent && (ent.rev || 0) > (P.meta.crev || 0) && ent.sid !== SID && !CSAVE.busy) {
-      if (first && P.meta.dirty) showConflict(); // この端末に共有へ保存できていない変更がある → 上書きせずに選んでもらう
+      let legacy = false; // v140より前の版で保存できなかった変更が端末に残っているか（1回だけ確認）
+      if (first && !P.meta.dirty && !P.meta.dv140) { P.meta.dv140 = 1; try { const pick = (x) => JSON.stringify({ i: x.info, s: x.sections, c: x.schedule }); const cur = await cloudGet(id); if (cur && pick(JSON.parse(bodyJson(cur))) !== pick(JSON.parse(bodyJson(P)))) legacy = true } catch (e) { } }
+      if (first && (P.meta.dirty || legacy)) showConflict(); // この端末に共有へ保存できていない変更がある → 上書きせずに選んでもらう
       else if (!CSAVE.timer || first) { await reloadCurrent(id); if (!first) toast((ent.updatedByName || 'ほかの人') + 'さんの更新を反映しました') }
       else showConflict();
     } else if (first && id && !ent) cloudAuto(); // 端末にあったデータを共有に上げる
