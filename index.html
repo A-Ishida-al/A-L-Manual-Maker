@@ -366,7 +366,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.09-139</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.10-140</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35092,7 +35092,7 @@ async function pullImages(p) {
     objs.forEach((o) => { o.dataUrl = d || ''; o._hl = (d || '').length });
   }));
 }
-function bodyJson(p) { return JSON.stringify(p, function (k, v) { if (k === 'dataUrl' && typeof v === 'string' && v.startsWith('data:') && this && this._h) return ''; if (k === 'crev') return undefined; return v }) }
+function bodyJson(p) { return JSON.stringify(p, function (k, v) { if (k === 'dataUrl' && typeof v === 'string' && v.startsWith('data:') && this && this._h) return ''; if (k === 'crev' || k === 'dirty') return undefined; return v }) }
 
 // ---------- 作業データの保存・読み込み（本文は800KBごとに分けて保存） ----------
 const ENTRY_DROP = ['createdBy', 'createdByName', 'createdAt', 'updatedAt', 'updatedBy', 'updatedByName', 'rev', 'parts', 'sid'];
@@ -35144,35 +35144,71 @@ function cloudAuto() {
   if (!(CLOUD && me && cloudReady) || !curEntryId()) return;
   if (P.meta && P.meta.pristine) return; // 開いただけの白紙（まだ何も入力していない）は共有に保存しない
   if (!canEdit()) { roBar(); return }
-  clearTimeout(CSAVE.timer); CSAVE.timer = setTimeout(cloudAutoRun, 2000); cloudStatus('保存待ち…');
+  P.meta.dirty = 1; // 共有に保存できるまで「未保存」の印（次に開いたとき、ほかの人の版で上書きしないため）
+  clearTimeout(CSAVE.timer); CSAVE.timer = setTimeout(cloudAutoRun, 2000); if (!CSAVE.err) cloudStatus('保存待ち…');
 }
+// 保存できなかった理由（日本語）
+function cloudErrText(e) {
+  const c = (e && (e.code || e.message)) || '';
+  const m = {
+    'permission-denied': '共有に書き込む権限がありません。メンバーに追加された直後の場合は、ページを再読み込みしてからもう一度保存してください。続く場合はオーナーに「閲覧・編集」の権限になっているか確認してもらってください。',
+    'unauthenticated': 'ログインが切れています。ページを再読み込みして、ログインし直してください。',
+    'unavailable': '共有のサーバーと通信できません。ネットワーク（社内Wi-Fi・VPN・セキュリティソフト）を確認してください。',
+    'deadline-exceeded': '通信に時間がかかりすぎて保存できませんでした。ネットワークを確認してください。',
+    'resource-exhausted': '保存の回数か容量の上限に達しました。少し待ってからもう一度保存してください。',
+    'invalid-argument': 'データの形が正しくないため保存できませんでした。「不具合を報告」から報告ファイルを送ってください。',
+    'failed-precondition': '通信の状態が不安定なため保存できませんでした。ページを再読み込みしてください。'
+  };
+  return m[c] || ('保存できませんでした（' + c + '）。ページを再読み込みしてもう一度保存してください。続く場合は「不具合を報告」から報告ファイルを送ってください。');
+}
+// 保存エラーを共有側に記録（オーナーが「メンバー」画面のログイン記録で確認できる）
+const ERRLOGGED = {};
+function logCloudErr(e) {
+  try {
+    const c = (e && (e.code || e.message)) || 'unknown'; if (!fdb || !me) return;
+    if (ERRLOGGED[c] && Date.now() - ERRLOGGED[c] < 600000) return; ERRLOGGED[c] = Date.now();
+    const v = ((document.getElementById('appVer') || {}).textContent || '');
+    fdb.collection('logins').add({ email: me.email, name: me.name, at: firebase.firestore.FieldValue.serverTimestamp(), kind: 'saveErr', code: String(c).slice(0, 80), msg: String((e && e.message) || '').slice(0, 300), ver: v, data: curEntryId() || '', ua: navigator.userAgent.slice(0, 200) }).catch(() => { });
+  } catch (x) { }
+}
+// 戻り値 true＝共有に保存できた（または保存するものがない）／false＝できなかった
 async function cloudAutoRun(force) {
-  CSAVE.timer = null;
-  if (!(CLOUD && me && cloudReady)) return;
-  const id = curEntryId(); if (!id) return;
-  if (P.meta && P.meta.pristine) return;
-  if (CSAVE.busy) { CSAVE.timer = setTimeout(cloudAutoRun, 800); return }
+  CSAVE.timer = null; clearTimeout(CSAVE.retry);
+  if (!(CLOUD && me && cloudReady)) return false;
+  const id = curEntryId(); if (!id) return true;
+  if (P.meta && P.meta.pristine) return true;
+  if (CSAVE.busy) { CSAVE.timer = setTimeout(cloudAutoRun, 800); return false }
   const ent = CLIB.find((x) => x.id === id);
-  if (!canEdit()) { roBar(); return }
+  if (!canEdit()) { roBar(); return false }
   CSAVE.busy = true; cloudStatus('保存中…');
   try {
     const entry = { id, kind: 'history', name: P.info.eventName || '（無題）', date: new Date().toISOString(), last: CSAVE.last || (ent && ent.last) || '', ...summary(P) };
     if (P.meta.basedOn) entry.basedOn = P.meta.basedOn;
     await pushImages(P);
     const j = bodyJson(P);
-    if (!force && ent && CSAVE.json[id] === j && (ent.last || '') === entry.last && ent.name === entry.name) { cloudStatus('共有に保存済み'); return }
+    if (!force && ent && CSAVE.json[id] === j && (ent.last || '') === entry.last && ent.name === entry.name) { delete P.meta.dirty; saveLocalOnly(); CSAVE.err = null; cloudStatus('共有に保存済み'); return true }
     const r = await cloudPut(entry, P, { rev: P.meta.crev != null ? P.meta.crev : (ent ? ent.rev : null) });
-    P.meta.crev = r.rev; CSAVE.json[id] = r.json; CSAVE.last = '';
+    P.meta.crev = r.rev; CSAVE.json[id] = r.json; CSAVE.last = ''; delete P.meta.dirty;
     saveLocalOnly();
+    if (CSAVE.err) toast('共有に保存できました'); CSAVE.err = null;
     cloudStatus('共有に保存済み ' + new Date().toTimeString().slice(0, 5));
+    return true;
   } catch (e) {
     if (e && e.code === 'conflict') showConflict();
     else if (e && e.code === 'readonly') roBar();
-    else { console.error(e); cloudStatus('保存できませんでした（' + (e.code || e.message) + '）', true) }
+    else {
+      console.error('共有への保存に失敗', e); logCloudErr(e);
+      const first = !CSAVE.err; CSAVE.err = e;
+      cloudStatus('共有に保存できていません（' + (e.code || e.message) + '）・この端末には残っています', true);
+      if (first) toast('共有に保存できませんでした。' + cloudErrText(e));
+      // 通信の問題などは時間をおいて自動でやり直す
+      if (!['permission-denied', 'unauthenticated', 'invalid-argument'].includes(e && e.code)) CSAVE.retry = setTimeout(() => cloudAutoRun(), 20000);
+    }
+    return false;
   } finally { CSAVE.busy = false }
 }
 function saveLocalOnly() { const js = JSON.stringify(P); idbPut(LS_KEY, js).catch(() => { }) }
-async function cloudFlush() { if (CSAVE.timer) { clearTimeout(CSAVE.timer) } await cloudAutoRun() }
+async function cloudFlush() { if (CSAVE.timer) { clearTimeout(CSAVE.timer); CSAVE.timer = null } for (let i = 0; i < 150 && CSAVE.busy; i++) await new Promise((r) => setTimeout(r, 200)); return await cloudAutoRun() }
 
 // ほかの人のデータを開いているとき
 function roBar() {
@@ -35290,9 +35326,11 @@ async function libSnap(snap) {
     const first = !cloudReady; cloudReady = true;
     const id = curEntryId(), ent = id && CLIB.find((x) => x.id === id);
     if (ent && (ent.rev || 0) > (P.meta.crev || 0) && ent.sid !== SID && !CSAVE.busy) {
-      if (!CSAVE.timer || first) { await reloadCurrent(id); if (!first) toast((ent.updatedByName || 'ほかの人') + 'さんの更新を反映しました') }
+      if (first && P.meta.dirty) showConflict(); // この端末に共有へ保存できていない変更がある → 上書きせずに選んでもらう
+      else if (!CSAVE.timer || first) { await reloadCurrent(id); if (!first) toast((ent.updatedByName || 'ほかの人') + 'さんの更新を反映しました') }
       else showConflict();
     } else if (first && id && !ent) cloudAuto(); // 端末にあったデータを共有に上げる
+    else if (first && id && ent && P.meta.dirty && (ent.rev || 0) <= (P.meta.crev || 0)) cloudAuto(); // 前回保存できなかった変更を上げ直す
     roBar(); if (TAB === 'lib') renderLib();
     if (first) cloudStatus(!canEdit() ? '閲覧のみ' : '共有に保存済み');
 }
@@ -35346,7 +35384,7 @@ async function loadLogins() {
   const L = $('#loginLog'); L.innerHTML = '<li class="hint">読み込み中…</li>';
   try {
     const s = await fdb.collection('logins').orderBy('at', 'desc').limit(40).get(); const rows = []; s.forEach((d) => rows.push(d.data()));
-    L.innerHTML = rows.map((r) => { const t = r.at && r.at.toDate ? r.at.toDate() : null, inv = !!roleOf(r.email); return `<li><b>${esc(r.name || r.email)}</b> <span class="hint">${esc(r.email)}　${t ? esc(t.toLocaleString('ja-JP')) : ''}</span>${inv ? '' : ' <span class="pill" style="background:#fde8e8;color:var(--red)">招待外</span>'}</li>` }).join('') || '<li class="hint">まだ記録がありません</li>';
+    L.innerHTML = rows.map((r) => { const t = r.at && r.at.toDate ? r.at.toDate() : null, inv = !!roleOf(r.email); if (r.kind === 'saveErr') return `<li><b>${esc(r.name || r.email)}</b> <span class="pill" style="background:#fde8e8;color:var(--red)">共有への保存エラー：${esc(r.code || '')}</span> <span class="hint">${t ? esc(t.toLocaleString('ja-JP')) : ''}　${esc(r.ver || '')}</span></li>`; return `<li><b>${esc(r.name || r.email)}</b> <span class="hint">${esc(r.email)}　${t ? esc(t.toLocaleString('ja-JP')) : ''}</span>${inv ? '' : ' <span class="pill" style="background:#fde8e8;color:var(--red)">招待外</span>'}</li>` }).join('') || '<li class="hint">まだ記録がありません</li>';
   } catch (e) { L.innerHTML = `<li class="hint">読み込めませんでした（${esc(e.code || e.message)}）</li>` }
 }
 
@@ -36359,7 +36397,7 @@ async function exportManualPpt(){
 async function saveNow(){
   ensureMeta(P);
   if(String(P.meta.id).startsWith('tpl_')){await saveAsTemplate();return}
-  if(CLOUD){if(!canEdit()){toast(isMember()?'閲覧のみの権限のため、共有には保存できません':'メンバーに登録されていないため、共有には保存できません');return}await cloudFlush();toast('保存しました（作業データ一覧に入っています）');return}
+  if(CLOUD){if(!canEdit()){toast(isMember()?'閲覧のみの権限のため、共有には保存できません':'メンバーに登録されていないため、共有には保存できません');return}const ok=await cloudFlush();if(ok)toast('共有に保存しました（作業データ一覧に入っています）');else if(CSAVE.err)alert('共有に保存できませんでした。\n\n'+cloudErrText(CSAVE.err)+'\n\n変更内容はこのパソコンのブラウザには残っています。');else toast('まだ保存できていません。表示されている案内に従ってください');return}
   await saveToHistoryNow(true);
 }
 // ファイル版：変更があれば作業データ一覧にも自動保存（5秒後）
