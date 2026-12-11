@@ -366,7 +366,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.11-142</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.11-143</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31042,7 +31042,7 @@ MAX: 9026 };
 `■ 指示系統
 ・現場の最終判断は運営統括（{{運営統括}}）が行います。
 ・各エリアのスタッフはエリア担当ADの指示で動き、判断に迷うことはADを通して運営統括へ確認してください。
-・トランシーバーの系統は「トランシーバー系統」を参照してください。`,
+・トランシーバー・インカムの系統は「トランシーバー・インカム系統」を参照してください。`,
 
     stdLoadin:
 `■ 搬入・施工
@@ -31288,9 +31288,9 @@ MAX: 9026 };
         [['NO.', 0.8, 'center'], ['役割／ポジション', 2.5, 'left'], ['所属（敬称略）', 2.5, 'left'], ['氏名（敬称略）', 2.5, 'left'], ['備考', 2, 'left']],
         [['1', '主催', '{{主催}}', '', ''], ['2', '運営統括（D）', 'A&L', '{{運営統括}}', ''], ['3', '制作', 'A&L', '{{制作担当}}', ''], ['4', '進行', '', '', ''], ['5', '受付（AD）', '', '', ''], ['6', '受付ST', '', '', ''], ['7', '誘導（AD）', '', '', ''], ['8', '誘導ST', '', '', '']],
         '', '※本リストは点呼名簿を兼ねます。避難時はエリアごとに点呼し、ADが人数を運営統括へ報告。')),
-      stdRadio: () => S('table', '体制・連絡', 'トランシーバー系統', tbl(
-        [['系統', 1.1, 'center'], ['用途', 2, 'left'], ['使用者（役割・氏名）', 4.5, 'left'], ['予備（2台持ち）', 2.8, 'left'], ['備考', 1.6, 'left']],
-        [['系統1', '〔用途（例：全体）〕', '', '', ''], ['系統2', '〔用途（例：進行）〕', '', '', ''], ['系統3', '〔用途（例：誘導）〕', '', '', '']],
+      stdRadio: () => S('table', '体制・連絡', 'トランシーバー・インカム系統', tbl(
+        [['使用機器・系統', 2.2, 'left'], ['用途', 2, 'left'], ['使用者（役割・氏名）', 4.5, 'left'], ['予備（2台持ち）', 2.8, 'left'], ['備考', 1.6, 'left']],
+        [['トランシーバー：系統1', '〔用途（例：全体）〕', '', '', ''], ['トランシーバー：系統2', '〔用途（例：進行）〕', '', '', ''], ['トランシーバー：系統3', '〔用途（例：誘導）〕', '', '', ''], ['インカム', '〔用途（例：ステージ進行）〕', '', '', '']],
         '', '※トランシーバーは開場前に受け取り、チャンネルと電池残量を確認してください。\n※撤収後は必ず返却してください。')),
       stdContacts: () => S('table', '体制・連絡', '緊急連絡先一覧', tbl(
         [['区分', 2, 'left'], ['連絡先／担当', 3, 'left'], ['電話番号', 2, 'left'], ['備考', 3, 'left']],
@@ -31348,7 +31348,7 @@ MAX: 9026 };
     positions: 'ポジション別 業務定義', floor: 'ブース図面', guide: '誘導計画', crowd: '混雑時対応・待機列運用', distribution: '配布物 一覧',
     bento: 'お弁当', staff: 'スタッフリスト', sign: 'サイン計画', equipment: '備品リスト', rules: '接客・応対ルール', emergency: '緊急時対応',
     trouble: 'トラブル対応', memo: 'メモ',
-    stdVenue: '会場情報・アクセス（標準）', stdOrg: '運営体制図（標準）', stdStaff: '関係者・スタッフリスト（標準）', stdRadio: 'トランシーバー系統（標準）', stdLayout: '会場レイアウト（標準）', stdBackyard: '控室・バックヤード（標準）', stdRunsheet: '進行表（標準）',
+    stdVenue: '会場情報・アクセス（標準）', stdOrg: '運営体制図（標準）', stdStaff: '関係者・スタッフリスト（標準）', stdRadio: 'トランシーバー・インカム系統（標準）', stdLayout: '会場レイアウト（標準）', stdBackyard: '控室・バックヤード（標準）', stdRunsheet: '進行表（標準）',
     stdReception: '受付業務（標準）', stdGuide: '誘導・待機列業務（標準）', stdStage: 'ステージ進行（標準）', stdSign: '制作物・サイン計画（標準）', stdRules: 'スタッフ留意事項・服装（標準）', stdDisaster: '地震・災害時対応（標準）', free: '自由ページ（文章）', freeTable: '自由ページ（表）', freeImage: '自由ページ（画像）', freeBlocks: '自由ページ（文章・表・画像を自由に並べる）',
   };
 
@@ -31487,7 +31487,7 @@ MAX: 9026 };
       const names = [sys]; if (use && !/^〔.*〕$/.test(use)) names.unshift(use.replace(/[（(].*?[）)]/g, '').trim() || use);
       names.forEach((n) => {
         if (seen.has(n)) return; seen.add(n);
-        out.push({ key: '系統:' + n, value: sys + (use && n === sys && !/^〔.*〕$/.test(use) ? '' : ''), sys, use });
+        out.push({ key: '系統:' + n, value: sys.replace(/^トランシーバー\s*[：:]\s*/, ''), sys, use }); // 本文は「トランシーバーの{{系統:…}}」と書くので、機器名は外す
         out.push({ key: 'メンバー:' + n, value: mem, sys, use });
       });
     });
@@ -32059,7 +32059,7 @@ MAX: 9026 };
       const widths = Array(m).fill(Math.floor(CW / m)); widths[m - 1] = CW - widths[0] * (m - 1);
       const M = { mt: tblTight(d) ? 14 : 30, mb: tblTight(d) ? 14 : 30, ml: 60, mr: 60 }, trs = [];
       memberParse(d).forEach((g) => {
-        const head = [R(g.sys, { size: ts, bold: true, color: TBL_HEAD_T }), R(g.use ? '　' + g.use : '', { size: ts, bold: true, color: TBL_HEAD_T })];
+        const head = [R(g.sys, { size: ts, bold: true, color: TBL_HEAD_T }), R(g.use && !g.sys.includes('（' + g.use + '）') && !/^〔.*〕$/.test(g.use) ? '　' + g.use : '', { size: ts, bold: true, color: TBL_HEAD_T })];
         if (g.note) head.push(R('　' + g.note, { size: rs, color: TBL_HEAD_T }));
         trs.push(new TableRow({ cantSplit: true, children: [cell([P(head, { size: ts, line: tl })], { w: CW, colSpan: m, fill: headFill(d), ...M })] }));
         const mem = g.mem.length ? g.mem : [{ role: '（まだ割り当てがありません）', name: '' }];
@@ -36126,6 +36126,17 @@ function splitStaffRadio(p){const i=(p.sections||[]).findIndex(s=>s.kind==='tabl
   p.sections.forEach((x,j)=>{if(j!==i&&j!==i+1)fix(x)})}
 // ---------- トランシーバー系統 ↔ 関係者・スタッフリストの連動 ----------
 const colIx=(cols,re)=>(cols||[]).findIndex(c=>re.test(String(c.name||'')));
+// トランシーバー系統 → トランシーバー・インカム系統（1回だけ）：項目名「使用機器・系統」、系統名に「トランシーバー：」を付け、「インカム」を追加
+function radioDevMig(p){if(p.meta.radioDev)return;p.meta.radioDev=1;try{const R=radioSec(p);if(!R||!R.data)return;const d=R.data,c0=(d.columns||[])[0];if(!c0||!/^系統$/.test(String(c0.name||'').trim()))return;
+  if(/^トランシーバー系統/.test(R.title||''))R.title=R.title.replace(/^トランシーバー系統/,'トランシーバー・インカム系統');
+  c0.name='使用機器・系統';c0.align='left';c0.w=Math.max(Number(c0.w)||1,2.2);
+  const ui=colIx(d.columns,/用途/),ren={};
+  (d.rows||[]).forEach(r=>{const o=String(r[0]||'').trim();if(!o||/トランシーバー|インカム/.test(o))return;const u=ui>=0?String(r[ui]||'').replace(/\n/g,' ').trim():'';
+    const n='トランシーバー：'+o+(u&&!/^〔.*〕$/.test(u)&&!/[（(]/.test(o)?'（'+u+'）':'');ren[o]=n;r[0]=n});
+  Object.values(d.radioAsg||{}).forEach(a=>{if(a&&ren[a.main])a.main=ren[a.main];if(a&&ren[a.sub])a.sub=ren[a.sub]});
+  if(d.radioBreak){const nb={};Object.entries(d.radioBreak).forEach(([k,v])=>{nb[ren[k]||k]=v});d.radioBreak=nb}
+  if(!(d.rows||[]).some(r=>/インカム/.test(String(r[0]||'')))){const r=Array((d.columns||[]).length).fill('');r[0]='インカム';(d.rows=d.rows||[]).push(r)}
+}catch(e){console.warn(e)}}
 function radioSec(p){return p&&(p.sections||[]).find(x=>x.kind==='table'&&/^トランシーバー/.test(x.title||'')&&colIx(x.data&&x.data.columns,/使用者/)>=0)}
 function staffSec(p){const r=radioSec(p);return p&&(p.sections||[]).find(x=>x!==r&&x.kind==='table'&&/スタッフ|関係者/.test(x.title||'')&&colIx(x.data&&x.data.columns,/氏名|名前/)>=0)}
 function staffPeople(p){const S=staffSec(p);if(!S)return [];const c=S.data.columns,ir=colIx(c,/役割|ポジション|担当/),ik=colIx(c,/区分|部署|チーム|職種/),io=colIx(c,/所属|会社/),inm=colIx(c,/氏名|名前/),seen=new Set(),out=[];
@@ -36150,7 +36161,7 @@ function radBreak(sys,key){const d=radioSec(P).data;d.radioBreak=d.radioBreak||{
 function radioLayoutEditor(sec){const d=sec.data,m=Math.max(2,Math.min(6,Number(d.gridCols)||4)),V=OMGen.vars(P),T=t=>OMGen.sub(t,V);
   const html=radMembers(d).map(g=>{const br=(d.radioBreak||{})[g.sys]||[];let rows=[],cur=[];
     g.mem.forEach((x,i)=>{if(cur.length&&(cur.length>=m||br.includes(x.key))){rows.push(cur);cur=[]}cur.push(x)});if(cur.length)rows.push(cur);
-    return `<div class="rlg"><div class="rlh">${esc(g.sys)}　${esc(g.use)}</div>${rows.length?rows.map((r,ri)=>`<div class="rlr" style="grid-template-columns:repeat(${m},1fr)">${r.map((x,k)=>{const on=br.includes(x.key),can=!(ri===0&&k===0);
+    return `<div class="rlg"><div class="rlh">${esc(g.sys)}${g.use&&!g.sys.includes('（'+g.use+'）')?'　'+esc(g.use):''}</div>${rows.length?rows.map((r,ri)=>`<div class="rlr" style="grid-template-columns:repeat(${m},1fr)">${r.map((x,k)=>{const on=br.includes(x.key),can=!(ri===0&&k===0);
       return `<div class="rlc ${on?'brk':''}"><small>${esc(T(x.role))}${x.sub?'（予備）':''}</small><b>${esc(T(x.name)||'—')}</b>${can?`<button class="ghost sm rlb" title="${on?'改段をやめて前の段に続ける':'この人から次の段にする'}" onclick="radBreak('${esc(g.sys).replace(/'/g,"\\'")}','${esc(x.key).replace(/'/g,"\\'")}')">${on?'↩ 前の段に戻す':'↵ ここから次の段'}</button>`:''}</div>`}).join('')}</div>`).join(''):'<p class="hint">まだ割り当てがありません</p>'}</div>`}).join('');
   return `<div class="card"><h2>書き出しの並び（使用者のマス）</h2><p class="hint" style="margin:0 0 8px">書き出しと同じ並びです。役割が変わるところで「↵ ここから次の段」を押すと、その人から下の段に送ります。もう一度押すと元に戻ります。</p>${html}</div>`}
 function radioEditor(sec){const d=sec.data,S=staffSec(P);
@@ -36742,7 +36753,7 @@ async function applyImport(){if(P&&P.sections&&P.sections.length)await saveToHis
 // =========================================================
 // ライブラリ（書き出し履歴・テンプレート）
 // =========================================================
-function ensureMeta(p){p.meta=p.meta||{};(p.sections||[]).forEach(sc=>{if(sc.kind==='table'&&/配布物/.test(sc.title||'')){const d=sc.data||{},bl=[];if(String(d.before||'').trim())bl.push({type:'text',body:d.before});bl.push({type:'table',columns:d.columns||[],rows:d.rows||[],header:d.header!==false});bl.push({type:'image',images:[{slot:'配布物の写真',w:16,h:10}],width:100,caps:true});if(String(d.after||'').trim())bl.push({type:'text',body:d.after});sc.kind='blocks';sc.data={blocks:bl};sc.pages='auto'}});if(!p.meta.distImg){p.meta.distImg=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(!t||(t.columns||[]).some(c=>c.img))return;t.columns.unshift({name:'写真',w:1.6,align:'center',img:true});(t.rows||[]).forEach(r=>r.unshift(''))})}if(!p.meta.distVert){p.meta.distVert=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.vertical==null){t.vertical=true;t.perRow=4}})}if(!p.meta.distVert2){p.meta.distVert2=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.vertical){t.perRow=2;t.labels=false}})}if(!p.meta.distNum){p.meta.distNum=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.num==null)t.num=true})}if(!p.meta.distCenter){p.meta.distCenter=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.allCenter==null)t.allCenter=true})}if(!p.meta.refImg){p.meta.refImg=1;try{(p.sections||[]).forEach(sc=>{if(!/制作物/.test(sc.title||'')||!sc.data)return;const bl=sc.data.blocks||[];const t=sc.kind==='table'?sc.data:bl.find(b=>b.type==='table');if(!t||!(t.columns||[]).length||t.columns.some(c=>c.img))return;t.columns.push({name:'参考画像',w:1.6,align:'center',img:true});(t.rows||[]).forEach(r=>{while(r.length<t.columns.length-1)r.push('');r.push('')})})}catch(e){}}if(!p.meta.refImg2){p.meta.refImg2=1;try{(p.sections||[]).forEach(sc=>{if(!/制作物/.test(sc.title||'')||!sc.data)return;const t=sc.kind==='table'?sc.data:(sc.data.blocks||[]).find(b=>b.type==='table');if(!t)return;const i=(t.columns||[]).findIndex(c=>c.img&&c.name==='参考画像');if(i<=1)return;const mv=a=>{const[x]=a.splice(i,1);a.splice(1,0,x)};mv(t.columns);(t.rows||[]).forEach(r=>{while(r.length<t.columns.length)r.push('');mv(r)})})}catch(e){}}if(!p.meta.schedDetail){p.meta.schedDetail=1;try{const split=b=>{if(b.detail||typeof b.text!=='string')return;const m=/^([\s\S]*?\S)\s*\n[ \t　]*\n([\s\S]*\S)\s*$/.exec(b.text);if(m&&m[1].split('\n').length<=3){b.text=m[1].trim();b.detail=m[2].replace(/\n[ \t　]*\n/g,'\n').trim()}};
+function ensureMeta(p){p.meta=p.meta||{};radioDevMig(p);(p.sections||[]).forEach(sc=>{if(sc.kind==='table'&&/配布物/.test(sc.title||'')){const d=sc.data||{},bl=[];if(String(d.before||'').trim())bl.push({type:'text',body:d.before});bl.push({type:'table',columns:d.columns||[],rows:d.rows||[],header:d.header!==false});bl.push({type:'image',images:[{slot:'配布物の写真',w:16,h:10}],width:100,caps:true});if(String(d.after||'').trim())bl.push({type:'text',body:d.after});sc.kind='blocks';sc.data={blocks:bl};sc.pages='auto'}});if(!p.meta.distImg){p.meta.distImg=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(!t||(t.columns||[]).some(c=>c.img))return;t.columns.unshift({name:'写真',w:1.6,align:'center',img:true});(t.rows||[]).forEach(r=>r.unshift(''))})}if(!p.meta.distVert){p.meta.distVert=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.vertical==null){t.vertical=true;t.perRow=4}})}if(!p.meta.distVert2){p.meta.distVert2=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.vertical){t.perRow=2;t.labels=false}})}if(!p.meta.distNum){p.meta.distNum=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.num==null)t.num=true})}if(!p.meta.distCenter){p.meta.distCenter=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(t&&t.allCenter==null)t.allCenter=true})}if(!p.meta.refImg){p.meta.refImg=1;try{(p.sections||[]).forEach(sc=>{if(!/制作物/.test(sc.title||'')||!sc.data)return;const bl=sc.data.blocks||[];const t=sc.kind==='table'?sc.data:bl.find(b=>b.type==='table');if(!t||!(t.columns||[]).length||t.columns.some(c=>c.img))return;t.columns.push({name:'参考画像',w:1.6,align:'center',img:true});(t.rows||[]).forEach(r=>{while(r.length<t.columns.length-1)r.push('');r.push('')})})}catch(e){}}if(!p.meta.refImg2){p.meta.refImg2=1;try{(p.sections||[]).forEach(sc=>{if(!/制作物/.test(sc.title||'')||!sc.data)return;const t=sc.kind==='table'?sc.data:(sc.data.blocks||[]).find(b=>b.type==='table');if(!t)return;const i=(t.columns||[]).findIndex(c=>c.img&&c.name==='参考画像');if(i<=1)return;const mv=a=>{const[x]=a.splice(i,1);a.splice(1,0,x)};mv(t.columns);(t.rows||[]).forEach(r=>{while(r.length<t.columns.length)r.push('');mv(r)})})}catch(e){}}if(!p.meta.schedDetail){p.meta.schedDetail=1;try{const split=b=>{if(b.detail||typeof b.text!=='string')return;const m=/^([\s\S]*?\S)\s*\n[ \t　]*\n([\s\S]*\S)\s*$/.exec(b.text);if(m&&m[1].split('\n').length<=3){b.text=m[1].trim();b.detail=m[2].replace(/\n[ \t　]*\n/g,'\n').trim()}};
   ((p.schedule||{}).days||[]).forEach(d=>(d.blocks||[]).forEach(split))}catch(e){}}if(!p.meta.tblCompact){p.meta.tblCompact=1;try{const S=staffSec(p);if(S&&S.data&&!S.data.tsize)S.data.tsize='xs';const Rd=radioSec(p);if(Rd&&Rd.data&&Rd.data.memberGrid==null){Rd.data.memberGrid=true;Rd.data.gridCols=4}}catch(e){}}if(!p.meta.stageVar){p.meta.stageVar=1;const sg=(p.sections||[]).find(x=>/ステージ進行/.test(x.title||'')&&x.data&&typeof x.data.body==='string');if(sg&&sg.data.body.includes('トランシーバーの〔系統〕')){sg.data.body=sg.data.body.replace('トランシーバーの〔系統〕を常に聞ける状態にしてください。','トランシーバーの{{系統:ステージ進行}}を常に聞ける状態にしてください。\n・{{系統:ステージ進行}}のメンバー：{{メンバー:ステージ進行}}')}}if(!p.meta.distCat){p.meta.distCat=1;(p.sections||[]).forEach(sc=>{if(!/配布物/.test(sc.title||'')||!/物販/.test(sc.title||'')||!sc.data||!sc.data.blocks)return;const t=sc.data.blocks.find(b=>b.type==='table');if(!t||(t.columns||[]).some(c=>c.cat))return;t.cats=[{name:'配布物',color:'blue'},{name:'物販',color:'pink'}];t.columns.unshift({name:'区分',w:1.2,align:'center',cat:true});(t.rows||[]).forEach(r=>r.unshift('配布物'))})}splitStaffRadio(p);try{syncRadio(p)}catch(e){}(p.sections||[]).forEach(sc=>{fixStrayBody(sc);if(/^会場レイアウト/.test(sc.title||'')&&sc.data&&sc.data.blocks)sc.data.blocks.forEach(b=>{if(b.type==='image'&&b.stack==null)b.stack=true});if(sc.kind==='text'&&sc.title==='地震・災害時対応'){sc.kind='blocks';sc.data={blocks:[{type:'text',body:(sc.data&&sc.data.body)||''},{type:'image',images:[{slot:'避難経路・非常口マップ',w:16,h:11}],width:100}]};sc.pages='auto'}const bl=sc.data&&sc.data.blocks;if(bl)bl.forEach((b,i)=>{if(b&&b.type==='image'&&(b.images||[]).length===1&&b.images[0].slot==='運営体制図（指揮系統）'&&!b.images[0].dataUrl)bl[i]=OMTpl.orgDefault()})});if(p.info){p.info.vars=p.info.vars||[];['開催日','会場住所','会場名','主催'].forEach(k=>{if(!p.info.vars.some(v=>v.key===k))p.info.vars.unshift({key:k,value:''})})}if(!p.meta.id)p.meta.id=OMTpl.uid()+OMTpl.uid();if(!p.meta.created)p.meta.created=new Date().toISOString();return p}
 async function libIndex(){if(CLOUD)return CLIB.slice();try{const s=await idbGet('lib_index');return s?JSON.parse(s):[]}catch(e){return[]}}
 async function libSaveIndex(ix){await idbPut('lib_index',JSON.stringify(ix))}
