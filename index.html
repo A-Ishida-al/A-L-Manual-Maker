@@ -136,7 +136,7 @@ td.rowops{white-space:nowrap;padding-left:2px!important;padding-right:0!importan
 .varwarn .vw{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #eadca8;border-radius:6px;padding:4px 8px;margin:0 6px 6px 0}.varwarn .vw small{color:#888}.varwarn select{font-size:12px}
 .impurl{background:#fff8e1;border:1px solid #f0d27a;border-radius:8px;padding:12px 16px;font-size:13px}.impurl ol{margin:6px 0 8px;padding-left:20px}.impurl li{margin:3px 0}.impurl p{margin:6px 0}
 .linked{font-size:12px;background:#f3f6fa;border:1px dashed #c9d4e2;border-radius:4px;padding:5px 6px;min-height:28px;color:#333;white-space:pre-wrap}
-/*radcnt*/.radtbl .radcnt{width:64px;padding:4px 6px;text-align:center}.radtbl .radu{margin-left:4px;font-size:12px;color:var(--sub)}
+/*radchip*/.radchips{display:flex;flex-wrap:wrap;gap:4px 6px}.radchip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border:1px solid var(--line);border-radius:14px;font-size:12px;cursor:pointer;background:#fff;white-space:nowrap;line-height:1.3}.radchip input{margin:0;width:auto}.radchip small{color:var(--sub);font-size:11px}.radchip.on{background:#e8f0fe;border-color:#1d4f91;color:#1d4f91;font-weight:600}.radchip.dis{opacity:.45;cursor:default}
 .radtbl{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:6px}.radtbl table{border-collapse:collapse;font-size:12.5px;width:100%}
 .radtbl th{position:sticky;top:0;background:#f2f2f2;padding:6px 8px;text-align:center;z-index:1;white-space:nowrap}.radtbl th:first-child,.radtbl th:nth-child(2){text-align:left}.radtbl th.need{text-align:center}.radtbl th div{display:flex;gap:2px;justify-content:center;margin-top:3px}.radtbl th .sm{font-size:10.5px;padding:1px 6px}
 .radtbl td{border-top:1px solid #eee;padding:4px 8px;text-align:center}.radtbl td:first-child,.radtbl td:nth-child(2){text-align:left}.radtbl td.need{text-align:center}.radtbl td small{display:block;color:#999;font-size:10.5px}.radtbl input{width:16px;height:16px}.radtbl tr.none td{background:#fffbe6}.radtbl tr.off td{background:#f0f0f0;color:#999}.radtbl tr.off small{color:#bbb}.radtbl th.need,.radtbl td.need{width:44px;text-align:center}.radtbl tr.sep td{background:#e4e4e4;color:#555;font-weight:600;font-size:12px;text-align:left;padding:6px 10px}.radtbl select{font-size:12.5px;padding:3px 6px;min-width:110px}
@@ -367,7 +367,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.11-145</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.11-146</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31290,7 +31290,7 @@ MAX: 9026 };
         [['1', '主催', '{{主催}}', '', ''], ['2', '運営統括（D）', 'A&L', '{{運営統括}}', ''], ['3', '制作', 'A&L', '{{制作担当}}', ''], ['4', '進行', '', '', ''], ['5', '受付（AD）', '', '', ''], ['6', '受付ST', '', '', ''], ['7', '誘導（AD）', '', '', ''], ['8', '誘導ST', '', '', '']],
         '', '※本リストは点呼名簿を兼ねます。避難時はエリアごとに点呼し、ADが人数を運営統括へ報告。')),
       stdRadio: () => S('table', '体制・連絡', 'トランシーバー・インカム系統', tbl(
-        [['使用機器・系統', 2.2, 'left'], ['用途', 2, 'left'], ['使用者（役割・氏名）', 4.5, 'left'], ['予備（複数台持ち）', 2.8, 'left'], ['備考', 1.6, 'left']],
+        [['使用機器・系統', 2.2, 'left'], ['用途', 2, 'left'], ['使用者（役割・氏名）', 4.5, 'left'], ['予備（2台持ち）', 2.8, 'left'], ['備考', 1.6, 'left']],
         [['トランシーバー：系統1', '〔用途（例：全体）〕', '', '', ''], ['トランシーバー：系統2', '〔用途（例：進行）〕', '', '', ''], ['トランシーバー：系統3', '〔用途（例：誘導）〕', '', '', ''], ['インカム', '〔用途（例：ステージ進行）〕', '', '', '']],
         '', '※トランシーバーは開場前に受け取り、チャンネルと電池残量を確認してください。\n※撤収後は必ず返却してください。')),
       stdContacts: () => S('table', '体制・連絡', '緊急連絡先一覧', tbl(
@@ -31484,9 +31484,7 @@ MAX: 9026 };
     (R.data.rows || []).forEach((r) => {
       const sys = clean(r[0]); if (!sys) return;
       const use = ui >= 0 ? clean(r[ui]) : '', main = uc >= 0 ? clean(r[uc]) : '', sub = sc >= 0 ? clean(r[sc]) : '';
-      const ml = main ? main.split('、').filter(Boolean) : [], extra = [];
-      (sub ? sub.split('、').filter(Boolean) : []).forEach((s) => { const m = /^(.*)[（(](\d+)台[）)]$/.exec(s); const i = m ? ml.indexOf(m[1].trim()) : -1; if (i >= 0) ml[i] = s; else extra.push(s + '（予備）'); });
-      const mem = [...ml, ...extra].join('、');
+      const mem = [main, sub ? sub.split('、').filter(Boolean).map((x) => x + '（予備）').join('、') : ''].filter(Boolean).join('、');
       const names = [sys]; if (use && !/^〔.*〕$/.test(use)) names.unshift(use.replace(/[（(].*?[）)]/g, '').trim() || use);
       names.forEach((n) => {
         if (seen.has(n)) return; seen.add(n);
@@ -32054,7 +32052,7 @@ MAX: 9026 };
       });
       return (d.rows || []).filter((r) => String(r[0] || '').trim()).map((r) => ({
         sys: String(r[0]).trim(), use: ui >= 0 ? String(r[ui] || '').trim() : '', note: ni >= 0 ? String(r[ni] || '').trim() : '',
-        mem: (() => { const out = split(uc >= 0 ? r[uc] : ''); split(sc >= 0 ? r[sc] : '', true).forEach((s) => { const m = /^(.*)[（(](\d+)台[）)]$/.exec(s.key.replace(/#予備$/, '')); const hit = m && out.find((x) => x.key === m[1].trim()); if (hit) { hit.cnt = +m[2]; return; } out.push(s); }); return out; })(), // 予備の「氏名（2台）」は使用者のマスに台数として合わせる
+        mem: [...split(uc >= 0 ? r[uc] : ''), ...split(sc >= 0 ? r[sc] : '', true)],
       }));
     }
     function memberGrid(d) {
@@ -32073,8 +32071,8 @@ MAX: 9026 };
           for (let k = 0; k < m; k++) {
             const x = line[k];
             if (!x) { kids.push(cell([P([R('')], { size: ts, line: tl })], { w: widths[k], ...M })); continue; }
-            const role = x.role + (x.sub ? '（予備）' : '') + (x.cnt >= 2 ? '（' + x.cnt + '台）' : '');
-            kids.push(cell([P([R(role, { size: rs, color: x.sub || x.cnt >= 2 ? '8A6D00' : GRAY })], { size: rs, line: Math.round(tl * rs / ts) }), P([R(x.name || '—', { size: ts, bold: !!x.name, color: x.name ? undefined : GRAY })], { size: ts, line: tl })], { w: widths[k], valign: VerticalAlign.TOP, ...M }));
+            const role = x.role + (x.sub ? '（予備）' : '');
+            kids.push(cell([P([R(role, { size: rs, color: x.sub ? '8A6D00' : GRAY })], { size: rs, line: Math.round(tl * rs / ts) }), P([R(x.name || '—', { size: ts, bold: !!x.name, color: x.name ? undefined : GRAY })], { size: ts, line: tl })], { w: widths[k], valign: VerticalAlign.TOP, ...M }));
           }
           trs.push(new TableRow({ cantSplit: true, children: kids }));
         });
@@ -36136,7 +36134,7 @@ function radioDevMig(p){if(p.meta.radioDev)return;p.meta.radioDev=1;try{const R=
   const ui=colIx(d.columns,/用途/),ren={};
   (d.rows||[]).forEach(r=>{const o=String(r[0]||'').trim();if(!o||/トランシーバー|インカム/.test(o))return;const u=ui>=0?String(r[ui]||'').replace(/\n/g,' ').trim():'';
     const n='トランシーバー：'+o+(u&&!/^〔.*〕$/.test(u)&&!/[（(]/.test(o)?'（'+u+'）':'');ren[o]=n;r[0]=n});
-  Object.values(d.radioAsg||{}).forEach(a=>{if(a&&ren[a.main])a.main=ren[a.main];if(a&&ren[a.sub])a.sub=ren[a.sub]});
+  Object.values(d.radioAsg||{}).forEach(a=>{if(a&&Array.isArray(a.main))a.main=a.main.map(m=>ren[m]||m);else if(a&&ren[a.main])a.main=ren[a.main];if(a&&ren[a.sub])a.sub=ren[a.sub]});
   if(d.radioBreak){const nb={};Object.entries(d.radioBreak).forEach(([k,v])=>{nb[ren[k]||k]=v});d.radioBreak=nb}
   if(!(d.rows||[]).some(r=>/インカム/.test(String(r[0]||'')))){const r=Array((d.columns||[]).length).fill('');r[0]='インカム';(d.rows=d.rows||[]).push(r)}
 }catch(e){console.warn(e)}}
@@ -36149,28 +36147,25 @@ function staffPeople(p){const S=staffSec(p);if(!S)return [];const c=S.data.colum
     const base=x.role||x.org||'スタッフ',b=base+'|'+x.org,n=cnt[b]=(cnt[b]||0)+1;out.push({key:'@'+b+'#'+n,role:base,org:x.org,name:'',label:base+(tot[b]>1?'（'+n+'）':'')})});return out}
 function LINKCOL(d,bi){if(bi!=null)return [];const R=radioSec(P);if(!(R&&R.data===d&&R.data.link!==false&&staffSec(P)))return [];return [colIx(d.columns,/使用者/),colIx(d.columns,/予備/)].filter(k=>k>=0)}
 // 各人の系統（radioAsg[key]={main,sub}）。使用者の欄・予備の欄はここから自動で作る
+// 使用機器・系統は複数選べる（前のデータは1つの文字列）
+function radMains(a){return !a?[]:Array.isArray(a.main)?a.main.filter(Boolean):(a.main?[a.main]:[])}
 function syncRadio(p){const R=radioSec(p);if(!R||R.data.link===false||!staffSec(p))return;const d=R.data,ppl=staffPeople(p);
-  if(colIx(d.columns,/予備/)<0){const uc0=colIx(d.columns,/使用者/);d.columns.splice(uc0+1,0,{name:'予備（複数台持ち）',w:2.5,align:'left'});(d.rows||[]).forEach(r=>r.splice(uc0+1,0,''))}
+  if(colIx(d.columns,/予備/)<0){const uc0=colIx(d.columns,/使用者/);d.columns.splice(uc0+1,0,{name:'予備（2台持ち）',w:2.5,align:'left'});(d.rows||[]).forEach(r=>r.splice(uc0+1,0,''))}
   {const nc=colIx(d.columns,/^台数/);if(nc>=0&&(d.rows||[]).every(r=>!String(r[nc]||'').trim())){d.columns.splice(nc,1);(d.rows||[]).forEach(r=>r.splice(nc,1))}}
   const uc=colIx(d.columns,/使用者/),sc=colIx(d.columns,/予備/),sys=(d.rows||[]).map(r=>String(r[0]||''));
   if(!d.radioAsg){d.radioAsg={};const ex=d.radioEx||{};const any=Object.values(ex).some(a=>a&&a.length);
     if(any)ppl.forEach(x=>{const inc=sys.filter(sy=>!(ex[sy]||[]).includes(x.key));if(inc.length&&inc.length<sys.length)d.radioAsg[x.key]={main:inc[0],sub:inc[1]||''}});delete d.radioEx}
-  // 予備は「別の系統」ではなく「持つ台数」に（前の形：予備系統あり → 2台）
-  Object.values(d.radioAsg).forEach(a=>{if(a&&a.sub){if(!a.cnt)a.cnt=2;a.sub=''}});
-  if(sc>=0&&/^予備（2台持ち）$/.test(d.columns[sc].name||''))d.columns[sc].name='予備（複数台持ち）';
-  const A=d.radioAsg,OFF=new Set(d.radioOff||[]);(d.rows||[]).forEach(r=>{const sy=String(r[0]||'');r[uc]=ppl.filter(x=>!OFF.has(x.key)&&A[x.key]&&A[x.key].main===sy).map(x=>x.label).join('、');r[sc]=ppl.filter(x=>!OFF.has(x.key)&&A[x.key]&&A[x.key].main===sy&&(A[x.key].cnt||1)>=2).map(x=>x.label+'（'+A[x.key].cnt+'台）').join('、')})}
+  const A=d.radioAsg,OFF=new Set(d.radioOff||[]);(d.rows||[]).forEach(r=>{const sy=String(r[0]||'');r[uc]=ppl.filter(x=>!OFF.has(x.key)&&A[x.key]&&radMains(A[x.key]).includes(sy)).map(x=>x.label).join('、');r[sc]=ppl.filter(x=>!OFF.has(x.key)&&A[x.key]&&A[x.key].sub===sy).map(x=>x.label).join('、')})}
 // 書き出しの並び：系統ごとのマスの並びを見ながら「ここから次の段」を入れる
 function radMembers(d){const cols=d.columns||[],ix=re=>cols.findIndex(c=>re.test(c.name||'')),uc=ix(/使用者/),sc=ix(/予備/),ui=ix(/用途/);
   const sp=(t,sub)=>String(t||'').split(/[、\n]/).map(x=>x.trim()).filter(Boolean).map(x=>{const m=/^(.*?)[：:](.*)$/.exec(x);return {key:x+(sub?'#予備':''),role:m?m[1].trim():x,name:m?m[2].trim():'',sub}});
-  return (d.rows||[]).filter(r=>String(r[0]||'').trim()).map(r=>({sys:String(r[0]).trim(),use:ui>=0?String(r[ui]||''):'',mem:radMerge(sp(uc>=0?r[uc]:''),sp(sc>=0?r[sc]:'',true))}))}
-// 予備の欄「役割：氏名（2台）」を、使用者のマスの台数として合わせる（同じ人を2マスに出さない）
-function radMerge(main,subs){const out=main.slice();subs.forEach(s=>{const m=/^(.*)[（(](\d+)台[）)]$/.exec(s.key.replace(/#予備$/,''));const hit=m&&out.find(x=>x.key===m[1].trim());if(hit){hit.cnt=+m[2];return}out.push(s)});return out}
+  return (d.rows||[]).filter(r=>String(r[0]||'').trim()).map(r=>({sys:String(r[0]).trim(),use:ui>=0?String(r[ui]||''):'',mem:[...sp(uc>=0?r[uc]:''),...sp(sc>=0?r[sc]:'',true)]}))}
 function radBreak(sys,key){const d=radioSec(P).data;d.radioBreak=d.radioBreak||{};const a=d.radioBreak[sys]=d.radioBreak[sys]||[];const i=a.indexOf(key);if(i>=0)a.splice(i,1);else a.push(key);if(!a.length)delete d.radioBreak[sys];save();renderSecEd()}
 function radioLayoutEditor(sec){const d=sec.data,m=Math.max(2,Math.min(6,Number(d.gridCols)||4)),V=OMGen.vars(P),T=t=>OMGen.sub(t,V);
   const html=radMembers(d).map(g=>{const br=(d.radioBreak||{})[g.sys]||[];let rows=[],cur=[];
     g.mem.forEach((x,i)=>{if(cur.length&&(cur.length>=m||br.includes(x.key))){rows.push(cur);cur=[]}cur.push(x)});if(cur.length)rows.push(cur);
     return `<div class="rlg"><div class="rlh">${esc(g.sys)}${g.use&&!g.sys.includes('（'+g.use+'）')?'　'+esc(g.use):''}</div>${rows.length?rows.map((r,ri)=>`<div class="rlr" style="grid-template-columns:repeat(${m},1fr)">${r.map((x,k)=>{const on=br.includes(x.key),can=!(ri===0&&k===0);
-      return `<div class="rlc ${on?'brk':''}"><small>${esc(T(x.role))}${x.sub?'（予備）':''}${x.cnt>=2?'（'+x.cnt+'台）':''}</small><b>${esc(T(x.name)||'—')}</b>${can?`<button class="ghost sm rlb" title="${on?'改段をやめて前の段に続ける':'この人から次の段にする'}" onclick="radBreak('${esc(g.sys).replace(/'/g,"\\'")}','${esc(x.key).replace(/'/g,"\\'")}')">${on?'↩ 前の段に戻す':'↵ ここから次の段'}</button>`:''}</div>`}).join('')}</div>`).join(''):'<p class="hint">まだ割り当てがありません</p>'}</div>`}).join('');
+      return `<div class="rlc ${on?'brk':''}"><small>${esc(T(x.role))}${x.sub?'（予備）':''}</small><b>${esc(T(x.name)||'—')}</b>${can?`<button class="ghost sm rlb" title="${on?'改段をやめて前の段に続ける':'この人から次の段にする'}" onclick="radBreak('${esc(g.sys).replace(/'/g,"\\'")}','${esc(x.key).replace(/'/g,"\\'")}')">${on?'↩ 前の段に戻す':'↵ ここから次の段'}</button>`:''}</div>`}).join('')}</div>`).join(''):'<p class="hint">まだ割り当てがありません</p>'}</div>`}).join('');
   return `<div class="card"><h2>書き出しの並び（使用者のマス）</h2><p class="hint" style="margin:0 0 8px">書き出しと同じ並びです。役割が変わるところで「↵ ここから次の段」を押すと、その人から下の段に送ります。もう一度押すと元に戻ります。</p>${html}</div>`}
 function radioEditor(sec){const d=sec.data,S=staffSec(P);
   if(!S)return `<div class="card"><h2>使用者</h2><p class="hint">「関係者・スタッフリスト」のページがないため、使用者は下の表に直接入力してください。</p></div>`;
@@ -36179,28 +36174,22 @@ function radioEditor(sec){const d=sec.data,S=staffSec(P);
   const ui=colIx(d.columns,/用途/),useOf={};(d.rows||[]).forEach(r=>{const u=ui>=0?String(r[ui]||'').trim():'';useOf[String(r[0]||'')]=u&&!/^〔.*〕$/.test(u)?u.replace(/\n/g,' '):''});
   const opt=(v,none)=>`<option value="">${none}</option>`+sys.map(x=>`<option value="${esc(x)}" ${x===v?'selected':''}>${esc(x)}${useOf[x]&&!x.includes('（'+useOf[x]+'）')?'（'+esc(useOf[x])+'）':''}</option>`).join('');
   const OFF=new Set(d.radioOff||[]),on=ppl.map((x,pi)=>({x,pi})).filter(o=>!OFF.has(o.x.key)),off=ppl.map((x,pi)=>({x,pi})).filter(o=>OFF.has(o.x.key));
-  const nMain=on.filter(o=>A[o.x.key]&&A[o.x.key].main).length,nSub=on.filter(o=>A[o.x.key]&&A[o.x.key].main&&(A[o.x.key].cnt||1)>=2).length,nTodo=on.length-nMain;
-  const row=({x,pi},need)=>{const a=A[x.key]||{};return `<tr class="${!need?'off':a.main?'':'none'}"><td class="need"><input type="checkbox" ${need?'checked':''} title="トランシーバーが必要" onchange="radioNeed(${pi},this.checked)"></td><td>${esc(x.label)}${x.org?`<small>${esc(x.org)}</small>`:''}</td>
-      <td><select onchange="radioPick(${pi},'main',this.value)" ${need?'':'disabled'}>${opt(need?a.main:'',need?'未選択':'—')}</select></td><td><input class="radcnt" list="radCntList" inputmode="numeric" placeholder="${need&&a.main?'1':'—'}" value="${need&&a.main&&a.cnt>=2?a.cnt:''}" ${need&&a.main?'':'disabled'} onfocus="this.select()" onchange="radioCnt(${pi},this)"><span class="radu">台</span></td></tr>`};
+  const nMain=on.filter(o=>radMains(A[o.x.key]).length).length,nSub=on.filter(o=>A[o.x.key]&&A[o.x.key].sub).length,nTodo=on.length-nMain;
+  const row=({x,pi},need)=>{const a=A[x.key]||{},ms=radMains(a);return `<tr class="${!need?'off':ms.length?'':'none'}"><td class="need"><input type="checkbox" ${need?'checked':''} title="トランシーバーが必要" onchange="radioNeed(${pi},this.checked)"></td><td>${esc(x.label)}${x.org?`<small>${esc(x.org)}</small>`:''}</td>
+      <td><div class="radchips">${sys.map(s=>`<label class="radchip ${need&&ms.includes(s)?'on':''} ${need?'':'dis'}"><input type="checkbox" ${need&&ms.includes(s)?'checked':''} ${need?'':'disabled'} onchange="radioToggle(${pi},'${esc(s).replace(/'/g,"\\'")}',this.checked)">${esc(s)}${useOf[s]&&!s.includes('（'+useOf[s]+'）')?'<small>（'+esc(useOf[s])+'）</small>':''}</label>`).join('')}</div></td><td><select onchange="radioPick(${pi},'sub',this.value)" ${need&&ms.length?'':'disabled'}>${opt(need?a.sub:'',need?'なし':'—')}</select></td></tr>`};
   return `<div class="card"><div class="radhead"><h2>使用者（「${esc(S.title)}」と連動）</h2><div class="radbtns"><button class="sm btnReset" onclick="if(confirm('トランシーバー系統の割り当て（必要チェック・系統・予備系統）をすべてリセットしますか？\\nスタッフリストの最新の人が、全員「必要・未選択」の状態に戻ります。'))radioReset()">割り当てをリセット</button> <button class="sm btnUnlink" onclick="if(confirm('連動を止めて、使用者を手で入力するようにしますか？'))(curSec().data.link=false,save(),renderSecEd())">連動を止める</button></div></div>
-    <p class="hint" style="margin:0 0 8px">左のチェックは<b>トランシーバーが必要な人</b>です（この画面だけの印で、プレビュー・書き出しには出ません）。必要な人は<b>系統</b>を選び、予備を持つ人は<b>持つ台数</b>を選びます（2台まで選べます。それ以上は数字を直接入力でき、入力した数字は次から選択肢に出ます）。チェックを外した人は一番下の「不要」にまとまり、チェックを入れればいつでも戻せます。スタッフリストで人を追加・削除すると、ここにも自動で反映されます。</p>
-    <datalist id="radCntList">${radCntOpts().map(n=>`<option value="${n}">${n}台</option>`).join('')}</datalist>
-    <div class="radtbl"><table><thead><tr><th class="need">必要可否</th><th>役割／氏名</th><th>系統</th><th>持つ台数（予備）</th></tr></thead>
+    <p class="hint" style="margin:0 0 8px">左のチェックは<b>トランシーバーが必要な人</b>です（この画面だけの印で、プレビュー・書き出しには出ません）。必要な人は<b>使用機器・系統</b>を選び（複数選べます）、2台持ちの人は<b>予備系統</b>も選びます。チェックを外した人は一番下の「不要」にまとまり、チェックを入れればいつでも戻せます。スタッフリストで人を追加・削除すると、ここにも自動で反映されます。</p>
+      <div class="radtbl"><table><thead><tr><th class="need">必要可否</th><th>役割／氏名</th><th>使用機器・系統（複数選べます）</th><th>予備系統（2台持ち）</th></tr></thead>
     <tbody>${on.map(o=>row(o,true)).join('')||'<tr><td></td><td class="hint" colspan="3">トランシーバーが必要な人がいません</td></tr>'}
     ${off.length?`<tr class="sep"><td colspan="4">トランシーバー不要（${off.length}名）　チェックを入れると上に戻ります</td></tr>${off.map(o=>row(o,false)).join('')}`:''}</tbody></table></div>
-    <p class="hint" style="margin-top:8px">持つ人：${nMain}名／うち複数台持ち：${nSub}名${nTodo?`／<b style="color:#b58100">系統が未選択：${nTodo}名</b>`:''}／不要：${off.length}名。系統を増やすときは、下の表に行を足して「系統」の欄に名前（例：系統4）を入れてください。</p></div>`}
-// 持つ台数：1・2台は選択肢、それ以上は直接入力（入力した数字はこのブラウザに記憶して次から選択肢に出す）
-function radCntHist(){try{return JSON.parse(localStorage.getItem('omg.radCnt')||'[]').filter(n=>n>2)}catch(e){return[]}}
-function radCntOpts(){const used=[];try{Object.values((radioSec(P)||{data:{}}).data.radioAsg||{}).forEach(a=>{if(a&&a.cnt>2)used.push(a.cnt)})}catch(e){}return [...new Set([1,2,...radCntHist(),...used])].sort((a,b)=>a-b)}
-function radioCnt(pi,el){const d=curSec().data,x=staffPeople(P)[pi];if(!x)return;const raw=String(el.value||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[^\d]/g,'');let n=raw?parseInt(raw,10):1;
-  if(!(n>=1)){n=1}if(n>99){toast('台数は99台までにしてください');n=99}
-  d.radioAsg=d.radioAsg||{};const a=d.radioAsg[x.key]=d.radioAsg[x.key]||{main:'',sub:''};if(n>=2)a.cnt=n;else delete a.cnt;
-  if(n>2){const h=radCntHist();if(!h.includes(n)){h.push(n);try{localStorage.setItem('omg.radCnt',JSON.stringify(h.slice(-20)))}catch(e){}}}
-  save();renderSecEd()}
+    <p class="hint" style="margin-top:8px">持つ人：${nMain}名／うち2台持ち：${nSub}名${nTodo?`／<b style="color:#b58100">系統が未選択：${nTodo}名</b>`:''}／不要：${off.length}名。系統を増やすときは、下の表に行を足して「系統」の欄に名前（例：系統4）を入れてください。</p></div>`}
+function radioToggle(pi,s,on){const d=curSec().data,x=staffPeople(P)[pi];if(!x)return;d.radioAsg=d.radioAsg||{};const a=d.radioAsg[x.key]=d.radioAsg[x.key]||{main:'',sub:''};
+  const ms=radMains(a).filter(m=>m!==s);if(on)ms.push(s);const order=(d.rows||[]).map(r=>String(r[0]||''));ms.sort((p,q)=>order.indexOf(p)-order.indexOf(q));a.main=ms;
+  if(on&&a.sub===s){a.sub='';toast('予備系統と同じものを選んだので、予備系統を外しました')}if(!ms.length)a.sub='';if(!ms.length&&!a.sub)delete d.radioAsg[x.key];save();renderSecEd()}
 function radioReset(silent){const R=radioSec(P);if(!R)return false;R.data.radioAsg={};R.data.radioOff=[];delete R.data.radioEx;if(!silent){save();renderSecEd();toast('トランシーバー系統の割り当てをリセットしました')}return true}
 function radioNeed(pi,need){const d=curSec().data,x=staffPeople(P)[pi];if(!x)return;const o=new Set(d.radioOff||[]);need?o.delete(x.key):o.add(x.key);d.radioOff=[...o];save();renderSecEd()}
 function radioPick(pi,k,v){const d=curSec().data,x=staffPeople(P)[pi];if(!x)return;d.radioAsg=d.radioAsg||{};const a=d.radioAsg[x.key]=d.radioAsg[x.key]||{main:'',sub:''};a[k]=v;
-  if(k==='main'&&!v){a.sub='';delete a.cnt}if(!a.main&&!a.sub)delete d.radioAsg[x.key];save();renderSecEd()}
+  if(k==='main'&&!v)a.sub='';if(a.sub&&radMains(a).includes(a.sub)&&k==='sub'){toast('予備系統はメインと別の系統を選んでください');a.sub=''}if(!a.main&&!a.sub)delete d.radioAsg[x.key];save();renderSecEd()}
 // ---------- 画面を組み直しても、スクロール位置をそのままにする ----------
 // 同じ画面（タブ・ページ・日程が同じ）の更新なら位置を保つ。別の画面に移ったときだけ一番上へ。再読み込みしても、開いていたタブ・ページ・日程に戻る
 let KS=0;
