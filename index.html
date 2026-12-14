@@ -434,7 +434,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.14-150</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.14-151</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -33192,6 +33192,13 @@ MAX: 9026 };
     const report = { pages: 0, tables: 0, images: 0, scheduleBlocks: 0, skippedImages: 0, fonts: {}, notes: [], warnings: [], skippedFormats: {}, charts: 0, smartart: 0, textboxes: 0, estimatedBlocks: 0, addedCols: 0 };
     const doc = await xml('word/document.xml');
     if (!doc) throw new Error('word/document.xml が見つかりません');
+    // 版数（表紙などの「Ver.6.0」「第6版」）を読み取る。本文 → ヘッダー・フッターの順に、最初に見つかったもの
+    let verStr = '';
+    {
+      const pick = (d) => { if (!d || verStr) return; for (const p of desc(d, 'w:p')) { const t = desc(p, 'w:t').map((x) => x.textContent).join(''); const m = /\b[Vv][Ee][Rr](?:sion)?\.?\s*(\d+(?:\.\d+)?)/.exec(t) || /第\s*(\d+)\s*版/.exec(t); if (m) { verStr = 'Ver.' + (m[1].includes('.') ? m[1] : m[1] + '.0'); return; } } };
+      pick(doc);
+      for (const n of [...zip.keys()].filter((k) => /^word\/(header|footer)\d*\.xml$/.test(k)).sort()) { if (verStr) break; pick(await xml(n)); }
+    }
     const docRels = await rels('word/_rels/document.xml.rels');
 
     // ---- スタイル（見出しレベル） ----
@@ -33642,7 +33649,7 @@ MAX: 9026 };
       version: 1,
       fonts: env.fonts || { ja: '游ゴシック', en: 'same', size: 9 },
       info: {
-        eventName: evName, headerText: '', coverTitle, coverLines, docDate: dateStr, version: '',
+        eventName: evName, headerText: '', coverTitle, coverLines, docDate: dateStr, version: verStr,
         overview: [], vars: [{ key: '運営統括', value: '' }, { key: '運営統括TEL', value: '' }, { key: '制作担当', value: '' }, { key: '制作担当TEL', value: '' }, { key: '事務局', value: '' }, { key: '事務局TEL', value: '' }],
         importedFrom: fileName, originalFonts: fontsSorted.filter((f) => !/Times New Roman|Arial|Century|Calibri/i.test(f)).slice(0, 3),
       },
