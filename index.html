@@ -463,7 +463,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.14-155</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.14-156</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35647,7 +35647,16 @@ function setAutoDate(on){P.info.autoDate=!!on;if(on)touchDocDate();save()}
 // 版数：いま書いてある版数の数字を読み取り、書き出すたびに1つ上げる（Ver.3.0 → Ver.4.0）
 function nextVer(){const m=/(\d+)/.exec(String((P&&P.info&&P.info.version)||''));return `Ver.${m?parseInt(m[1],10)+1:1}.0`}
 function verNote(){return P&&P.info&&P.info.autoVer!==false?`Next ${nextVer()}`:''}
-function bumpExport(){if(!P.info)return;P.info.pdfCount=(P.info.pdfCount||0)+1;if(P.info.autoVer!==false)P.info.version=nextVer();save();if(TAB==='info'){const v=document.getElementById('fVersion');if(v)v.value=P.info.version||'';const n=document.getElementById('fVerNote');if(n)n.textContent=verNote()}}
+// 版数は「実際に書き出せたとき」だけ確定する。書き出し中は次の版数を仮に入れて組み、失敗・キャンセルなら元に戻す
+function verStage(o){const I=P.info||{};const old={version:I.version,docDate:I.docDate,autoDate:I.autoDate};
+  if(o&&o.ver!=null){I.version=o.ver}else if(I.autoVer!==false)I.version=nextVer();
+  if(o&&o.date!=null&&o.date!==I.docDate){I.docDate=o.date;if(o.date!==todayDot())I.autoDate=false}return old}
+function verRevert(old){if(!old)return;Object.assign(P.info,old);if(old.autoDate===undefined)delete P.info.autoDate;verUi()}
+function verCommit(){P.info.pdfCount=(P.info.pdfCount||0)+1;save();verUi()}
+function verUi(){if(TAB==='info'){const v=document.getElementById('fVersion');if(v)v.value=P.info.version||'';const n=document.getElementById('fVerNote');if(n)n.textContent=verNote();const d=document.getElementById('fDocDate');if(d)d.value=P.info.docDate||''}
+  if(LASTPV&&$('#pv').classList.contains('on')&&LASTPV.proj===P){try{OMHtml.render(OMGen.build(OMHtml.D,P,LASTPV.mode,LASTPV.opts),$('#pvPages'));pvJumpBuild()}catch(e){}}}
+async function verTry(stage,fn,o){const old=stage?verStage(o):null;const ok=await fn();if(ok){if(stage||o)verCommit()}else if(old)verRevert(old);return ok}
+function bumpExport(){}
 function setAutoVer(on){P.info.autoVer=!!on;const v=document.getElementById('fVersion');if(v)v.value=P.info.version||'';const n=document.getElementById('fVerNote');if(n)n.textContent=verNote();save()}
 async function printPdf(){
   if(!P.info)return window.print();
@@ -36567,9 +36576,9 @@ function fileBase(kind,o){o=o||{};const I=P.info||{};
 }
 async function exportManual(pre){
   if(!pre&&!confirmTodos())return;
-  const nm=pre&&pre.name||fileBase('運営マニュアル')+'.docx';const h=pre?pre.h:await pickSave(nm);if(h==='cancel')return;if(!pre)bumpExport();
-  try{await ensureAllCrops();toast('Wordを作成しています…');const doc=OMGen.build(docx,P,'manual');const blob=await docx.Packer.toBlob(doc);if(!await download(blob,nm,h))return;toast('書き出しました（ライブラリに記憶しました）');recordHistory('運営マニュアル')}
-  catch(e){console.error(e);alert('書き出しに失敗しました：'+e.message)}
+  const nm=pre&&pre.name||fileBase('運営マニュアル')+'.docx';const h=pre?pre.h:await pickSave(nm);if(h==='cancel')return false;
+  return await verTry(!pre,async()=>{try{await ensureAllCrops();toast('Wordを作成しています…');const doc=OMGen.build(docx,P,'manual');const blob=await docx.Packer.toBlob(doc);if(!await download(blob,nm,h))return false;toast('書き出しました（ライブラリに記憶しました）');recordHistory('運営マニュアル');return true}
+  catch(e){console.error(e);alert('書き出しに失敗しました：'+e.message);return false}})
 }
 // sel: true＝全日程／日程IDの配列＝選んだ日程／false＝表示中の日
 function selDays(sel){const S=P.schedule;if(sel===true)return S.days.slice();if(Array.isArray(sel))return S.days.filter(d=>sel.includes(d.id));return S.days[DAY]?[S.days[DAY]]:[]}
@@ -36580,13 +36589,13 @@ async function exportSchedule(sel){
   const fmt=S.exportFmt||'docx';
   try{const ids=days.map(d=>d.id);
     const suffix=all?'':days.length===1?'_'+(days[0].title||'').replace(/[\\/:*?"<>|]/g,'_'):`_${days.length}日程`;
-    const nm=fileBase('香盤表')+suffix+'.'+fmt;const h=await pickSave(nm);if(h==='cancel')return;bumpExport();
+    const nm=fileBase('香盤表')+suffix+'.'+fmt;const h=await pickSave(nm);if(h==='cancel')return;const _vs=verStage();
     let blob;
     if(fmt==='xlsx'){const wb=OMXlsx.build(ExcelJS,P,{orientation:S.orientation||'landscape',points:P.schedule.withPoints!==false,dayIds:ids,palette:OMGen.paletteMap(P)});
       blob=new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
     else if(fmt==='pptx'){toast('PowerPointを作成しています…');blob=await buildPptBlob('schedule',{orientation:S.orientation||'landscape',points:P.schedule.withPoints!==false,dayIds:ids})}
     else{const doc=OMGen.build(docx,P,'schedule',{orientation:S.orientation||'landscape',points:P.schedule.withPoints!==false,dayIds:ids});blob=await docx.Packer.toBlob(doc)}
-    if(!await download(blob,nm,h))return;toast(`${FMTNAME[fmt]}で書き出しました（ライブラリに記憶しました）`);recordHistory('香盤表')}
+    if(!await download(blob,nm,h)){verRevert(_vs);return}verCommit();toast(`${FMTNAME[fmt]}で書き出しました（ライブラリに記憶しました）`);recordHistory('香盤表')}
   catch(e){console.error(e);alert('書き出しに失敗しました：'+e.message)}
 }
 // マニュアル全体を PowerPoint で書き出す（プレビューと同じページ割りで、1ページ＝1スライド）
@@ -36614,11 +36623,11 @@ async function buildPptBlob(mode,opts){
 }
 async function exportManualPpt(pre){
   if(!pre&&!confirmTodos())return;
-  const nm=pre&&pre.name||fileBase('運営マニュアル')+'.pptx';const h=pre?pre.h:await pickSave(nm);if(h==='cancel')return;if(!pre)bumpExport();
-  toast('PowerPointを作成しています…（ページが多いと数十秒かかります）');
+  const nm=pre&&pre.name||fileBase('運営マニュアル')+'.pptx';const h=pre?pre.h:await pickSave(nm);if(h==='cancel')return false;
+  return await verTry(!pre,async()=>{toast('PowerPointを作成しています…（ページが多いと数十秒かかります）');
   try{const blob=await buildPptBlob('manual',{});
-    if(!await download(blob,nm,h))return;toast('PowerPointで書き出しました（ライブラリに記憶しました）');recordHistory('運営マニュアル（PPT）');
-  }catch(e){console.error(e);alert('PowerPointの書き出しに失敗しました：'+e.message)}
+    if(!await download(blob,nm,h))return false;toast('PowerPointで書き出しました（ライブラリに記憶しました）');recordHistory('運営マニュアル（PPT）');return true
+  }catch(e){console.error(e);alert('PowerPointの書き出しに失敗しました：'+e.message);return false}})
 }
 // 保存ボタン：アプリ内（作業データ一覧）に保存。共有モードなら共有に、ファイル版ならこのブラウザ内に
 async function saveNow(){
@@ -37141,14 +37150,18 @@ function exWizDraw(){const m=$('#exWiz');if(!m)return;const s=EXW.step,F=EXF[EXW
 function exWizDraw2(){const d=$('#exDest'),g=$('#exGo');if(d)d.innerHTML='未選択';if(g)g.disabled=canPick()}
 async function exWizPick(){let nm=String(EXW.name||'').trim()||fileBase('運営マニュアル',{date:EXW.date,ver:EXW.ver});const ext=EXF[EXW.fmt][1];if(!nm.toLowerCase().endsWith(ext))nm+=ext;EXW.name=nm;
   const h=await pickSave(nm);if(!h||h==='cancel')return;EXW.h=h;EXW.name=h.name||nm;exWizDraw()}
-async function exWizRun(){const I=P.info,d=String(EXW.date||'').trim(),v=String(EXW.ver||'').trim();
-  if(d!==I.docDate){I.docDate=d;if(d!==todayDot())I.autoDate=false}
-  I.version=v;I.pdfCount=(I.pdfCount||0)+1;save();
+async function exWizRun(){const d=String(EXW.date||'').trim(),v=String(EXW.ver||'').trim();
   const fmt=EXW.fmt,pre={h:EXW.h||null,name:EXW.name};exWizClose();
-  if(fmt==='docx')await exportManual(pre);
-  else if(fmt==='pptx')await exportManualPpt(pre);
-  else{await showPreview('運営マニュアル プレビュー','manual',{},()=>exportManual(),false);await new Promise(r=>setTimeout(r,400));window.print()}
+  const old=verStage({ver:v,date:d});let ok=false;
+  if(fmt==='docx')ok=await exportManual(pre);
+  else if(fmt==='pptx')ok=await exportManualPpt(pre);
+  else{await showPreview('運営マニュアル プレビュー','manual',{},()=>exportManual(),false);await new Promise(r=>setTimeout(r,400));window.print();ok=await askSaved()}
+  if(ok)verCommit();else{verRevert(old);toast('書き出していないので、版数は変えていません')}
   if(TAB==='info')render()}
+// PDFは印刷画面で保存したかどうかをアプリから知ることができないので、閉じたあとに聞く
+function askSaved(){return new Promise(res=>{const m=document.createElement('div');m.className='modal on exw';
+  m.innerHTML=`<div class="box" style="width:min(380px,92vw)"><h3>PDFを保存しましたか？</h3><p class="hint" style="margin:0">保存したときだけ版数を ${esc(P.info.version||'')} にします。</p><div class="acts"><button data-a="n">保存していない</button><button class="primary" data-a="y">保存した</button></div></div>`;
+  document.body.appendChild(m);m.querySelector('[data-a=y]').onclick=()=>{m.remove();res(true)};m.querySelector('[data-a=n]').onclick=()=>{m.remove();res(false)}})}
 function previewManual(){showPreview('運営マニュアル プレビュー','manual',{},()=>exportManual(),false)}
 function previewCurrent(){
   if(TAB==='sched'||TAB==='schedule'){const d=P.schedule.days[DAY];if(d){const land=d.type==='list'?d.orientation==='landscape':(P.schedule.orientation||'landscape')==='landscape';
