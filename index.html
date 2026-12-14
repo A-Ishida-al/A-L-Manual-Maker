@@ -344,6 +344,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 .exfmt:hover{border-color:#222}.exfmt i{font-style:normal;font-weight:800;font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;color:#fff;border-radius:6px;min-width:34px;height:34px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;font-size:15px}
 .exfmt.word i{background:#185ABD}.exfmt.ppt i{background:#C43E1C}.exfmt.pdf i{background:#444;font-size:12px}
 .exfmt b{font-size:14px}.exfmt small{font-size:11px;color:var(--sub)}
+.exrow{display:grid;grid-template-columns:140px minmax(0,1fr);gap:10px}
 .exnow{font-size:11.5px;color:var(--sub);margin:2px 0 0}
 .exwarn{margin-top:10px;padding:8px 12px;border-radius:8px;background:var(--c-yel-bg);color:var(--c-yel);font-size:12px;font-weight:600}
 .exinfo{font-size:13px;line-height:1.8;margin:4px 0}
@@ -449,7 +450,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.14-152</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.14-153</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35787,7 +35788,8 @@ function renderInfo(){
   $('#main').innerHTML=`
   <div class="grid2">
     <div class="card"><h2>表紙・ヘッダー</h2>
-      <label class="f"><span>イベント名（ファイル名にも使用）</span><input type="text" data-k="eventName" value="${esc(I.eventName)}" placeholder="例：TGS26_GF"></label>
+      <label class="f"><span>製品・アニメ・ゲーム等広告、宣伝物名</span><input type="text" data-k="promoName" value="${esc(I.promoName||'')}" placeholder="例：EVANGELION: Δ CROSS REFLECTIONS"></label>
+      <label class="f"><span>イベント名</span><input type="text" data-k="eventName" value="${esc(I.eventName)}" placeholder="例：TGS26_GF"></label>
       <div class="grid2">
         <div class="f"><span class="fl">発行日<label class="auto"><input type="checkbox" ${I.autoDate!==false?'checked':''} onchange="setAutoDate(this.checked)">作業日に自動更新</label></span><input type="text" id="fDocDate" data-k="docDate" value="${esc(I.docDate)}" placeholder="例：2026.09.13"></div>
         <div class="f"><span class="fl">版数<label class="auto"><input type="checkbox" ${I.autoVer!==false?'checked':''} onchange="setAutoVer(this.checked)">書き出し回数に応じて自動更新</label></span><input type="text" id="fVersion" data-k="version" value="${esc(I.version)}"><small class="fh" id="fVerNote">${verNote()}</small></div>
@@ -36540,10 +36542,18 @@ async function download(blob,name,h){
       try{await writeHandle(h2,blob);res(true)}catch(e){alert('保存できませんでした：'+e.message);res(false)}};
   });
 }
-function fileBase(kind){
-  const m=(P.info.docDate||'').match(/(\d{4})\D*(\d{1,2})\D*(\d{1,2})/);let ymd;
+// ファイル名：日付【広告・宣伝物名】イベント名_種類_v版数_編集者CK（例：261214【EVANGELION_ Δ CROSS REFLECTIONS】SPECIAL EVENT_運営マニュアル_v3_石田CK）
+function editorName(){try{const s=localStorage.getItem('omg.editor');if(s!=null)return s}catch(e){}const n=String((typeof me!=='undefined'&&me&&me.name)||'').trim();if(!n)return '';return /\s/.test(n)?n.split(/\s+/)[0]:(/^[㐀-鿿]{3,}$/.test(n)?n.slice(0,2):n)}
+function fileBase(kind,o){o=o||{};const I=P.info||{};
+  const m=String(o.date!=null?o.date:(I.docDate||'')).match(/(\d{4})\D*(\d{1,2})\D*(\d{1,2})/);let ymd;
   if(m)ymd=m[1].slice(2)+m[2].padStart(2,'0')+m[3].padStart(2,'0');else{const d=new Date();ymd=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')}
-  const ev=(P.info.eventName||'イベント').replace(/[\\/:*?"<>|]/g,'_');return `${ymd}_【${kind}】_${ev}`;
+  const ev=String(I.eventName||'').trim();let promo=String(I.promoName||'').trim(),rest='';
+  if(promo){rest=ev.replace('【'+promo+'】','').replace(promo,'').trim()}
+  else{const b=/^【(.+?)】\s*(.*)$/.exec(ev);if(b){promo=b[1].trim();rest=b[2].trim()}else promo=ev||'イベント'}
+  const ver=o.ver!=null?o.ver:(kind==='マニュアルデータ'?I.version:(I.autoVer!==false?nextVer():I.version));
+  const vm=/(\d+(?:\.\d+)?)/.exec(String(ver||''));const vs=vm?'_v'+vm[1].replace(/\.0+$/,''):'';
+  const ed=o.editor!=null?o.editor:editorName();
+  return `${ymd}【${promo}】${rest}_${kind}${vs}${ed?'_'+ed+'CK':''}`.replace(/[\\/:*?"<>|]/g,'_');
 }
 async function exportManual(pre){
   if(!pre&&!confirmTodos())return;
@@ -37105,18 +37115,19 @@ function exWizDraw(){const m=$('#exWiz');if(!m)return;const s=EXW.step,F=EXF[EXW
       <label class="f"><span>版数</span><input id="exVer" value="${esc(EXW.ver)}" oninput="EXW.ver=this.value"></label></div>
       <p class="exnow">現在：${esc(P.info.docDate||'—')}　${esc(P.info.version||'—')}</p>
       ${t||im?`<div class="exwarn">未入力 ${t}箇所${im?`・差し替え画像 ${im}枚`:''}が残っています</div>`:''}`;
-    acts=`<button onclick="EXW.step=1;exWizDraw()">戻る</button><button class="primary" onclick="EXW.step=3;exWizDraw()">次へ</button>`}
-  else{const nm=EXW.name||fileBase('運営マニュアル')+F[1];EXW.name=nm;
+    acts=`<button onclick="EXW.step=1;exWizDraw()">戻る</button><button class="primary" onclick="EXW.step=3;EXW.name='';EXW.h=null;exWizDraw()">次へ</button>`}
+  else{const nm=EXW.name||fileBase('運営マニュアル',{date:EXW.date,ver:EXW.ver})+F[1];EXW.name=nm;
     if(EXW.fmt==='pdf'){body=`<p class="exinfo">保存先は印刷画面で選びます。<br>送信先を「PDFに保存」にして保存してください。</p>`;
       acts=`<button onclick="EXW.step=2;exWizDraw()">戻る</button><button class="primary" onclick="exWizRun()">印刷画面を開く</button>`}
     else{const pick=canPick();
-      body=`<label class="f"><span>ファイル名</span><input id="exName" value="${esc(nm)}" oninput="EXW.name=this.value;EXW.h=null;exWizDraw2()"></label>
+      body=`<div class="exrow"><label class="f exed"><span>編集者</span><input id="exEd" value="${esc(editorName())}" oninput="try{localStorage.setItem('omg.editor',this.value.trim())}catch(e){};EXW.name=fileBase('運営マニュアル',{date:EXW.date,ver:EXW.ver})+'${F[1]}';$('#exName').value=EXW.name;EXW.h=null;exWizDraw2()"></label>
+      <label class="f exnm"><span>ファイル名</span><input id="exName" value="${esc(nm)}" oninput="EXW.name=this.value;EXW.h=null;exWizDraw2()"></label></div>
       <div class="exdest">${pick?`<button onclick="exWizPick()">保存先を選ぶ</button><span id="exDest">${EXW.h?'<b>✓ '+esc(EXW.h.name)+'</b>':'未選択'}</span>`:'<span>ダウンロードフォルダに保存されます</span>'}</div>`;
       acts=`<button onclick="EXW.step=2;exWizDraw()">戻る</button><button class="primary" id="exGo" ${pick&&!EXW.h?'disabled':''} onclick="exWizRun()">書き出す</button>`}}
   m.innerHTML=`<div class="box"><h3>Export</h3><div class="exsteps">${steps}</div><div class="exbody">${body}</div><div class="acts">${acts}</div></div>`;
   if(s===3&&EXW.fmt!=='pdf'){const i=$('#exName');if(i&&document.activeElement!==i){}}}
 function exWizDraw2(){const d=$('#exDest'),g=$('#exGo');if(d)d.innerHTML='未選択';if(g)g.disabled=canPick()}
-async function exWizPick(){let nm=String(EXW.name||'').trim()||fileBase('運営マニュアル');const ext=EXF[EXW.fmt][1];if(!nm.toLowerCase().endsWith(ext))nm+=ext;EXW.name=nm;
+async function exWizPick(){let nm=String(EXW.name||'').trim()||fileBase('運営マニュアル',{date:EXW.date,ver:EXW.ver});const ext=EXF[EXW.fmt][1];if(!nm.toLowerCase().endsWith(ext))nm+=ext;EXW.name=nm;
   const h=await pickSave(nm);if(!h||h==='cancel')return;EXW.h=h;EXW.name=h.name||nm;exWizDraw()}
 async function exWizRun(){const I=P.info,d=String(EXW.date||'').trim(),v=String(EXW.ver||'').trim();
   if(d!==I.docDate){I.docDate=d;if(d!==todayDot())I.autoDate=false}
