@@ -306,6 +306,35 @@ body:not(.cloud) .cloudOnly{display:none!important}
 .libcard .inf{font-weight:400;font-size:11.5px;color:#555}.libcard .inf i{font-style:normal;color:#bbb;margin:0 7px}.libcard .inf b{color:var(--red);margin-left:12px}
 .libcard .mt{font-size:11px;color:var(--sub);line-height:1.6}
 .libcard .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+/* ===== 色のトンマナ（全画面共通）=====
+   赤：警告・必ず守る・責任が問われる／オレンジ：赤ほどではないが強め／黄：注意・目を引きたい／青：共有・知っておく／緑：青と同じ重さ（青が多すぎるとき）
+   背景は原色を使わず、MacとWindowsで見え方が変わりにくい落ち着いた色だけを使う（黒は可） */
+:root{--c-red:#B83A32;--c-red-bg:#FBECEA;--c-org:#C0641E;--c-org-bg:#FCEFE3;--c-yel:#8C6A00;--c-yel-bg:#FBF1CC;--c-blu:#2D5F9E;--c-blu-bg:#EAF1F9;--c-blu-ln:#9DB7D8;--c-grn:#2E7650;--c-grn-bg:#E8F3EC;--c-grn-ln:#9CC7AE}
+.bdg{display:inline-flex;align-items:center;font-size:11px;font-weight:700;border-radius:10px;padding:1px 9px;line-height:1.6;white-space:nowrap}
+.bdg.blu{background:var(--c-blu-bg);color:var(--c-blu)}.bdg.grn{background:var(--c-grn-bg);color:var(--c-grn)}.bdg.yel{background:var(--c-yel-bg);color:var(--c-yel)}.bdg.org{background:var(--c-org-bg);color:var(--c-org)}.bdg.red{background:var(--c-red-bg);color:var(--c-red)}.bdg.ink{background:#222;color:#fff}
+.card.lib-cur{border-color:var(--c-blu-ln);background:linear-gradient(#f5f9fd,#fff 70%)}
+.card.lib-cur>h2,.card .h-blu{color:var(--c-blu)}.card.lib-cur>h2::before,.card .h-blu::before{color:var(--c-blu)}
+.card .h-grn{color:var(--c-grn)}.card .h-grn::before{color:var(--c-grn)}
+.card h2 .cnt{font-size:11px;font-weight:700;border-radius:10px;padding:0 8px;line-height:1.7;background:#eee;color:#444}
+.card .h-blu .cnt{background:var(--c-blu-bg);color:var(--c-blu)}.card .h-grn .cnt{background:var(--c-grn-bg);color:var(--c-grn)}
+.libsec{border-top:1px solid var(--line);padding-top:14px;margin-top:16px}
+.libcard{border-left-width:5px}
+.libcard.k-tpl{border-left-color:var(--c-grn)}.libcard.k-dat{border-left-color:var(--c-blu)}
+.libcard.k-tpl:hover{background:#fafdfb}.libcard.k-dat:hover{background:#fafcfe}
+.libcard.cur{border-color:var(--c-blu);border-left-color:var(--c-blu);box-shadow:0 0 0 1px var(--c-blu);background:var(--c-blu-bg)}
+.libcard .inf b{color:var(--c-blu);background:#fff;border:1px solid var(--c-blu-ln);border-radius:10px;padding:0 8px;font-size:11px;margin-left:10px}
+.libcard .inf b.yel{color:var(--c-yel);background:var(--c-yel-bg);border-color:#e6d48f}.libcard .inf b.org{color:var(--c-org);background:var(--c-org-bg);border-color:#e9be98}
+.libcard .inf .lb{color:#888}.libcard .inf .vv{color:#222;font-weight:600}
+.libcard button.del{color:var(--c-red);border-color:transparent}.libcard button.del:hover{background:var(--c-red-bg);border-color:var(--c-red)}
+.libcard button.tplgo{background:var(--c-grn);border-color:var(--c-grn);color:#fff}
+.libnote{margin:10px 0 0;padding:8px 12px;border-radius:8px;background:var(--c-blu-bg);color:#33465f;font-size:12px;line-height:1.6}
+.card.lib-mem{border-top:4px solid #222}
+.card.lib-mem h2 .bdg{margin-left:4px}
+.mchip.own{border-color:#222!important;background:#fff!important;box-shadow:inset 3px 0 0 #222}
+.mchip.stf{border-color:var(--c-blu-ln);background:var(--c-blu-bg)}
+.mchip.none{border-color:#e6d48f;background:var(--c-yel-bg)}.mchip.none b{color:var(--c-yel)}
+.mchip .mmail{color:var(--c-red)}
+
 .curbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .lrows{width:100%;border-collapse:collapse;font-size:12px}
 .lrows th{background:#eee;font-size:11px;padding:4px;border:1px solid #ddd;font-weight:600}
@@ -367,7 +396,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.11-147</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.14-148</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -36871,26 +36900,27 @@ function renderCloudLib(){
   const byName=x=>x.createdBy===me.email?'自分':(x.createdByName||x.createdBy||'');
   const card=(x)=>{const mine=canEditEntry(x);const isCur=x.id===curId;
     const org=isCur?organizerOf(P):(x.organizer||'');
-    return `<div class="libcard ${isCur?'cur':''}">
-    <div class="nm">${esc(x.name||'（無題）')}<span class="inf">作成：${esc(byName(x))}${org?`<i>｜</i>主催：${esc(org)}`:''}${(x.id===curId?venueOf(P):x.venue)?`<i>｜</i>会場：${esc(x.id===curId?venueOf(P):x.venue)}`:''}<i>｜</i>最終更新：${fmtDate(x.date)}${x.updatedByName&&x.updatedBy!==x.createdBy?'（'+esc(x.updatedBy===me.email?'自分':x.updatedByName)+'）':''}${x.docDate?`<i>｜</i>発行日 ${esc(x.docDate)}`:''}${isCur?'<b>表示中</b>':''}</span></div>
+    return `<div class="libcard ${x.kind==='template'?'k-tpl':'k-dat'} ${isCur?'cur':''}">
+    <div class="nm">${esc(x.name||'（無題）')}<span class="inf"><span class="lb">作成：</span><span class="vv">${esc(byName(x))}</span>${org?`<i>｜</i><span class="lb">主催：</span><span class="vv">${esc(org)}</span>`:''}${(x.id===curId?venueOf(P):x.venue)?`<i>｜</i><span class="lb">会場：</span><span class="vv">${esc(x.id===curId?venueOf(P):x.venue)}</span>`:''}<i>｜</i><span class="lb">最終更新：</span>${fmtDate(x.date)}${x.updatedByName&&x.updatedBy!==x.createdBy?'（'+esc(x.updatedBy===me.email?'自分':x.updatedByName)+'）':''}${x.docDate?`<i>｜</i>発行日 ${esc(x.docDate)}`:''}${isCur?'<b>表示中</b>':''}</span></div>
     ${x.kind==='template'&&x.event&&x.event!==x.name||x.basedOn?`<div class="mt">${x.kind==='template'&&x.event&&x.event!==x.name?'元の案件：'+esc(x.event)+'　':''}${x.basedOn?'元にした案件：'+esc(x.basedOn):''}</div>`:''}
     <div class="acts">
-      ${canEdit()?`<button class="sm primary" onclick="libReuse('${x.id}')">${x.kind==='template'?'このテンプレートで新規作成':'複製して新規作成'}</button>`:''}
-      ${isCur?'<span class="hint" style="margin-right:4px">いま開いています</span>':`<button class="sm" onclick="libOpen('${x.id}')">${x.kind==='template'?(mine?'テンプレートを編集':'テンプレートを見る'):(mine?'開いて編集':'開いて見る')}</button>`}
+      ${canEdit()?`<button class="sm ${x.kind==='template'?'tplgo':'primary'}" onclick="libReuse('${x.id}')">${x.kind==='template'?'このテンプレートで新規作成':'複製して新規作成'}</button>`:''}
+      ${isCur?'<span class="bdg blu" style="margin-right:4px">いま開いています</span>':`<button class="sm" onclick="libOpen('${x.id}')">${x.kind==='template'?(mine?'テンプレートを編集':'テンプレートを見る'):(mine?'開いて編集':'開いて見る')}</button>`}
       ${!mine?'':x.kind!=='template'?`<button class="sm" onclick="libToTemplate('${x.id}')">テンプレートに登録</button>`:`<button class="sm" onclick="libRename('${x.id}')">名前変更</button>`}
       <button class="sm" onclick="libExport('${x.id}')">ファイルに保存</button>
-      ${isOwner()?`<button class="ghost sm" onclick="libRemove('${x.id}')">削除</button>`:''}</div></div>`};
+      ${isOwner()?`<button class="ghost sm del" onclick="libRemove('${x.id}')">削除</button>`:''}</div></div>`};
   const curE=curEntry();
   $('#main').innerHTML=`
-  <div class="card"><h2>作業中</h2>
-    <div class="libgrid"><div class="libcard cur"><div class="nm">${esc(P.info.eventName||'（無題）')}<span class="inf">作成：${esc(curE?byName(curE):'自分')}${organizerOf(P)?`<i>｜</i>主催：${esc(organizerOf(P))}`:''}${venueOf(P)?`<i>｜</i>会場：${esc(venueOf(P))}`:''}${curE?`<i>｜</i>最終更新：${fmtDate(curE.date)}`:''}${P.info.docDate?`<i>｜</i>発行日 ${esc(P.info.docDate)}`:''}${P.meta&&P.meta.templateId?'<b>テンプレートを編集中</b>':''}${!canEdit()?'<b>閲覧のみ</b>':''}</span></div>
+  <div class="card lib-cur"><h2>作業中</h2>
+    <div class="libgrid"><div class="libcard cur"><div class="nm">${esc(P.info.eventName||'（無題）')}<span class="inf"><span class="lb">作成：</span><span class="vv">${esc(curE?byName(curE):'自分')}</span>${organizerOf(P)?`<i>｜</i><span class="lb">主催：</span><span class="vv">${esc(organizerOf(P))}</span>`:''}${venueOf(P)?`<i>｜</i><span class="lb">会場：</span><span class="vv">${esc(venueOf(P))}</span>`:''}${curE?`<i>｜</i><span class="lb">最終更新：</span>${fmtDate(curE.date)}`:''}${P.info.docDate?`<i>｜</i><span class="lb">発行日</span> ${esc(P.info.docDate)}`:''}${P.meta&&P.meta.templateId?'<b class="org">テンプレートを編集中</b>':''}${!canEdit()?'<b class="yel">閲覧のみ</b>':''}</span></div>
       ${canEdit()?`<div class="acts"><button class="sm" onclick="saveNow()">保存</button><button class="sm primary" onclick="saveAsTemplate()">テンプレートとして保存</button></div>`:''}</div></div>
-    <p class="hint" style="margin:8px 0 0">${canEdit()?'作業データは自動で共有に保存され、メンバー全員がこの一覧から見られます。メンバーはどのデータも開いて編集できます。削除とメンバー管理はオーナーだけができます。':'閲覧のみの権限です。データを開いて見ること、ファイルに保存することができます。'}</p></div>
+    <p class="libnote">${canEdit()?'作業データは自動で共有に保存され、メンバー全員がこの一覧から見られます。メンバーはどのデータも開いて編集できます。削除とメンバー管理はオーナーだけができます。':'閲覧のみの権限です。データを開いて見ること、ファイルに保存することができます。'}</p></div>
   <div class="card"><div class="libtools"><input type="text" id="libQ" placeholder="案件名・作成者で検索" value="${esc(LIBF.q)}" oninput="LIBF.q=this.value;clearTimeout(window._lq);window._lq=setTimeout(()=>{renderCloudLib();const i=$('#libQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)">
     <span class="seg">${[['all','すべて'],['mine','自分が作成'],['others','ほかの人が作成']].map(([k,l])=>`<button class="${LIBF.who===k?'on':''}" onclick="LIBF.who='${k}';renderCloudLib()">${l}</button>`).join('')}</span></div>
-  <h2>テンプレート（${tpls.length}）</h2>${tpls.length?`<div class="libgrid">${tpls.map(card).join('')}</div>`:'<p class="hint">ありません。よく使う案件を開いて「テンプレートとして保存」すると、ここに並びます。</p>'}
-  <h2 style="margin-top:18px">作業データ（${hist.length}）</h2>${hist.length?`<div class="libgrid">${hist.map(card).join('')}</div>`:'<p class="hint">ありません。</p>'}</div>
-  ${isOwner()?`<div class="card"><h2>メンバー（オーナーのみ表示）</h2>
+  <div class="libsec" style="border-top:none;padding-top:0;margin-top:6px"><h2 class="h-grn">テンプレート<span class="cnt">${tpls.length}</span></h2>${tpls.length?`<div class="libgrid">${tpls.map(card).join('')}</div>`:'<p class="hint">ありません。よく使う案件を開いて「テンプレートとして保存」すると、ここに並びます。</p>'}
+</div>
+  <div class="libsec"><h2 class="h-blu">作業データ<span class="cnt">${hist.length}</span></h2>${hist.length?`<div class="libgrid">${hist.map(card).join('')}</div>`:'<p class="hint">ありません。</p>'}</div></div>
+  ${isOwner()?`<div class="card lib-mem"><h2>メンバー<span class="bdg ink">オーナーのみ表示</span></h2>
     <p class="hint">メンバーに入っている人だけが作業データを見られます。メンバー外の人がログインすると、次にオーナーが開いたときにお知らせします。</p>
     <div id="memList" class="memList"></div>
     <div class="memadd"><label class="f"><span>招待するメールアドレス（1行に1人・@alonzo.jp）</span><textarea id="memAdd" placeholder="例）yamada@alonzo.jp"></textarea></label>
@@ -36914,7 +36944,7 @@ const ROLE_L={owner:'オーナー',edit:'閲覧・編集',view:'閲覧のみ'};
 async function fillMembers(){
   const el=$('#memList');if(!el)return;const m=await memberNames();
   const nm=e=>m[e]||'（まだログインしていません）';
-  const chip=(e,own)=>`<span class="mchip ${own?'own':''}"><b>${esc(nm(e))}</b><small>${esc(e)}</small>${!own&&roleOf(e)==='view'?'<i>閲覧のみ</i>':''}</span>`;
+  const chip=(e,own)=>`<span class="mchip ${own?'own':'stf'} ${m[e]?'':'none'}"><b>${esc(nm(e))}</b><small>${esc(e)}</small>${!own&&roleOf(e)==='view'?'<i>閲覧のみ</i>':''}</span>`;
   const staff=[...roles.editors,...roles.viewers];
   el.innerHTML=`<div class="mrow"><span class="mlab">オーナー</span>${roles.owners.map(e=>chip(e,true)).join('')}</div>
     <div class="mrow"><span class="mlab">作業スタッフ</span>${staff.length?staff.map(e=>chip(e,false)).join(''):'<span class="hint">なし</span>'}</div>`;
