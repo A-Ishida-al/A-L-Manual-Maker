@@ -255,6 +255,19 @@ th.colh{cursor:grab}th.colh:hover{background:#e2e2e2}
 .pvbar button.ppt{background:#C43E1C}.pvbar button.ppt .ofi{color:#C43E1C}
 .pvbar button.xls{background:#107C41}.pvbar button.xls .ofi{color:#107C41}
 .pvbar button.pvclose{background:transparent;border-color:#5f6368}.pvbar button.pvclose b{font-size:14px}
+.pvbar{gap:10px;padding:0 16px 0 8px;min-height:58px;background:#1c1d1f}
+.pvbar .pvback{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:8px;background:transparent;border:none;color:#e8eaed;flex:none;cursor:pointer}
+.pvbar .pvback:hover{background:#2f3033}
+.pvbar .pvhd{flex-direction:row;align-items:baseline;gap:12px;min-width:160px}
+.pvbar #pvTitle{font-size:15px;font-weight:700;letter-spacing:.02em}
+.pvbar #pvCount{font-size:12px;color:#9aa0a6}
+.pvbar select{height:36px;border:1px solid #3c4043;background:#2a2b2e;color:#e8eaed}
+.pvbar button.pvb{height:38px;padding:0 16px;gap:8px;font-size:14px;border-radius:8px;background:#2a2b2e;border:1px solid #3c4043;color:#fff}
+.pvbar button.pvb svg{flex:none}
+.pvbar button.pvexp{background:#fff;color:#1c1d1f;border-color:#fff}
+.pvbar button.pvexp:hover{filter:none;background:#e8eaed}
+.pvbar .pvx{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:8px;background:transparent;border:none;color:#9aa0a6;flex:none;cursor:pointer;margin-left:2px}
+.pvbar .pvx:hover{background:#2f3033;color:#fff}
 @media (max-width:1100px){.pvbar .pvnote{display:none}.pvbar #pvJump{max-width:170px;min-width:100px}}
 .pvnote{font-size:11px;color:#bdc1c6}
 .pvscroll{flex:1;overflow:auto;padding:24px 0}
@@ -334,7 +347,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 .mchip.stf{border-color:var(--c-blu-ln);background:var(--c-blu-bg)}
 .mchip.none{border-color:#e6d48f;background:var(--c-yel-bg)}.mchip.none b{color:var(--c-yel)}
 .mchip .mmail{color:var(--c-red)}
-.exw .box{width:min(620px,94vw);padding:22px 24px}.exw input{width:100%;box-sizing:border-box;padding:8px 10px;font-size:14px}.exw label.f{display:block}
+.exw{z-index:200}.exw .box{width:min(620px,94vw);padding:22px 24px}.exw input{width:100%;box-sizing:border-box;padding:8px 10px;font-size:14px}.exw label.f{display:block}
 .exsteps{display:flex;align-items:center;gap:8px;margin:0 0 16px;font-size:12px;color:#999}
 .exsteps span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.exsteps b{flex:1;height:1px;background:#e2e2e2}
 .exsteps i{font-style:normal;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#ececec;color:#888;font-size:11px;font-weight:700}
@@ -450,7 +463,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.14-154</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.14-155</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -587,17 +600,14 @@ body[data-tab=help] .card{border-top:3px solid #222}
 
 <!-- 印刷プレビュー -->
 <div class="pv" id="pv">
-  <div class="pvbar"><div class="pvhd"><div class="pvt"><b id="pvTitle">プレビュー</b><span id="pvCount"></span></div>
-    <span class="pvnote">印刷・Word書き出し時と同じページ割り（このPCに入っている書体で表示）</span></div>
+  <div class="pvbar"><button class="pvback" onclick="closePreview()" title="閉じる"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="pvhd"><b id="pvTitle">プレビュー</b><span id="pvCount"></span></div>
     <span class="sp"></span>
     <select id="pvJump" onchange="pvJumpTo(this.value)" title="ページへ移動" hidden></select>
     <select id="pvZoom" onchange="pvZoom()" title="表示倍率"><option value="0.5">50%</option><option value="0.75" selected>75%</option><option value="1">100%</option><option value="1.25">125%</option></select>
-    <span class="pvsep"></span>
-    <button class="pvb" onclick="printPdf()" title="印刷画面を開きます（PDFとして保存もここから）"><i class="ofi pr">⎙</i>印刷／PDF</button>
-    <button class="pvb ofc word" id="pvExport"><i class="ofi">W</i><span>Word書き出し</span></button>
-    <button class="pvb ofc ppt" id="pvExport2" style="display:none" onclick="exportManualPpt()"><i class="ofi">P</i><span>PowerPoint書き出し</span></button>
-    <span class="pvsep"></span>
-    <button class="pvb pvclose" onclick="closePreview()" title="プレビューを閉じる">閉じる<b>✕</b></button></div>
+    <button class="pvb" onclick="window.print()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/><circle cx="17.5" cy="12" r=".6" fill="currentColor"/></svg><span>Print</span></button>
+    <button class="pvb pvexp" id="pvExport"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><span>Export</span></button>
+    <button class="pvx" onclick="closePreview()" title="閉じる"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="pvscroll"><div id="pvPages"></div></div>
 </div>
 <style id="pvPageStyle"></style>
@@ -37071,8 +37081,8 @@ async function libRemove(id){const ix=await libIndex();const x=ix.find(e=>e.id==
 async function showPreview(title,mode,opts,exportFn,landscape,proj){
   const pv=$('#pv'),box=$('#pvPages');
   $('#pvTitle').textContent=title;$('#pvCount').textContent='';box.style.zoom=$('#pvZoom').value;
-  box.innerHTML='<div class="pvload">ページを組んでいます…</div>';pv.classList.add('on');
-  $('#pvExport').onclick=exportFn;$('#pvExport2').style.display=mode==='manual'?'':'none';{const f=mode==='schedule'?(P.schedule.exportFmt||'docx'):'docx',k={docx:['word','W'],xlsx:['xls','X'],pptx:['ppt','P']}[f]||['word','W'];const e=$('#pvExport');e.className='pvb ofc '+k[0];e.innerHTML=`<i class="ofi">${k[1]}</i><span>${esc(FMTNAME[f]||'Word')}書き出し</span>`;}$('.pvnote').textContent=mode==='schedule'&&(P.schedule.exportFmt||'docx')==='xlsx'?'印刷時のページ割り（Excelは同じ内容を日程ごとのシートで書き出し、A4・1ページ幅で印刷される設定です）':'印刷・Word書き出し時と同じページ割り（このPCに入っている書体で表示）';
+  box.innerHTML='<div class="pvload">ページを組んでいます…</div>';if(!pv.classList.contains('on')){try{history.pushState({omgPv:1},'')}catch(e){}}pv.classList.add('on');
+  $('#pvExport').onclick=mode==='manual'&&!proj?()=>exWiz():exportFn;
   $('#pvPageStyle').textContent=`@media print{@page{size:A4 ${landscape?'landscape':'portrait'};margin:0}}`;
   await new Promise(r=>setTimeout(r,30));
   try{
@@ -37098,7 +37108,9 @@ function pvJumpBuild(){const sel=$('#pvJump'),pages=[...$('#pvPages').querySelec
   sel.innerHTML=`<option value="">▾ 項目へ移動（${L.length}）</option>`+L.map(x=>`<option value="${x.i}">${esc(x.t)}${x.no?`　（${x.no}ページ）`:''}</option>`).join('')}
 function pvJumpTo(v){const sel=$('#pvJump');if(v==='')return;const box=$('#pvPages'),pg=box.querySelectorAll('.om-page')[+v],sc=box.parentElement;if(!pg)return;
   const top=pg.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-12;sc.scrollTo({top,behavior:'smooth'});setTimeout(()=>{sel.value=''},400)}
-function closePreview(){$('#pv').classList.remove('on');$('#pvPages').innerHTML=''}
+function closePreview(fromBack){const on=$('#pv').classList.contains('on');$('#pv').classList.remove('on');$('#pvPages').innerHTML='';if(on&&!fromBack&&history.state&&history.state.omgPv){try{history.back()}catch(e){}}}
+// ブラウザの「戻る」でもプレビューを閉じる
+window.addEventListener('popstate',()=>{if($('#pv')&&$('#pv').classList.contains('on'))closePreview(true)});
 // ---------- Export：形式 → 発行日・版数 → 保存先 の順に聞いてから書き出す ----------
 const EXW={step:1,fmt:'docx',date:'',ver:'',name:'',h:null};
 function exWiz(){if(!P.info)return;const I=P.info;Object.assign(EXW,{step:1,h:null,date:I.autoDate!==false?todayDot():(I.docDate||''),ver:I.autoVer!==false?nextVer():(I.version||'')});
