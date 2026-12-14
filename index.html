@@ -450,18 +450,18 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.14-153</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.14-154</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
-  <button onclick="$('#fileImport').click()" title="アプリの外で作った運営マニュアル（Word）を取り込み、アプリの形式に変換">既存マニュアル読込</button>
+  <button onclick="$('#fileImport').click()" title="アプリの外で作った運営マニュアル（Word）を取り込み、アプリの形式に変換">Import</button>
   <input type="file" id="fileImport" accept=".docx,.doc,.pdf,.xlsx,.xls,.pages,.rtf,.txt" hidden onchange="importDocxFile(this)">
   <button class="primary" onclick="saveNow()" title="いまの作業内容をアプリ内（作業データ一覧）に保存。変更は自動でも保存されます">保存</button>
   <div class="dd" id="fileMenu"><button onclick="event.stopPropagation();$('#fileMenu').classList.toggle('on');$('#pvMenu').classList.remove('on');$('#exMenu').classList.remove('on')">ファイル ▾</button>
     <div class="ddm"><button onclick="$('#fileMenu').classList.remove('on');saveJSON()"><b>作業データをファイルに書き出す</b><small>バックアップや、別の環境に移すとき用（.json）</small></button>
       <button onclick="$('#fileMenu').classList.remove('on');$('#fileOpen').click()"><b>ファイルから開く</b><small>書き出した作業データ（.json）を開く</small></button></div></div>
   <span id="undoBar"><button id="undoBtn" onclick="undoGo(-1)" title="元に戻す（⌘Z／Ctrl+Z）" disabled>↶</button><button id="redoBtn" onclick="undoGo(1)" title="やり直す（⌘⇧Z／Ctrl+Y）" disabled>↷</button></span>
-  <div class="dd" id="pvMenu"><button onclick="event.stopPropagation();$('#pvMenu').classList.toggle('on');$('#exMenu').classList.remove('on')">プレビュー ▾</button>
+  <div class="dd" id="pvMenu"><button onclick="event.stopPropagation();$('#pvMenu').classList.toggle('on');$('#exMenu').classList.remove('on')">Preview ▾</button>
     <div class="ddm"><button onclick="$('#pvMenu').classList.remove('on');previewManual()"><b>マニュアル全体</b><small>表紙・目次・本文・香盤表</small></button>
       <button onclick="$('#pvMenu').classList.remove('on');previewSchedule(true)"><b>香盤表のみ</b><small>香盤表だけ（全日程）</small></button>
       <button onclick="$('#pvMenu').classList.remove('on');previewCurrent()"><b>作業中のページのみ</b><small>いま開いているページだけ（表紙・目次なし）</small></button></div></div>
