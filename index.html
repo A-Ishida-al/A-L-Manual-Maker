@@ -334,6 +334,21 @@ body:not(.cloud) .cloudOnly{display:none!important}
 .mchip.stf{border-color:var(--c-blu-ln);background:var(--c-blu-bg)}
 .mchip.none{border-color:#e6d48f;background:var(--c-yel-bg)}.mchip.none b{color:var(--c-yel)}
 .mchip .mmail{color:var(--c-red)}
+.exw .box{width:min(620px,94vw);padding:22px 24px}.exw input{width:100%;box-sizing:border-box;padding:8px 10px;font-size:14px}.exw label.f{display:block}
+.exsteps{display:flex;align-items:center;gap:8px;margin:0 0 16px;font-size:12px;color:#999}
+.exsteps span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.exsteps b{flex:1;height:1px;background:#e2e2e2}
+.exsteps i{font-style:normal;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#ececec;color:#888;font-size:11px;font-weight:700}
+.exsteps .on{color:#222;font-weight:700}.exsteps .on i{background:#222;color:#fff}.exsteps .done{color:var(--c-blu)}.exsteps .done i{background:var(--c-blu-bg);color:var(--c-blu)}
+.exfmts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.exfmt{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 8px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.exfmt:hover{border-color:#222}.exfmt i{font-style:normal;font-weight:800;font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;color:#fff;border-radius:6px;min-width:34px;height:34px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;font-size:15px}
+.exfmt.word i{background:#185ABD}.exfmt.ppt i{background:#C43E1C}.exfmt.pdf i{background:#444;font-size:12px}
+.exfmt b{font-size:14px}.exfmt small{font-size:11px;color:var(--sub)}
+.exnow{font-size:11.5px;color:var(--sub);margin:2px 0 0}
+.exwarn{margin-top:10px;padding:8px 12px;border-radius:8px;background:var(--c-yel-bg);color:var(--c-yel);font-size:12px;font-weight:600}
+.exinfo{font-size:13px;line-height:1.8;margin:4px 0}
+.exdest{display:flex;align-items:center;gap:12px;margin-top:8px;font-size:12.5px;color:var(--sub)}.exdest b{color:var(--c-blu)}
+.exw .acts button:disabled{opacity:.4;cursor:default}
 /* ===== 各タブの配色（色のトンマナに沿って）===== */
 nav.tabs button.on{border-bottom-color:#222}
 nav.tabs button.on .num{background:#222}
@@ -434,7 +449,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.14-151</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.14-152</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -449,9 +464,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
     <div class="ddm"><button onclick="$('#pvMenu').classList.remove('on');previewManual()"><b>マニュアル全体</b><small>表紙・目次・本文・香盤表</small></button>
       <button onclick="$('#pvMenu').classList.remove('on');previewSchedule(true)"><b>香盤表のみ</b><small>香盤表だけ（全日程）</small></button>
       <button onclick="$('#pvMenu').classList.remove('on');previewCurrent()"><b>作業中のページのみ</b><small>いま開いているページだけ（表紙・目次なし）</small></button></div></div>
-  <div class="dd" id="exMenu"><button class="red" onclick="event.stopPropagation();$('#exMenu').classList.toggle('on');$('#pvMenu').classList.remove('on')">マニュアルを書き出し ▾</button>
-    <div class="ddm"><button onclick="$('#exMenu').classList.remove('on');exportManual()"><b>Word（.docx）</b><small>A4縦の文書。そのまま印刷・配布用に</small></button>
-      <button onclick="$('#exMenu').classList.remove('on');exportManualPpt()"><b>PowerPoint（.pptx）</b><small>1ページ＝1スライド。文字・表・ブロックを編集できる</small></button></div></div>
+  <div class="dd" id="exMenu"><button class="red" onclick="event.stopPropagation();$('#pvMenu').classList.remove('on');exWiz()">Export</button></div>
   <input type="file" id="fileOpen" accept=".json" hidden onchange="openJSON(this)">
 </header>
 <nav class="tabs" id="tabs">
@@ -36532,9 +36545,9 @@ function fileBase(kind){
   if(m)ymd=m[1].slice(2)+m[2].padStart(2,'0')+m[3].padStart(2,'0');else{const d=new Date();ymd=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')}
   const ev=(P.info.eventName||'イベント').replace(/[\\/:*?"<>|]/g,'_');return `${ymd}_【${kind}】_${ev}`;
 }
-async function exportManual(){
-  if(!confirmTodos())return;
-  const nm=fileBase('運営マニュアル')+'.docx';const h=await pickSave(nm);if(h==='cancel')return;bumpExport();
+async function exportManual(pre){
+  if(!pre&&!confirmTodos())return;
+  const nm=pre&&pre.name||fileBase('運営マニュアル')+'.docx';const h=pre?pre.h:await pickSave(nm);if(h==='cancel')return;if(!pre)bumpExport();
   try{await ensureAllCrops();toast('Wordを作成しています…');const doc=OMGen.build(docx,P,'manual');const blob=await docx.Packer.toBlob(doc);if(!await download(blob,nm,h))return;toast('書き出しました（ライブラリに記憶しました）');recordHistory('運営マニュアル')}
   catch(e){console.error(e);alert('書き出しに失敗しました：'+e.message)}
 }
@@ -36579,9 +36592,9 @@ async function buildPptBlob(mode,opts){
     try{return await OMPpt.fixXml(blob,window.JSZip)}catch(e){console.warn(e);return blob}
   }finally{host.remove()}
 }
-async function exportManualPpt(){
-  if(!confirmTodos())return;
-  const nm=fileBase('運営マニュアル')+'.pptx';const h=await pickSave(nm);if(h==='cancel')return;bumpExport();
+async function exportManualPpt(pre){
+  if(!pre&&!confirmTodos())return;
+  const nm=pre&&pre.name||fileBase('運営マニュアル')+'.pptx';const h=pre?pre.h:await pickSave(nm);if(h==='cancel')return;if(!pre)bumpExport();
   toast('PowerPointを作成しています…（ページが多いと数十秒かかります）');
   try{const blob=await buildPptBlob('manual',{});
     if(!await download(blob,nm,h))return;toast('PowerPointで書き出しました（ライブラリに記憶しました）');recordHistory('運営マニュアル（PPT）');
@@ -37076,6 +37089,43 @@ function pvJumpBuild(){const sel=$('#pvJump'),pages=[...$('#pvPages').querySelec
 function pvJumpTo(v){const sel=$('#pvJump');if(v==='')return;const box=$('#pvPages'),pg=box.querySelectorAll('.om-page')[+v],sc=box.parentElement;if(!pg)return;
   const top=pg.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-12;sc.scrollTo({top,behavior:'smooth'});setTimeout(()=>{sel.value=''},400)}
 function closePreview(){$('#pv').classList.remove('on');$('#pvPages').innerHTML=''}
+// ---------- Export：形式 → 発行日・版数 → 保存先 の順に聞いてから書き出す ----------
+const EXW={step:1,fmt:'docx',date:'',ver:'',name:'',h:null};
+function exWiz(){if(!P.info)return;const I=P.info;Object.assign(EXW,{step:1,h:null,date:I.autoDate!==false?todayDot():(I.docDate||''),ver:I.autoVer!==false?nextVer():(I.version||'')});
+  let m=$('#exWiz');if(!m){m=document.createElement('div');m.id='exWiz';m.className='modal exw';m.onclick=e=>{if(e.target===m)exWizClose()};document.body.appendChild(m)}m.classList.add('on');exWizDraw()}
+function exWizClose(){const m=$('#exWiz');if(m)m.classList.remove('on')}
+const EXF={docx:['Word','.docx','A4縦の文書','W','word'],pptx:['PowerPoint','.pptx','1ページ＝1スライド','P','ppt'],pdf:['PDF','.pdf','印刷・配布用','PDF','pdf']};
+function exWizDraw(){const m=$('#exWiz');if(!m)return;const s=EXW.step,F=EXF[EXW.fmt];
+  const steps=['形式','発行日・版数','保存先'].map((t,i)=>`<span class="${i+1===s?'on':i+1<s?'done':''}"><i>${i+1<s?'✓':i+1}</i>${t}</span>`).join('<b></b>');
+  let body='',acts='';
+  if(s===1){body=`<div class="exfmts">${Object.entries(EXF).map(([k,f])=>`<button class="exfmt ${f[4]} ${EXW.fmt===k?'on':''}" onclick="EXW.fmt='${k}';EXW.step=2;exWizDraw()"><i>${f[3]}</i><b>${f[0]}</b><small>${f[2]}</small></button>`).join('')}</div>`;
+    acts=`<button onclick="exWizClose()">キャンセル</button>`}
+  else if(s===2){const {t,im}=todoTotal();
+    body=`<div class="grid2"><label class="f"><span>発行日</span><input id="exDate" value="${esc(EXW.date)}" placeholder="2026.01.01" oninput="EXW.date=this.value"></label>
+      <label class="f"><span>版数</span><input id="exVer" value="${esc(EXW.ver)}" oninput="EXW.ver=this.value"></label></div>
+      <p class="exnow">現在：${esc(P.info.docDate||'—')}　${esc(P.info.version||'—')}</p>
+      ${t||im?`<div class="exwarn">未入力 ${t}箇所${im?`・差し替え画像 ${im}枚`:''}が残っています</div>`:''}`;
+    acts=`<button onclick="EXW.step=1;exWizDraw()">戻る</button><button class="primary" onclick="EXW.step=3;exWizDraw()">次へ</button>`}
+  else{const nm=EXW.name||fileBase('運営マニュアル')+F[1];EXW.name=nm;
+    if(EXW.fmt==='pdf'){body=`<p class="exinfo">保存先は印刷画面で選びます。<br>送信先を「PDFに保存」にして保存してください。</p>`;
+      acts=`<button onclick="EXW.step=2;exWizDraw()">戻る</button><button class="primary" onclick="exWizRun()">印刷画面を開く</button>`}
+    else{const pick=canPick();
+      body=`<label class="f"><span>ファイル名</span><input id="exName" value="${esc(nm)}" oninput="EXW.name=this.value;EXW.h=null;exWizDraw2()"></label>
+      <div class="exdest">${pick?`<button onclick="exWizPick()">保存先を選ぶ</button><span id="exDest">${EXW.h?'<b>✓ '+esc(EXW.h.name)+'</b>':'未選択'}</span>`:'<span>ダウンロードフォルダに保存されます</span>'}</div>`;
+      acts=`<button onclick="EXW.step=2;exWizDraw()">戻る</button><button class="primary" id="exGo" ${pick&&!EXW.h?'disabled':''} onclick="exWizRun()">書き出す</button>`}}
+  m.innerHTML=`<div class="box"><h3>Export</h3><div class="exsteps">${steps}</div><div class="exbody">${body}</div><div class="acts">${acts}</div></div>`;
+  if(s===3&&EXW.fmt!=='pdf'){const i=$('#exName');if(i&&document.activeElement!==i){}}}
+function exWizDraw2(){const d=$('#exDest'),g=$('#exGo');if(d)d.innerHTML='未選択';if(g)g.disabled=canPick()}
+async function exWizPick(){let nm=String(EXW.name||'').trim()||fileBase('運営マニュアル');const ext=EXF[EXW.fmt][1];if(!nm.toLowerCase().endsWith(ext))nm+=ext;EXW.name=nm;
+  const h=await pickSave(nm);if(!h||h==='cancel')return;EXW.h=h;EXW.name=h.name||nm;exWizDraw()}
+async function exWizRun(){const I=P.info,d=String(EXW.date||'').trim(),v=String(EXW.ver||'').trim();
+  if(d!==I.docDate){I.docDate=d;if(d!==todayDot())I.autoDate=false}
+  I.version=v;I.pdfCount=(I.pdfCount||0)+1;save();
+  const fmt=EXW.fmt,pre={h:EXW.h||null,name:EXW.name};exWizClose();
+  if(fmt==='docx')await exportManual(pre);
+  else if(fmt==='pptx')await exportManualPpt(pre);
+  else{await showPreview('運営マニュアル プレビュー','manual',{},()=>exportManual(),false);await new Promise(r=>setTimeout(r,400));window.print()}
+  if(TAB==='info')render()}
 function previewManual(){showPreview('運営マニュアル プレビュー','manual',{},()=>exportManual(),false)}
 function previewCurrent(){
   if(TAB==='sched'||TAB==='schedule'){const d=P.schedule.days[DAY];if(d){const land=d.type==='list'?d.orientation==='landscape':(P.schedule.orientation||'landscape')==='landscape';
