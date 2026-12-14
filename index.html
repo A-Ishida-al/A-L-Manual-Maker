@@ -434,7 +434,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.14-149</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.14-150</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35613,10 +35613,11 @@ function todayDot(){const d=new Date();return `${d.getFullYear()}.${String(d.get
 function touchDocDate(){if(!P||!P.info||P.info.autoDate===false)return;const t=todayDot();if(P.info.docDate===t)return;P.info.docDate=t;const el=document.getElementById('fDocDate');if(el&&document.activeElement!==el)el.value=t}
 function setAutoDate(on){P.info.autoDate=!!on;if(on)touchDocDate();save()}
 // 版数：PDF書き出し（印刷）の回数で Ver.N.0 にする
-function verNote(){const n=(P&&P.info&&P.info.pdfCount)||0;return P&&P.info&&P.info.autoVer===false?`書き出し ${n}回`:`書き出し ${n}回 → 次は Ver.${n+1}.0`}
-// 書き出し（PDF・Word・PowerPoint・Excel）のたびに回数を数え、版数を Ver.回数.0 にする
-function bumpExport(){if(!P.info)return;P.info.pdfCount=(P.info.pdfCount||0)+1;if(P.info.autoVer!==false)P.info.version=`Ver.${P.info.pdfCount}.0`;save();if(TAB==='info'){const v=document.getElementById('fVersion');if(v)v.value=P.info.version||'';const n=document.getElementById('fVerNote');if(n)n.textContent=verNote()}}
-function setAutoVer(on){P.info.autoVer=!!on;if(on&&P.info.pdfCount)P.info.version=`Ver.${P.info.pdfCount}.0`;const v=document.getElementById('fVersion');if(v)v.value=P.info.version||'';const n=document.getElementById('fVerNote');if(n)n.textContent=verNote();save()}
+// 版数：いま書いてある版数の数字を読み取り、書き出すたびに1つ上げる（Ver.3.0 → Ver.4.0）
+function nextVer(){const m=/(\d+)/.exec(String((P&&P.info&&P.info.version)||''));return `Ver.${m?parseInt(m[1],10)+1:1}.0`}
+function verNote(){return P&&P.info&&P.info.autoVer!==false?`Next ${nextVer()}`:''}
+function bumpExport(){if(!P.info)return;P.info.pdfCount=(P.info.pdfCount||0)+1;if(P.info.autoVer!==false)P.info.version=nextVer();save();if(TAB==='info'){const v=document.getElementById('fVersion');if(v)v.value=P.info.version||'';const n=document.getElementById('fVerNote');if(n)n.textContent=verNote()}}
+function setAutoVer(on){P.info.autoVer=!!on;const v=document.getElementById('fVersion');if(v)v.value=P.info.version||'';const n=document.getElementById('fVerNote');if(n)n.textContent=verNote();save()}
 async function printPdf(){
   if(!P.info)return window.print();
   bumpExport();
@@ -35624,7 +35625,7 @@ async function printPdf(){
     if(LASTPV&&LASTPV.proj&&LASTPV.proj!==P&&LASTPV.proj.info)LASTPV.proj.info.version=P.info.version;
     if(LASTPV&&$('#pv').classList.contains('on')){try{OMHtml.render(OMGen.build(OMHtml.D,LASTPV.proj,LASTPV.mode,LASTPV.opts),$('#pvPages'));pvJumpBuild()}catch(e){console.error(e)}
       await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}}
-  toast(`書き出し ${P.info.pdfCount}回目${P.info.autoVer!==false?'（'+P.info.version+'）':''}`);
+  if(P.info.autoVer!==false)toast(P.info.version+' で書き出します');
   window.print();
 }
 function save(){try{syncRadio(P)}catch(e){console.warn(e)}if(!UNDO_APPLY)touchDocDate();if(!UNDO_APPLY&&P&&P.meta&&P.meta.pristine)delete P.meta.pristine;if(!UNDO_APPLY)localAuto();clearTimeout(window._bt);window._bt=setTimeout(()=>{if(TAB==='manual')renderSecListBadges()},500);if(!UNDO_APPLY)undoLater();if(CLOUD&&!UNDO_APPLY)cloudAuto();else if(CLOUD&&UNDO_APPLY&&me&&cloudReady)cloudAuto();clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{const js=JSON.stringify(P);try{await idbPut(LS_KEY,js);try{localStorage.removeItem(LS_KEY)}catch(e){}}catch(e){try{localStorage.setItem(LS_KEY,js)}catch(e2){toast('自動保存できませんでした。「作業データを保存」でファイル保存してください')}}},300)}
@@ -35769,7 +35770,7 @@ function renderInfo(){
       <label class="f"><span>イベント名（ファイル名にも使用）</span><input type="text" data-k="eventName" value="${esc(I.eventName)}" placeholder="例：TGS26_GF"></label>
       <div class="grid2">
         <div class="f"><span class="fl">発行日<label class="auto"><input type="checkbox" ${I.autoDate!==false?'checked':''} onchange="setAutoDate(this.checked)">作業日に自動更新</label></span><input type="text" id="fDocDate" data-k="docDate" value="${esc(I.docDate)}" placeholder="例：2026.09.13"></div>
-        <div class="f"><span class="fl">版数<label class="auto"><input type="checkbox" ${I.autoVer!==false?'checked':''} onchange="setAutoVer(this.checked)">書き出し回数で自動</label></span><input type="text" id="fVersion" data-k="version" value="${esc(I.version)}"><small class="fh" id="fVerNote">${verNote()}</small></div>
+        <div class="f"><span class="fl">版数<label class="auto"><input type="checkbox" ${I.autoVer!==false?'checked':''} onchange="setAutoVer(this.checked)">書き出し回数に応じて自動更新</label></span><input type="text" id="fVersion" data-k="version" value="${esc(I.version)}"><small class="fh" id="fVerNote">${verNote()}</small></div>
       </div>
       <label class="f"><span>表紙のタイトル</span><input type="text" data-k="coverTitle" value="${esc(I.coverTitle||'運営マニュアル')}"></label>
       <label class="f"><span>表紙のサブタイトル（1行ずつ）</span><textarea data-k="coverLines" style="min-height:60px">${esc((I.coverLines||[]).join('\n'))}</textarea></label>
@@ -35802,7 +35803,7 @@ function renderInfo(){
     </table><button class="sm" onclick="P.info.overview.push({label:'',value:''});save();render()">＋ 行を追加</button>
     <p class="hint">注意事項（キャラもの禁止・撮影禁止など）は「マニュアル構成」→「実施概要」ページの本文で編集できます。</p>
   </div>`;
-  $$('#main [data-k]').forEach(el=>el.oninput=()=>{const k=el.dataset.k;P.info[k]=k==='coverLines'?el.value.split('\n'):el.value;if(k==='docDate'&&P.info.autoDate!==false){P.info.autoDate=false;const c=el.parentNode.querySelector('.auto input');if(c)c.checked=false}if(k==='version'&&P.info.autoVer!==false){P.info.autoVer=false;const c=el.parentNode.querySelector('.auto input');if(c)c.checked=false;$('#fVerNote').textContent=verNote()}save()});
+  $$('#main [data-k]').forEach(el=>el.oninput=()=>{const k=el.dataset.k;P.info[k]=k==='coverLines'?el.value.split('\n'):el.value;if(k==='docDate'&&P.info.autoDate!==false){P.info.autoDate=false;const c=el.parentNode.querySelector('.auto input');if(c)c.checked=false}if(k==='version'){const n=$('#fVerNote');if(n)n.textContent=verNote()}save()});
 }
 async function setLogo(key,input){
   if(!input){P.images[key]=null;save();render();return}
