@@ -463,12 +463,12 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.14-156</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.15-157</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
-  <button onclick="$('#fileImport').click()" title="アプリの外で作った運営マニュアル（Word）を取り込み、アプリの形式に変換">Import</button>
-  <input type="file" id="fileImport" accept=".docx,.doc,.pdf,.xlsx,.xls,.pages,.rtf,.txt" hidden onchange="importDocxFile(this)">
+  <button onclick="$('#fileImport').click()" title="運営マニュアル（Word・PowerPoint・PDF）を取り込む">Import</button>
+  <input type="file" id="fileImport" accept=".docx,.pptx,.pdf,.doc,.ppt,.xlsx,.xls,.pages,.key,.rtf,.txt" hidden onchange="importDocxFile(this)">
   <button class="primary" onclick="saveNow()" title="いまの作業内容をアプリ内（作業データ一覧）に保存。変更は自動でも保存されます">保存</button>
   <div class="dd" id="fileMenu"><button onclick="event.stopPropagation();$('#fileMenu').classList.toggle('on');$('#pvMenu').classList.remove('on');$('#exMenu').classList.remove('on')">ファイル ▾</button>
     <div class="ddm"><button onclick="$('#fileMenu').classList.remove('on');saveJSON()"><b>作業データをファイルに書き出す</b><small>バックアップや、別の環境に移すとき用（.json）</small></button>
@@ -35192,6 +35192,187 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   }
   return { build, analyzePage, findTables, toLines, lineText, splitColumns, readToc };
 });
+
+// PowerPoint（.pptx）のスライドを、PDF読み込みと同じ「ページ」の形（文字・塗り・線・画像の位置）に変換する
+// → OMPdfManual.build にそのまま渡して、PDFと同じ考え方で章・表・画像に組み立てる
+(function (root) {
+  const EMU = 12700; // 1pt
+  const NS_A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
+  const kids = (el, name) => el ? [...el.children].filter((c) => c.localName === name) : [];
+  const kid = (el, name) => kids(el, name)[0] || null;
+  const desc = (el, name) => el ? [...el.getElementsByTagNameNS('*', name)] : [];
+  const num = (v, d = 0) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
+
+  function colorOf(el) {
+    if (!el) return null;
+    const s = kid(el, 'srgbClr'); if (s) return (s.getAttribute('val') || '').toUpperCase();
+    const sc = kid(el, 'sysClr'); if (sc) return (sc.getAttribute('lastClr') || '000000').toUpperCase();
+    const pc = kid(el, 'schemeClr'); if (pc) { const v = pc.getAttribute('val'); return { bg1: 'FFFFFF', lt1: 'FFFFFF', tx1: '000000', dk1: '000000' }[v] || null; }
+    return null;
+  }
+  const isCJK = (ch) => /[　-鿿＀-￯]/.test(ch);
+  const textW = (s, size) => { let w = 0; for (const ch of s) w += isCJK(ch) ? size : size * 0.55; return w; };
+  function wrap(str, size, maxW) {
+    if (!(maxW > size)) return [str];
+    const out = []; let cur = '', w = 0;
+    for (const ch of str) { const cw = isCJK(ch) ? size : size * 0.55; if (w + cw > maxW && cur) { out.push(cur); cur = ''; w = 0; } cur += ch; w += cw; }
+    if (cur || !out.length) out.push(cur);
+    return out;
+  }
+
+  // 文字枠（txBody）を行ごとの文字に分ける
+  function textBody(tb, box, out, defSize) {
+    if (!tb) return;
+    const bp = kid(tb, 'bodyPr');
+    const ins = (k, d) => (bp && bp.hasAttribute(k) ? num(bp.getAttribute(k)) / EMU : d);
+    const L = ins('lIns', 7.2), R = ins('rIns', 7.2), T = ins('tIns', 3.6), B = ins('bIns', 3.6);
+    const anchor = bp ? bp.getAttribute('anchor') : null;
+    const lines = [];
+    for (const p of kids(tb, 'p')) {
+      const ppr = kid(p, 'pPr');
+      const algn = ppr ? ppr.getAttribute('algn') : null;
+      const lnSp = ppr && kid(ppr, 'lnSpc'); let spc = null, pct = null;
+      if (lnSp) { const a = kid(lnSp, 'spcPts'), b = kid(lnSp, 'spcPct'); if (a) spc = num(a.getAttribute('val')) / 100; if (b) pct = num(b.getAttribute('val')) / 100000; }
+      const runs = [...p.children].filter((c) => c.localName === 'r' || c.localName === 'br' || c.localName === 'fld');
+      let segs = [{ str: '', size: 0, bold: false, color: '000000' }];
+      for (const r of runs) {
+        if (r.localName === 'br') { segs.push({ str: '', size: 0, bold: false, color: '000000' }); continue; }
+        const rpr = kid(r, 'rPr'); const t = kid(r, 't'); const str = t ? t.textContent : '';
+        const size = rpr && rpr.hasAttribute('sz') ? num(rpr.getAttribute('sz')) / 100 : defSize;
+        const bold = !!(rpr && rpr.getAttribute('b') === '1');
+        const color = (rpr && colorOf(kid(rpr, 'solidFill'))) || '000000';
+        const s = segs[segs.length - 1]; s.str += str; s.size = Math.max(s.size, size); if (str.trim()) { s.bold = s.bold || bold; if (s.color === '000000') s.color = color; }
+      }
+      const endR = kid(p, 'endParaRPr'); const endSize = endR && endR.hasAttribute('sz') ? num(endR.getAttribute('sz')) / 100 : defSize;
+      for (const s of segs) {
+        const size = s.size || endSize || defSize;
+        const lh = spc || size * 1.2 * (pct || 1);
+        for (const ln of wrap(s.str, size, box.w - L - R)) lines.push({ str: ln, size, lh, bold: s.bold, color: s.color, algn });
+      }
+    }
+    const total = lines.reduce((a, l) => a + l.lh, 0);
+    let y = box.y + T;
+    if (anchor === 'ctr') y = box.y + Math.max(T, (box.h - total) / 2);
+    else if (anchor === 'b') y = box.y + Math.max(T, box.h - B - total);
+    for (const l of lines) {
+      if (l.str.trim()) {
+        const w = Math.min(textW(l.str, l.size), box.w - L - R);
+        let x = box.x + L; if (l.algn === 'ctr') x = box.x + (box.w - w) / 2; else if (l.algn === 'r') x = box.x + box.w - R - w;
+        const top = y + (l.lh - l.size) / 2;
+        out.texts.push({ x, y: top, yb: top + l.size * 0.88, w, h: l.size, size: l.size, str: l.str, color: l.color, bold: l.bold });
+      }
+      y += l.lh;
+    }
+  }
+
+  function xfrmOf(sp, tr) {
+    const xf = desc(sp, 'xfrm')[0]; if (!xf) return null;
+    const off = kid(xf, 'off'), ext = kid(xf, 'ext'); if (!off || !ext) return null;
+    let x = num(off.getAttribute('x')), y = num(off.getAttribute('y')), w = num(ext.getAttribute('cx')), h = num(ext.getAttribute('cy'));
+    [x, y] = tr(x, y); w *= tr.sx; h *= tr.sy;
+    return { x: x / EMU, y: y / EMU, w: w / EMU, h: h / EMU, flipH: xf.getAttribute('flipH') === '1', flipV: xf.getAttribute('flipV') === '1' };
+  }
+  const ID = Object.assign((x, y) => [x, y], { sx: 1, sy: 1 });
+
+  async function readPptx(JSZip, bytes, opt = {}) {
+    const zip = await JSZip.loadAsync(bytes);
+    const parse = async (n) => { const f = zip.file(n); if (!f) return null; return new DOMParser().parseFromString(await f.async('string'), 'application/xml'); };
+    const rels = async (n) => { const i = n.lastIndexOf('/'); const r = await parse(n.slice(0, i) + '/_rels/' + n.slice(i + 1) + '.rels'); const m = {}; if (r) desc(r, 'Relationship').forEach((e) => { m[e.getAttribute('Id')] = e.getAttribute('Target'); }); return m; };
+    const resolve = (base, t) => { if (t.startsWith('/')) return t.slice(1); const parts = base.split('/'); parts.pop(); for (const s of t.split('/')) { if (s === '..') parts.pop(); else if (s !== '.') parts.push(s); } return parts.join('/'); };
+    const pres = await parse('ppt/presentation.xml'); if (!pres) throw new Error('PowerPointのファイルではありません');
+    const sz = desc(pres, 'sldSz')[0]; const W = num(sz && sz.getAttribute('cx'), 7560000) / EMU, H = num(sz && sz.getAttribute('cy'), 10692000) / EMU;
+    const pr = await rels('ppt/presentation.xml');
+    const ids = desc(pres, 'sldId').map((e) => resolve('ppt/presentation.xml', pr[e.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || e.getAttribute('r:id')]));
+    const pages = [], imgCache = {};
+    const mime = (n) => ({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', svg: 'image/svg+xml', webp: 'image/webp' })[(n.split('.').pop() || '').toLowerCase()] || 'image/png';
+    for (const sn of ids) {
+      const doc = await parse(sn); if (!doc) continue;
+      const sr = await rels(sn);
+      const out = { width: W, height: H, texts: [], rects: [], images: [], lines: [], shapes: [] };
+      const walk = async (parent, tr) => {
+        for (const el of parent.children) {
+          const ln = el.localName;
+          if (ln === 'grpSp') {
+            const gx = kid(kid(el, 'grpSpPr'), 'xfrm');
+            if (gx) {
+              const off = kid(gx, 'off'), ext = kid(gx, 'ext'), co = kid(gx, 'chOff'), ce = kid(gx, 'chExt');
+              const sx = num(ext && ext.getAttribute('cx'), 1) / (num(ce && ce.getAttribute('cx'), 1) || 1), sy = num(ext && ext.getAttribute('cy'), 1) / (num(ce && ce.getAttribute('cy'), 1) || 1);
+              const ox = num(off && off.getAttribute('x')), oy = num(off && off.getAttribute('y')), cx = num(co && co.getAttribute('x')), cy = num(co && co.getAttribute('y'));
+              const t2 = Object.assign((x, y) => tr(ox + (x - cx) * sx, oy + (y - cy) * sy), { sx: tr.sx * sx, sy: tr.sy * sy });
+              await walk(el, t2);
+            } else await walk(el, tr);
+          } else if (ln === 'sp' || ln === 'cxnSp') {
+            const b = xfrmOf(kid(el, 'spPr'), tr); if (!b) continue;
+            const spPr = kid(el, 'spPr'), geom = kid(spPr, 'prstGeom'), g = geom ? geom.getAttribute('prst') : 'rect';
+            const lnEl = kid(spPr, 'ln'); const lineCol = lnEl && !kid(lnEl, 'noFill') ? (colorOf(kid(lnEl, 'solidFill')) || '000000') : null; const lw = lnEl ? num(lnEl.getAttribute('w'), 9525) / EMU : 0.75;
+            if (g === 'line' || ln === 'cxnSp') {
+              let x0 = b.x, y0 = b.y, x1 = b.x + b.w, y1 = b.y + b.h; if (b.flipH) [x0, x1] = [x1, x0]; if (b.flipV) [y0, y1] = [y1, y0];
+              if (lineCol) out.lines.push({ x0, y0, x1, y1, w: lw, color: lineCol });
+              continue;
+            }
+            const fill = kid(spPr, 'noFill') ? null : colorOf(kid(spPr, 'solidFill'));
+            if (fill) { if (g === 'rect' || !g) out.rects.push({ x: b.x, y: b.y, w: b.w, h: b.h, fill }); else out.shapes.push({ x: b.x, y: b.y, w: b.w, h: b.h, fill, curve: true }); }
+            if (lineCol && lw > 0) { if (g === 'rect' || !g) [[b.x, b.y, b.x + b.w, b.y], [b.x + b.w, b.y, b.x + b.w, b.y + b.h], [b.x, b.y + b.h, b.x + b.w, b.y + b.h], [b.x, b.y, b.x, b.y + b.h]].forEach(([x0, y0, x1, y1]) => out.lines.push({ x0, y0, x1, y1, w: lw, color: lineCol })); else out.shapes.push({ x: b.x, y: b.y, w: b.w, h: b.h, fill: null, stroke: lineCol, curve: true }); }
+            textBody(kid(el, 'txBody'), b, out, 18);
+          } else if (ln === 'pic') {
+            const b = xfrmOf(kid(el, 'spPr'), tr); if (!b) continue;
+            const bl = desc(el, 'blip')[0]; const rid = bl && (bl.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed') || bl.getAttribute('r:embed'));
+            const target = rid && sr[rid] ? resolve(sn, sr[rid]) : null;
+            let data = null;
+            if (target && zip.file(target)) { if (!imgCache[target]) imgCache[target] = 'data:' + mime(target) + ';base64,' + await zip.file(target).async('base64'); data = imgCache[target]; }
+            out.images.push({ x: b.x, y: b.y, w: b.w, h: b.h, id: target, data });
+          } else if (ln === 'graphicFrame') {
+            const tbl = desc(el, 'tbl')[0]; const b = xfrmOf(el, tr) || (() => { const x = kid(el, 'xfrm'); return x ? xfrmOf(el, tr) : null; })(); if (!tbl || !b) continue;
+            const cols = desc(kid(tbl, 'tblGrid'), 'gridCol').map((c) => num(c.getAttribute('w')) / EMU * tr.sx);
+            const rows = kids(tbl, 'tr'); let y = b.y;
+            const rh = rows.map((r) => num(r.getAttribute('h')) / EMU * tr.sy);
+            rows.forEach((r, ri) => {
+              let x = b.x, ci = 0;
+              for (const tc of kids(r, 'tc')) {
+                const span = num(tc.getAttribute('gridSpan'), 1), rspan = num(tc.getAttribute('rowSpan'), 1);
+                const w = cols.slice(ci, ci + span).reduce((a, c) => a + c, 0), h = rh.slice(ri, ri + rspan).reduce((a, c) => a + c, 0);
+                if (tc.getAttribute('hMerge') !== '1' && tc.getAttribute('vMerge') !== '1') {
+                  const tcPr = kid(tc, 'tcPr'); const fill = tcPr ? colorOf(kid(tcPr, 'solidFill')) : null;
+                  if (fill && fill !== 'FFFFFF') out.rects.push({ x, y, w, h, fill });
+                  [[x, y, x + w, y], [x + w, y, x + w, y + h], [x, y + h, x + w, y + h], [x, y, x, y + h]].forEach(([x0, y0, x1, y1]) => out.lines.push({ x0, y0, x1, y1, w: 0.75, color: '808080' }));
+                  const cell = { x, y, w, h }; const anc = tcPr && tcPr.getAttribute('anchor');
+                  const tb = kid(tc, 'txBody'); if (tb) { let bp = kid(tb, 'bodyPr'); if (anc && bp) bp.setAttribute('anchor', anc); textBody(tb, cell, out, 12); }
+                }
+                x += cols.slice(ci, ci + 1)[0] || 0; for (let k = 1; k < span; k++) x += cols[ci + k] || 0; ci += span;
+              }
+              y += rh[ri] || 0;
+            });
+          }
+        }
+      };
+      const tree = desc(doc, 'spTree')[0]; if (tree) await walk(tree, ID);
+      pages.push(out);
+    }
+    return pages;
+  }
+
+  // ページの一部を絵にする（画像・塗り・線・文字を描いて、図や写真として取り込むため）
+  function cropper(pages) {
+    const load = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+    const cache = {};
+    return async (pi, b) => {
+      const p = pages[pi]; if (!p) return null; const sc = 2.4;
+      const w = Math.max(1, Math.round(b.w * sc)), h = Math.max(1, Math.round(b.h * sc));
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.scale(sc, sc); g.translate(-b.x, -b.y);
+      const hit = (r) => r.x < b.x + b.w && r.x + r.w > b.x && r.y < b.y + b.h && r.y + r.h > b.y;
+      for (const r of p.rects) if (hit(r)) { g.fillStyle = '#' + r.fill; g.fillRect(r.x, r.y, r.w, r.h); }
+      for (const s of p.shapes) if (hit(s)) { g.beginPath(); g.rect(s.x, s.y, s.w, s.h); if (s.fill) { g.fillStyle = '#' + s.fill; g.fill(); } if (s.stroke) { g.strokeStyle = '#' + s.stroke; g.lineWidth = 0.75; g.stroke(); } }
+      for (const im of p.images) if (hit(im) && im.data) { const k = im.data.length + ':' + im.data.slice(-40); const el = cache[k] || (cache[k] = await load(im.data)); if (el) g.drawImage(el, im.x, im.y, im.w, im.h); }
+      for (const l of p.lines) { g.strokeStyle = '#' + (l.color || '000000'); g.lineWidth = l.w || 0.75; g.beginPath(); g.moveTo(l.x0, l.y0); g.lineTo(l.x1, l.y1); g.stroke(); }
+      for (const t of p.texts) if (hit({ x: t.x, y: t.y, w: t.w, h: t.h })) { g.fillStyle = '#' + (t.color || '000000'); g.font = `${t.bold ? 'bold ' : ''}${t.size}px sans-serif`; g.textBaseline = 'alphabetic'; g.fillText(t.str, t.x, t.yb); }
+      const dataUrl = w * h > 350000 ? c.toDataURL('image/jpeg', 0.88) : c.toDataURL('image/png');
+      return { dataUrl, w, h };
+    };
+  }
+
+  root.OMPptxRead = { readPptx, cropper };
+})(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script type="text/plain" id="pdfWorkerSrc">/**
  * @licstart The following is the entire license notice for the
@@ -36577,7 +36758,7 @@ function fileBase(kind,o){o=o||{};const I=P.info||{};
 async function exportManual(pre){
   if(!pre&&!confirmTodos())return;
   const nm=pre&&pre.name||fileBase('運営マニュアル')+'.docx';const h=pre?pre.h:await pickSave(nm);if(h==='cancel')return false;
-  return await verTry(!pre,async()=>{try{await ensureAllCrops();toast('Wordを作成しています…');const doc=OMGen.build(docx,P,'manual');const blob=await docx.Packer.toBlob(doc);if(!await download(blob,nm,h))return false;toast('書き出しました（ライブラリに記憶しました）');recordHistory('運営マニュアル');return true}
+  return await verTry(!pre,async()=>{try{await ensureAllCrops();toast('Wordを作成しています…');const doc=OMGen.build(docx,P,'manual');const blob=await embedProject(await docx.Packer.toBlob(doc));if(!await download(blob,nm,h))return false;toast('書き出しました（ライブラリに記憶しました）');recordHistory('運営マニュアル');return true}
   catch(e){console.error(e);alert('書き出しに失敗しました：'+e.message);return false}})
 }
 // sel: true＝全日程／日程IDの配列＝選んだ日程／false＝表示中の日
@@ -36625,7 +36806,7 @@ async function exportManualPpt(pre){
   if(!pre&&!confirmTodos())return;
   const nm=pre&&pre.name||fileBase('運営マニュアル')+'.pptx';const h=pre?pre.h:await pickSave(nm);if(h==='cancel')return false;
   return await verTry(!pre,async()=>{toast('PowerPointを作成しています…（ページが多いと数十秒かかります）');
-  try{const blob=await buildPptBlob('manual',{});
+  try{const blob=await embedProject(await buildPptBlob('manual',{}));
     if(!await download(blob,nm,h))return false;toast('PowerPointで書き出しました（ライブラリに記憶しました）');recordHistory('運営マニュアル（PPT）');return true
   }catch(e){console.error(e);alert('PowerPointの書き出しに失敗しました：'+e.message);return false}})
 }
@@ -36663,7 +36844,13 @@ async function importDocxFile(inp){
   const fp=fileProblem(f.name,'manual');if(fp){showProblem('impModal','#impBody','#impActs',fp);return}
   if(typeof DecompressionStream==='undefined'){showProblem('impModal','#impBody','#impActs',['このブラウザでは読み込めません','ファイルの展開に必要な機能（DecompressionStream）がないブラウザのため。','Chrome・Edge・Safari の最新版でアプリを開いてください。']);return}
   $('#impBody').innerHTML='<p>読み込み中です…（画像が多いと数十秒かかります）</p>';$('#impActs').innerHTML='';openModal('impModal');
+  // このアプリで書き出したWord・PowerPointには作業データが入っているので、そのまま元どおりに開く
+  if(/\.(docx|pptx)$/i.test(f.name)){try{const pj=await extractProject(f);if(pj){pj.meta=Object.assign({},pj.meta);['id','crev','dirty','pristine','basedOn'].forEach(k=>delete pj.meta[k]);pj.__embedded=1;IMP=pj;
+    $('#impBody').innerHTML=`<p><b>${esc(f.name)}</b> を読み込みました。</p><table class="help"><tr><td>イベント名</td><td>${esc(pj.info.eventName||'')}</td></tr><tr><td>発行日・版数</td><td>${esc(pj.info.docDate||'—')}　${esc(pj.info.version||'—')}</td></tr><tr><td>ページ（章）</td><td><b>${(pj.sections||[]).filter(s=>s.enabled!==false).length}</b></td></tr></table>
+      <p class="hint" style="margin-top:10px">このアプリで書き出したファイルなので、書き出したときの内容をそのまま開きます。現在の作業内容は「★作業データ一覧」に残ります。</p>`;
+    $('#impActs').innerHTML=`<button onclick="closeModal('impModal')">キャンセル</button><button class="primary" onclick="applyImport()">読み込んだ内容で開く</button>`;return}}catch(e){console.warn('埋め込みデータを読めませんでした',e)}}
   if(/\.pdf$/i.test(f.name))return importManualPdf(f);
+  if(/\.pptx$/i.test(f.name))return importManualPptx(f);
   try{
     const buf=new Uint8Array(await f.arrayBuffer());
     const {project,report}=await OMImport.importDocx(buf,{parseXML:(x)=>new DOMParser().parseFromString(x,'application/xml'),inflate:inflateRaw,processImage:procImage,fileName:f.name,fonts:{...P.fonts}});
@@ -36680,6 +36867,48 @@ async function importDocxFile(inp){
       このあと書体を選びます。現在の作業内容は置き換わるので、いまの内容は「★作業データ一覧」に残ります。</p>`;
     $('#impActs').innerHTML=`<button onclick="closeModal('impModal')">キャンセル</button><button class="primary" onclick="applyImport()">読み込んだ内容で開く</button>`;
   }catch(e){console.error(e);showProblem('impModal','#impBody','#impActs',readError(e,f.name))}
+}
+// ---------- PowerPointの運営マニュアルを読み込む（スライドを1ページとして、PDFと同じ組み立て方で章・表・画像に） ----------
+async function importManualPptx(f){
+  try{
+    $('#impBody').innerHTML='<p>PowerPointを読み込んでいます…</p>';
+    const pages=await OMPptxRead.readPptx(JSZip,await f.arrayBuffer());
+    if(!pages.length)throw new Error('スライドがありません');
+    if(!pages.some(p=>p.texts.some(t=>t.str.trim())))throw Object.assign(new Error('文字がありません'),{code:'scan'});
+    const {project,report}=await OMPdfManual.build(pages,{crop:OMPptxRead.cropper(pages),fileName:f.name,fonts:{...P.fonts}});
+    IMP=project;const ws=report.warnings||[];
+    $('#impBody').innerHTML=warnHtml(ws)+`<p><b>${esc(f.name)}</b> を読み込みました。</p>
+      <table class="help"><tr><td>ページ（章）</td><td><b>${report.pages}</b>（スライド ${pages.length}枚）</td></tr><tr><td>表</td><td>${report.tables}</td></tr><tr><td>画像</td><td>${report.images}</td></tr><tr><td>イベント名</td><td>${esc(project.info.eventName)}</td></tr></table>
+      <p class="hint" style="margin-top:10px">1スライドを1ページとして、文章・表・画像を上から順に並べています。現在の作業内容は「★作業データ一覧」に残ります。</p>`;
+    $('#impActs').innerHTML=`<button onclick="closeModal('impModal')">キャンセル</button><button class="primary" onclick="applyImport()">読み込んだ内容で開く</button>`;
+  }catch(e){console.error(e);if(e.code==='scan')showProblem('impModal','#impBody','#impActs',['このPowerPointからは文字を読み取れません','スライドが画像だけでできているため、文字のデータがありません。','文字の入ったPowerPointか、Word・PDFを読み込んでください。']);else showProblem('impModal','#impBody','#impActs',readError(e,f.name))}
+}
+// ---------- 書き出したWord・PowerPointに作業データを入れておく（読み込むと元どおりに開ける） ----------
+// 画像は、ファイルの中にすでに入っている写真と同じものは入れ直さず、目印だけ残す（ファイルが大きくならないように）
+async function sha(bytes){const d=await crypto.subtle.digest('SHA-256',bytes);return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+const b64bytes=(s)=>{const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u};
+async function gz(str){return new Uint8Array(await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer())}
+async function gunz(bytes){return await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
+async function embedProject(blob){
+  try{
+    const zip=await JSZip.loadAsync(blob);const media={};
+    for(const n of Object.keys(zip.files).filter(n=>/^(word|ppt)\/media\/./.test(n)&&!zip.files[n].dir))media[await sha(await zip.file(n).async('uint8array'))]=n;
+    const store={},imgs={};let k=0;
+    const walk=async(o)=>{if(!o||typeof o!=='object')return o;if(Array.isArray(o)){const a=[];for(const x of o)a.push(await walk(x));return a}
+      const r={};for(const [key,v] of Object.entries(o)){if(key==='dataUrl'&&typeof v==='string'&&v.startsWith('data:')){const m=/^data:([^;,]+)[^,]*,(.*)$/.exec(v);if(!m){r[key]=v;continue}
+        const by=b64bytes(m[2]),h=await sha(by);if(!store[h]){if(media[h])store[h]={media:media[h],mime:m[1]};else{const n='omg/img/'+(k++)+'.'+(m[1].split('/')[1]||'bin').replace('jpeg','jpg');zip.file(n,by);store[h]={file:n,mime:m[1]}}}
+        r[key]='omgimg:'+h}else r[key]=await walk(v)}return r};
+    const data=await walk(JSON.parse(JSON.stringify(P)));
+    zip.file('omg/project.json.gz',await gz(JSON.stringify({app:'A&L運営マニュアルMaker',ver:($('#appVer')||{}).textContent||'',images:store,project:data})));
+    return await zip.generateAsync({type:'blob',mimeType:blob.type||undefined,compression:'DEFLATE'});
+  }catch(e){console.warn('作業データを入れられませんでした',e);return blob}
+}
+async function extractProject(file){
+  const zip=await JSZip.loadAsync(await file.arrayBuffer());const f=zip.file('omg/project.json.gz');if(!f)return null;
+  const o=JSON.parse(await gunz(await f.async('uint8array')));const cache={};
+  const url=async(h)=>{if(cache[h])return cache[h];const s=o.images[h];if(!s)return '';const z=zip.file(s.media||s.file);if(!z)return '';return cache[h]='data:'+s.mime+';base64,'+await z.async('base64')};
+  const walk=async(x)=>{if(!x||typeof x!=='object')return;for(const [k,v] of Object.entries(x)){if(k==='dataUrl'&&typeof v==='string'&&v.startsWith('omgimg:'))x[k]=await url(v.slice(7));else await walk(v)}};
+  await walk(o.project);return o.project&&o.project.sections?o.project:null;
 }
 // ---------- PDFの運営マニュアルを読み込む ----------
 async function importManualPdf(f){
@@ -36734,7 +36963,7 @@ function warnHtml(ws,head){
 // ファイルの形式そのものが読めない場合の説明
 function fileProblem(name,ctx){
   const ext=(String(name).split('.').pop()||'').toLowerCase();
-  const ok=ctx==='manual'?['docx','pdf']:['xlsx','xlsm','docx','pdf'];
+  const ok=ctx==='manual'?['docx','pdf','pptx']:['xlsx','xlsm','docx','pdf'];
   if(ok.includes(ext))return null;
   const M={
     xls:['古い形式のExcel（.xls）は読み込めません','.xls は Excel 97-2003 の古い保存形式で、新しい形式（.xlsx）と中身の構造がまったく異なるため、このアプリでは解析できません。','Excelでファイルを開き、「ファイル → 名前を付けて保存」で「Excel ブック（*.xlsx）」を選んで保存し直してから読み込んでください。'],
@@ -36908,7 +37137,7 @@ function applySchedImport(){
   DAY=S.days.indexOf(pick[0]);SIMP=null;save();closeModal('schImpModal');renderSched();toast(pick.length+'日分の香盤表を取り込みました');
 }
 
-async function applyImport(){if(P&&P.sections&&P.sections.length)await saveToHistoryNow();P=ensureMeta(IMP);IMP=null;SEL=null;DAY=0;save();closeModal('impModal');TAB='manual';render();openFontModal()}
+async function applyImport(){if(P&&P.sections&&P.sections.length)await saveToHistoryNow();const emb=IMP.__embedded;delete IMP.__embedded;P=ensureMeta(IMP);IMP=null;SEL=null;DAY=0;save();closeModal('impModal');TAB='manual';render();if(!emb)openFontModal()}
 
 // =========================================================
 // ライブラリ（書き出し履歴・テンプレート）
