@@ -357,6 +357,9 @@ body:not(.cloud) .cloudOnly{display:none!important}
 .exfmt:hover{border-color:#222}.exfmt i{font-style:normal;font-weight:800;font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;color:#fff;border-radius:6px;min-width:34px;height:34px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;font-size:15px}
 .exfmt.word i{background:#185ABD}.exfmt.ppt i{background:#C43E1C}.exfmt.pdf i{background:#444;font-size:12px}
 .exfmt b{font-size:14px}.exfmt small{font-size:11px;color:var(--sub)}
+.hlist{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.hrow{display:grid;grid-template-columns:110px 1fr 80px 130px;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #f0f0ee;font-size:13px}
+.hrow:last-child{border-bottom:none}.hrow.now{background:var(--c-blu-bg)}.hrow em{font-style:normal;color:var(--c-blu);font-weight:700;text-align:center}
 .exrow{display:grid;grid-template-columns:140px minmax(0,1fr);gap:10px}
 .exnow{font-size:11.5px;color:var(--sub);margin:2px 0 0}
 .exwarn{margin-top:10px;padding:8px 12px;border-radius:8px;background:var(--c-yel-bg);color:var(--c-yel);font-size:12px;font-weight:600}
@@ -463,13 +466,14 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.15-157</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.15-159</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
   <button onclick="$('#fileImport').click()" title="運営マニュアル（Word・PowerPoint・PDF）を取り込む">Import</button>
   <input type="file" id="fileImport" accept=".docx,.pptx,.pdf,.doc,.ppt,.xlsx,.xls,.pages,.key,.rtf,.txt" hidden onchange="importDocxFile(this)">
-  <button class="primary" onclick="saveNow()" title="いまの作業内容をアプリ内（作業データ一覧）に保存。変更は自動でも保存されます">保存</button>
+  <button class="primary" onclick="saveNow()" title="いまの作業内容を保存。変更は10分ごとにも自動で保存されます">保存</button>
+  <button onclick="openHist()" title="保存した時点の内容に戻す">履歴</button>
   <div class="dd" id="fileMenu"><button onclick="event.stopPropagation();$('#fileMenu').classList.toggle('on');$('#pvMenu').classList.remove('on');$('#exMenu').classList.remove('on')">ファイル ▾</button>
     <div class="ddm"><button onclick="$('#fileMenu').classList.remove('on');saveJSON()"><b>作業データをファイルに書き出す</b><small>バックアップや、別の環境に移すとき用（.json）</small></button>
       <button onclick="$('#fileMenu').classList.remove('on');$('#fileOpen').click()"><b>ファイルから開く</b><small>書き出した作業データ（.json）を開く</small></button></div></div>
@@ -35149,13 +35153,14 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     rep.pages = sections.length;
 
     // 表紙・ロゴ
-    let coverLogo = null, coverTitle = '運営マニュアル', coverLines = [], dateStr = '';
+    let coverLogo = null, coverTitle = '運営マニュアル', coverLines = [], dateStr = '', verStr = '';
     if (cover) {
       const ts = cover.all.filter((t) => t.str.trim() && !/^(confidential|name)$/i.test(t.str.trim()));
       const ls = toLines(ts).map((l) => lineText(l).plain).filter((s) => s && !/^(confidential|name)$/i.test(s));
       const ti = ls.findIndex((s) => /マニュアル|manual/i.test(s));
       if (ti >= 0) coverTitle = ls[ti];
       dateStr = ls.find((s) => /^\d{4}[.\/年]\d{1,2}/.test(s)) || '';
+      { const vm = /\b[Vv][Ee][Rr](?:sion)?\.?\s*(\d+(?:\.\d+)?)/.exec(ls.join(' ')) || /第\s*(\d+)\s*版/.exec(ls.join(' ')); if (vm) verStr = 'Ver.' + (vm[1].includes('.') ? vm[1] : vm[1] + '.0'); const dm = /(\d{4})[.\/年](\d{1,2})[.\/月](\d{1,2})/.exec(dateStr); if (dm) dateStr = `${dm[1]}.${dm[2].padStart(2, '0')}.${dm[3].padStart(2, '0')}`; }
       coverLines = ls.filter((s, i) => i !== ti && s !== dateStr && !/^ver/i.test(s)).slice(0, 3);
       const big = cover.images.concat(cover.headImgs).sort((p, q) => q.w * q.h - p.w * p.h)[0];
       if (big && big.w > 60) coverLogo = await env.crop(0, { x: big.x, y: big.y, w: big.w, h: big.h });
@@ -35174,13 +35179,23 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const fileName = env.fileName || '';
     let nameFromText = '';
     for (const s of sections.slice(0, 4)) for (const b of (s.data.blocks || [])) if (b.type === 'text' && !nameFromText) { const m = /(?:^|\n)\s*[■◆●・]?\s*【?(?:名称|イベント名|イベントタイトル|案件名|催事名)】?\s*[：:　 ]+\s*([^\n]+)/.exec(b.body.replace(/\*\*|!!/g, '').replace(/【[^】\n]*】/g, (x) => x.replace(/[\s　]/g, ''))); if (m) nameFromText = m[1].replace(/^[　\s]+/, '').trim(); }
-    const evName = fileName.replace(/\.(pptx\.)?pdf$/i, '').replace(/^v\d+_/, '').replace(/^\d{6,8}[_\-\s]*/, '').replace(/^\d{2}/, '').replace(/【[^】]*】[_\s]*/g, '').replace(/[_\-\s]*(fix|final|最終|修正)\d*$/i, '').replace(/^[_\s]+|[_\s]+$/g, '') || coverLines[0] || 'イベント';
+    const evName = fileName.replace(/\.(pptx\.)?(pdf|pptx)$/i, '').replace(/^v\d+_/, '').replace(/^\d{6,8}[_\-\s]*/, '').replace(/^\d{2}/, '').replace(/【[^】]*】[_\s]*/g, '').replace(/[_\-\s]*(fix|final|最終|修正)\d*$/i, '').replace(/^[_\s]+|[_\s]+$/g, '') || coverLines[0] || 'イベント';
+    // 「■ 名称」の右側に並んだ行から読む（ラベルと内容が別の枠になっている場合）
+    {
+      for (const a of A.slice(0, 6)) {
+        const lab = a.all.find((t) => /^[■◆●・]?\s*【?(名称|イベント名|イベントタイトル|案件名|催事名)】?\s*$/.test(t.str.trim())); if (!lab) continue;
+        const nextLab = a.all.filter((t) => t !== lab && t.y > lab.y + 2 && /^[■◆●]/.test(t.str.trim()) && t.x < lab.x + 20).sort((p, q) => p.y - q.y)[0];
+        const vals = a.all.filter((t) => t.x > lab.x + lab.w + 4 && t.y > lab.y - lab.h && t.y < (nextLab ? nextLab.y - 2 : lab.y + 80) && t.str.trim()).sort((p, q) => p.y - q.y || p.x - q.x);
+        const out = []; for (const v of vals) { const str = v.str.trim(); if (/^[（(]/.test(str)) break; out.push(str); }
+        if (out.length) { nameFromText = out.join(' ').replace(/【\s+/g, '【').replace(/\s+】/g, '】').replace(/】\s+/g, '】').replace(/\s+/g, ' ').trim(); break; }
+      }
+    }
     const eventName = nameFromText || evName;
     const project = {
       version: 1,
       fonts: env.fonts || { ja: '游ゴシック', en: 'same', size: 9 },
       info: {
-        eventName, headerText: '', coverTitle, coverLines, docDate: dateStr, version: '',
+        eventName, headerText: '', coverTitle, coverLines, docDate: dateStr, version: verStr,
         overview: [], vars: [{ key: '運営統括', value: '' }, { key: '運営統括TEL', value: '' }, { key: '制作担当', value: '' }, { key: '制作担当TEL', value: '' }, { key: '事務局', value: '' }, { key: '事務局TEL', value: '' }],
         importedFrom: fileName, originalFonts: [],
       },
@@ -35304,7 +35319,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           } else if (ln === 'sp' || ln === 'cxnSp') {
             const b = xfrmOf(kid(el, 'spPr'), tr); if (!b) continue;
             const spPr = kid(el, 'spPr'), geom = kid(spPr, 'prstGeom'), g = geom ? geom.getAttribute('prst') : 'rect';
-            const lnEl = kid(spPr, 'ln'); const lineCol = lnEl && !kid(lnEl, 'noFill') ? (colorOf(kid(lnEl, 'solidFill')) || '000000') : null; const lw = lnEl ? num(lnEl.getAttribute('w'), 9525) / EMU : 0.75;
+            const lnEl = kid(spPr, 'ln'); const lineCol = lnEl && !kid(lnEl, 'noFill') ? colorOf(kid(lnEl, 'solidFill')) : null; /* 中身のない a:ln は線なし */ const lw = lnEl ? num(lnEl.getAttribute('w'), 9525) / EMU : 0.75;
             if (g === 'line' || ln === 'cxnSp') {
               let x0 = b.x, y0 = b.y, x1 = b.x + b.w, y1 = b.y + b.h; if (b.flipH) [x0, x1] = [x1, x0]; if (b.flipV) [y0, y1] = [y1, y0];
               if (lineCol) out.lines.push({ x0, y0, x1, y1, w: lw, color: lineCol });
@@ -35334,7 +35349,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 if (tc.getAttribute('hMerge') !== '1' && tc.getAttribute('vMerge') !== '1') {
                   const tcPr = kid(tc, 'tcPr'); const fill = tcPr ? colorOf(kid(tcPr, 'solidFill')) : null;
                   if (fill && fill !== 'FFFFFF') out.rects.push({ x, y, w, h, fill });
-                  [[x, y, x + w, y], [x + w, y, x + w, y + h], [x, y + h, x + w, y + h], [x, y, x, y + h]].forEach(([x0, y0, x1, y1]) => out.lines.push({ x0, y0, x1, y1, w: 0.75, color: '808080' }));
+                  // 罫線：指定があればその色・太さ、「線なし」は描かない
+                  [['lnT', x, y, x + w, y], ['lnR', x + w, y, x + w, y + h], ['lnB', x, y + h, x + w, y + h], ['lnL', x, y, x, y + h]].forEach(([k, x0, y0, x1, y1]) => {
+                    const le = tcPr && kid(tcPr, k); if (!le || kid(le, 'noFill') || num(le.getAttribute('w'), 1) === 0) return;
+                    const col = colorOf(kid(le, 'solidFill')); if (!col) return;
+                    out.lines.push({ x0, y0, x1, y1, w: le ? num(le.getAttribute('w'), 9525) / EMU : 0.75, color: col || '808080' });
+                  });
                   const cell = { x, y, w, h }; const anc = tcPr && tcPr.getAttribute('anchor');
                   const tb = kid(tc, 'txBody'); if (tb) { let bp = kid(tb, 'bodyPr'); if (anc && bp) bp.setAttribute('anchor', anc); textBody(tb, cell, out, 12); }
                 }
@@ -35512,7 +35532,37 @@ function cloudAuto() {
   if (P.meta && P.meta.pristine) return; // 開いただけの白紙（まだ何も入力していない）は共有に保存しない
   if (!canEdit()) { roBar(); return }
   P.meta.dirty = 1; // 共有に保存できるまで「未保存」の印（次に開いたとき、ほかの人の版で上書きしないため）
-  clearTimeout(CSAVE.timer); CSAVE.timer = setTimeout(cloudAutoRun, 2000); if (!CSAVE.err) cloudStatus('保存待ち…');
+  if (!CSAVE.timer) { CSAVE.timer = setTimeout(cloudAutoRun, AUTOSAVE_MS); CSAVE.due = Date.now() + AUTOSAVE_MS } if (!CSAVE.err) cloudStatus('未保存の変更あり・' + new Date(CSAVE.due).toTimeString().slice(0, 5) + 'に自動保存');
+}
+// 自動保存は10分ごと（変更があったときだけ）。画面を閉じる・切り替えるときはすぐ保存する
+const AUTOSAVE_MS = 10 * 60 * 1000;
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && CSAVE.timer) cloudFlush(); });
+  window.addEventListener('pagehide', () => { if (CSAVE.timer) cloudFlush(); });
+  window.addEventListener('beforeunload', (e) => { if (CSAVE.timer || CSAVE.busy) { cloudFlush(); e.preventDefault(); e.returnValue = ''; } });
+}
+// ---------- 保存の履歴（作業データごとに直近20回分） ----------
+// libBody に「ID__hist」（一覧）と「ID__h番号__分割番号」（中身）として保存する
+const HIST_MAX = 20;
+async function histPutCloud(id, json, info) {
+  const ref = fdb.collection('libBody').doc(id + '__hist');
+  const s = await ref.get(); const list = s.exists ? (JSON.parse(s.data().j || '[]') || []) : [];
+  const sig = json.length + ':' + json.slice(-200);
+  if (list.length && list[0].sig === sig) return; // 前回と同じ内容なら残さない
+  const used = new Set(list.map((x) => x.s)); let slot = 0; while (used.has(slot) && slot < HIST_MAX) slot++;
+  if (slot >= HIST_MAX) slot = list[list.length - 1].s;
+  const keep = list.filter((x) => x.s !== slot).slice(0, HIST_MAX - 1);
+  const parts = []; for (let i = 0; i < json.length; i += 800000) parts.push(json.slice(i, i + 800000)); if (!parts.length) parts.push('');
+  const b = fdb.batch();
+  parts.forEach((p, i) => b.set(fdb.collection('libBody').doc(id + '__h' + slot + '__' + i), { j: p }));
+  const ent = { s: slot, at: new Date().toISOString(), by: info.by || '', parts: parts.length, ver: info.ver || '', date: info.date || '', sig };
+  b.set(ref, { j: JSON.stringify([ent, ...keep]) });
+  await b.commit();
+}
+async function histListCloud(id) { const s = await fdb.collection('libBody').doc(id + '__hist').get(); return s.exists ? JSON.parse(s.data().j || '[]') : [] }
+async function histGetCloud(id, ent) {
+  const docs = await Promise.all(Array.from({ length: ent.parts || 1 }, (_, i) => fdb.collection('libBody').doc(id + '__h' + ent.s + '__' + i).get()));
+  const p = JSON.parse(docs.map((d) => (d.exists ? d.data().j : '')).join('')); await pullImages(p); return p;
 }
 // 保存できなかった理由（日本語）
 function cloudErrText(e) {
@@ -35556,6 +35606,7 @@ async function cloudAutoRun(force) {
     if (!force && ent && CSAVE.json[id] === j && (ent.last || '') === entry.last && ent.name === entry.name) { delete P.meta.dirty; saveLocalOnly(); CSAVE.err = null; cloudStatus('共有に保存済み'); return true }
     const r = await cloudPut(entry, P, { rev: P.meta.crev != null ? P.meta.crev : (ent ? ent.rev : null) });
     P.meta.crev = r.rev; CSAVE.json[id] = r.json; CSAVE.last = ''; delete P.meta.dirty;
+    try { await histPutCloud(id, r.json, { ver: P.info.version, date: P.info.docDate, by: me.name || '' }) } catch (e) { console.warn('履歴を残せませんでした', e) }
     saveLocalOnly();
     if (CSAVE.err) toast('共有に保存できました'); CSAVE.err = null;
     cloudStatus('共有に保存済み ' + new Date().toTimeString().slice(0, 5));
@@ -36819,7 +36870,7 @@ async function saveNow(){
 }
 // ファイル版：変更があれば作業データ一覧にも自動保存（5秒後）
 let LOCAL_AUTO=null;
-function localAuto(){if(CLOUD||!DB||!P||!P.meta||String(P.meta.id).startsWith('tpl_'))return;clearTimeout(LOCAL_AUTO);LOCAL_AUTO=setTimeout(()=>saveToHistoryNow(false),5000)}
+function localAuto(){if(CLOUD||!DB||!P||!P.meta||String(P.meta.id).startsWith('tpl_'))return;clearTimeout(LOCAL_AUTO);LOCAL_AUTO=setTimeout(()=>saveToHistoryNow(false),10*60*1000)}
 async function saveJSON(){if(!await download(new Blob([JSON.stringify(P)],{type:'application/json'}),fileBase('マニュアルデータ')+'.json'))return;toast('保存しました')}
 function openJSON(inp){const f=inp.files[0];if(!f)return;f.text().then(t=>{const j=JSON.parse(t);if(!j.sections||!j.info){toast('マニュアルデータのファイルではありません');return}P=ensureMeta(j);SEL=null;DAY=0;save();render();toast('読み込みました')}).catch(()=>toast('読み込みに失敗しました'));inp.value=''}
 
@@ -36876,9 +36927,9 @@ async function importManualPptx(f){
     if(!pages.length)throw new Error('スライドがありません');
     if(!pages.some(p=>p.texts.some(t=>t.str.trim())))throw Object.assign(new Error('文字がありません'),{code:'scan'});
     const {project,report}=await OMPdfManual.build(pages,{crop:OMPptxRead.cropper(pages),fileName:f.name,fonts:{...P.fonts}});
-    IMP=project;const ws=report.warnings||[];
+    IMP=project;const ws=(report.warnings||[]).map(w=>{const o={...w};['title','why','fix','msg','reason','todo'].forEach(k=>{if(typeof o[k]==='string')o[k]=o[k].replace(/PDF/g,'PowerPoint')});return o});
     $('#impBody').innerHTML=warnHtml(ws)+`<p><b>${esc(f.name)}</b> を読み込みました。</p>
-      <table class="help"><tr><td>ページ（章）</td><td><b>${report.pages}</b>（スライド ${pages.length}枚）</td></tr><tr><td>表</td><td>${report.tables}</td></tr><tr><td>画像</td><td>${report.images}</td></tr><tr><td>イベント名</td><td>${esc(project.info.eventName)}</td></tr></table>
+      <table class="help"><tr><td>ページ（章）</td><td><b>${report.pages}</b>（スライド ${pages.length}枚）</td></tr><tr><td>表</td><td>${report.tables}</td></tr><tr><td>画像</td><td>${report.images}</td></tr><tr><td>イベント名</td><td>${esc(project.info.eventName)}</td></tr><tr><td>発行日・版数</td><td>${esc(project.info.docDate||'—')}　${esc(project.info.version||'—')}</td></tr></table>
       <p class="hint" style="margin-top:10px">1スライドを1ページとして、文章・表・画像を上から順に並べています。現在の作業内容は「★作業データ一覧」に残ります。</p>`;
     $('#impActs').innerHTML=`<button onclick="closeModal('impModal')">キャンセル</button><button class="primary" onclick="applyImport()">読み込んだ内容で開く</button>`;
   }catch(e){console.error(e);if(e.code==='scan')showProblem('impModal','#impBody','#impActs',['このPowerPointからは文字を読み取れません','スライドが画像だけでできているため、文字のデータがありません。','文字の入ったPowerPointか、Word・PDFを読み込んでください。']);else showProblem('impModal','#impBody','#impActs',readError(e,f.name))}
@@ -37137,7 +37188,7 @@ function applySchedImport(){
   DAY=S.days.indexOf(pick[0]);SIMP=null;save();closeModal('schImpModal');renderSched();toast(pick.length+'日分の香盤表を取り込みました');
 }
 
-async function applyImport(){if(P&&P.sections&&P.sections.length)await saveToHistoryNow();const emb=IMP.__embedded;delete IMP.__embedded;P=ensureMeta(IMP);IMP=null;SEL=null;DAY=0;save();closeModal('impModal');TAB='manual';render();if(!emb)openFontModal()}
+async function applyImport(){if(P&&P.sections&&P.sections.length)await saveToHistoryNow();const emb=IMP.__embedded;delete IMP.__embedded;P=ensureMeta(IMP);IMP=null;SEL=null;DAY=0;UNDO_APPLY=true;try{save()}finally{UNDO_APPLY=false}closeModal('impModal');TAB='manual';render();if(!emb)openFontModal()}
 
 // =========================================================
 // ライブラリ（書き出し履歴・テンプレート）
@@ -37177,7 +37228,27 @@ async function saveToHistoryNow(loud=true){ensureMeta(P);if(CLOUD){await cloudFl
   if(P.meta.id.startsWith('tpl_'))return; // テンプレート編集中は履歴に入れない
   P.meta.updated=new Date().toISOString();UNDO_APPLY=true;save();UNDO_APPLY=false;clearTimeout(LOCAL_AUTO);
   const old=(await libIndex()).find(x=>x.id==='h_'+P.meta.id);
-  if(await libPut({id:'h_'+P.meta.id,kind:'history',name:P.info.eventName||'（無題）',date:P.meta.updated,last:old?old.last:'',...summary(P)},P)){if(loud)toast('保存しました（作業データ一覧に入っています）');if(TAB==='lib')renderLib()}}
+  if(await libPut({id:'h_'+P.meta.id,kind:'history',name:P.info.eventName||'（無題）',date:P.meta.updated,last:old?old.last:'',...summary(P)},P)){histPutLocal('h_'+P.meta.id).catch(()=>{});if(loud)toast('保存しました（作業データ一覧に入っています）');if(TAB==='lib')renderLib()}}
+// ---------- 保存の履歴（直近20回分）：選んだ時点の内容に戻す ----------
+async function histPutLocal(id){const js=JSON.stringify(P);const list=(await idbGet('hist_'+id))||[];if(list.length&&list[0].json===js)return;
+  list.unshift({at:new Date().toISOString(),by:'',ver:P.info.version||'',date:P.info.docDate||'',json:js});await idbPut('hist_'+id,list.slice(0,20))}
+async function histList(){ensureMeta(P);const id='h_'+P.meta.id;if(CLOUD)return (await histListCloud(id)).map(e=>({...e,id}));return ((await idbGet('hist_'+id))||[]).map((e,i)=>({...e,i,id}))}
+async function openHist(){
+  if(CLOUD&&typeof CSAVE!=='undefined'&&CSAVE.timer)await cloudFlush();else if(!CLOUD&&LOCAL_AUTO){clearTimeout(LOCAL_AUTO);LOCAL_AUTO=null;await saveToHistoryNow(false)}
+  let m=$('#histModal');if(!m){m=document.createElement('div');m.id='histModal';m.className='modal exw';m.onclick=e=>{if(e.target===m)m.classList.remove('on')};document.body.appendChild(m)}
+  m.innerHTML='<div class="box"><h3>履歴</h3><p class="hint">読み込んでいます…</p></div>';m.classList.add('on');
+  let list=[];try{list=await histList()}catch(e){console.error(e)}
+  const t=(s)=>{const d=new Date(s);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+  m.innerHTML=`<div class="box" style="width:min(560px,94vw)"><h3>履歴</h3>
+    ${list.length?`<div class="hlist">${list.map((e,k)=>`<div class="hrow ${k===0?'now':''}"><b>${t(e.at)}</b><span>${esc(e.by||'')}</span><span>${esc(e.ver||'')}</span>${k===0?'<em>現在</em>':`<button class="sm" onclick="histRestore(${k})">この時点に戻す</button>`}</div>`).join('')}</div>`:'<p class="hint">まだ履歴がありません。保存するたびに、直近20回分が残ります。</p>'}
+    <div class="acts"><button onclick="$('#histModal').classList.remove('on')">閉じる</button></div></div>`;
+  m._list=list}
+async function histRestore(k){const m=$('#histModal'),e=m._list[k];if(!e)return;
+  const d=new Date(e.at);if(!confirm(`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} の内容に戻しますか？\nいまの内容も履歴に残るので、あとで戻せます。`))return;
+  try{const p=CLOUD?await histGetCloud(e.id,e):JSON.parse(e.json);const keep=P.meta;p.meta={...(p.meta||{}),id:keep.id,crev:keep.crev,created:keep.created};
+    P=ensureMeta(p);UNDO_APPLY=true;try{save()}finally{UNDO_APPLY=false}
+    if(CLOUD){P.meta.dirty=1;await cloudAutoRun(true)}else await saveToHistoryNow(false);
+    m.classList.remove('on');SEL=null;render();undoCommit&&undoCommit();toast('戻しました')}catch(x){console.error(x);alert('戻せませんでした：'+x.message)}}
 const fmtDate=(s)=>{if(!s)return'';const d=new Date(s);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 async function renderLib(){
   if(CLOUD)return renderCloudLib();
