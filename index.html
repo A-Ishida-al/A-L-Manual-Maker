@@ -360,6 +360,10 @@ body:not(.cloud) .cloudOnly{display:none!important}
 .vpreg{margin:-4px 0 10px;text-align:right}
 #venueModal{z-index:210}
 .bdg.lockb{display:inline-flex;align-items:center;gap:4px;background:#222;color:#fff;margin-left:10px;vertical-align:middle;font-size:11px}
+.pgrp{margin-top:10px}.pgrp>b{font-size:12px;color:var(--sub)}.pall{float:right;font-size:12px}.pall a{color:var(--c-blu);cursor:pointer}
+.plist{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:6px;max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.pchk{display:flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;min-width:0}.pchk input{margin:0;width:auto;flex:none}.pchk span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pchk em{font-style:normal;font-size:10.5px;padding:0 6px;border-radius:8px;flex:none}.pchk em.rep{background:var(--c-yel-bg);color:var(--c-yel)}.pchk em.add{background:var(--c-blu-bg);color:var(--c-blu)}
 .hlist{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:8px}
 .hrow{display:grid;grid-template-columns:110px 1fr 80px 130px;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #f0f0ee;font-size:13px}
 .hrow:last-child{border-bottom:none}.hrow.now{background:var(--c-blu-bg)}.hrow em{font-style:normal;color:var(--c-blu);font-weight:700;text-align:center}
@@ -469,7 +473,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.16-168</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.16-169</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -36252,6 +36256,7 @@ function renderSched(){
     <div class="agrid">
       <div class="agroup"><span>読み込み・保存</span><div class="abtns">
         <button class="sbtn" onclick="$('#schedImport').click()" title="Excel・Word・PDFで作った香盤表をこのアプリの形式に変換">既存の香盤表を読込</button>
+        <button class="sbtn" onclick="pullDlg('sched')" title="ほかのプロジェクトや過去の保存から、香盤表を持ってくる">過去データから反映</button>
         <button class="sbtn" onclick="saveNow()" title="いまの作業内容をアプリ内（プロジェクト一覧）に保存">保存</button>
         <button class="sbtn" onclick="TAB='lib';render()" title="保存したプロジェクトの一覧を開く">プロジェクト一覧</button></div></div>
       <div class="agroup"><span>プレビュー（香盤表のみ）</span><div class="abtns">
@@ -36446,7 +36451,7 @@ function renderManual(){
   const cat=OMTpl.CATALOG_LABELS;
   $('#main').innerHTML=`<div class="split">
     <div class="seclist"><div style="padding:10px;border-bottom:1px solid #eee;display:flex;gap:6px">
-      <select id="addSel" style="flex:1"><option value="">＋ ページを追加…</option>${Object.entries(cat).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>
+      <select id="addSel" style="flex:1"><option value="">＋ ページを追加…</option>${Object.entries(cat).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><button class="sm" onclick="pullDlg('manual')" title="ほかのプロジェクトや過去の保存から、ページを持ってくる">過去データから反映</button></div>
       <div class="items">${list}</div>
       <div style="padding:8px 10px;border-top:1px solid #eee" class="hint">チェックを外したページは書き出されません。目次は自動で作られます。</div>${varPanel()}</div>
     <div id="secEd"></div></div>`;
@@ -37354,6 +37359,44 @@ async function libPut(entry,project){
   await idbPut('lib:'+entry.id,JSON.stringify(project));
   const ix=(await libIndex()).filter(x=>x.id!==entry.id);ix.unshift(entry);await libSaveIndex(ix);return true;
 }
+// ---------- 過去データから反映：ほかのプロジェクト（またはその保存履歴）から、香盤表やページを選んで持ってくる ----------
+const PULL={src:null,list:[],hist:[],mode:'manual'};
+async function pullDlg(mode){PULL.mode=mode;PULL.src=null;
+  let m=$('#pullModal');if(!m){m=document.createElement('div');m.id='pullModal';m.className='modal exw';m.onclick=e=>{if(e.target===m)m.classList.remove('on')};document.body.appendChild(m)}
+  const ix=(await libIndex()).filter(x=>x.kind==='history'||x.kind==='template');const cur=CLOUD?curEntryId():'h_'+(P.meta&&P.meta.id);
+  PULL.list=ix;
+  m.innerHTML=`<div class="box" style="width:min(640px,94vw)"><h3>過去データから反映</h3>
+    <div class="grid2"><label class="f"><span>プロジェクト</span><select id="pullSrc" onchange="pullHist()"><option value="">選んでください</option>${ix.map(x=>`<option value="${esc(x.id)}">${x.kind==='template'?'［テンプレート］':''}${esc(x.name||'（無題）')}${x.id===cur?'（このプロジェクト）':''}</option>`).join('')}</select></label>
+    <label class="f"><span>時点</span><select id="pullVer" onchange="pullLoad()" disabled><option value="">最新</option></select></label></div>
+    <div id="pullBody" class="hint" style="margin-top:6px">持ってくるプロジェクトを選んでください。</div>
+    <div class="acts"><button onclick="$('#pullModal').classList.remove('on')">キャンセル</button><button class="primary" id="pullGo" disabled onclick="pullApply()">反映する</button></div></div>`;
+  m.classList.add('on')}
+async function pullHist(){const id=$('#pullSrc').value,v=$('#pullVer');v.innerHTML='<option value="">最新</option>';v.disabled=!id;PULL.hist=[];
+  if(!id){$('#pullBody').innerHTML='持ってくるプロジェクトを選んでください。';$('#pullGo').disabled=true;return}
+  try{PULL.hist=CLOUD?(await histListCloud(id)).map(e=>({...e,id})):((await idbGet('hist_'+id))||[]).map((e,i)=>({...e,i,id}))}catch(e){}
+  const t=(s)=>{const d=new Date(s);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+  v.innerHTML='<option value="">最新</option>'+PULL.hist.map((e,k)=>`<option value="${k}">${t(e.at)}${e.by?'　'+esc(e.by):''}${e.ver?'　'+esc(e.ver):''}</option>`).join('');
+  pullLoad()}
+async function pullLoad(){const id=$('#pullSrc').value,k=$('#pullVer').value;const b=$('#pullBody');b.innerHTML='読み込んでいます…';$('#pullGo').disabled=true;
+  try{let src;if(k==='')src=await libGet(id);else{const e=PULL.hist[+k];src=CLOUD?await histGetCloud(e.id,e):JSON.parse(e.json)}
+    if(!src){b.innerHTML='読み込めませんでした。';return}PULL.src=src;
+    const key=t=>String(t||'').trim();const has=new Set(P.sections.map(s=>key(s.title)));const dhas=new Set(((P.schedule||{}).days||[]).map(d=>key(d.title)));
+    const days=((src.schedule||{}).days||[]).map((d,i)=>`<label class="pchk"><input type="checkbox" data-day="${i}" ${PULL.mode==='sched'?'checked':''}><span>${esc(d.title||'（日付なし）')}</span><em class="${dhas.has(key(d.title))?'rep':'add'}">${dhas.has(key(d.title))?'置き換え':'追加'}</em></label>`).join('');
+    const secs=(src.sections||[]).map((s,i)=>`<label class="pchk"><input type="checkbox" data-sec="${i}"><span>${esc(s.title||'')}</span><em class="${has.has(key(s.title))?'rep':'add'}">${has.has(key(s.title))?'置き換え':'追加'}</em></label>`).join('');
+    b.className='';b.innerHTML=`${days?`<div class="pgrp"><b>香盤表</b><div class="plist">${days}</div></div>`:''}${secs?`<div class="pgrp"><b>マニュアルのページ</b><div class="pall"><a onclick="pullAll(true)">すべて選ぶ</a>　<a onclick="pullAll(false)">すべて外す</a></div><div class="plist">${secs}</div></div>`:''}`;
+    if(PULL.mode==='sched'){const g=b.querySelector('.pgrp:last-child');}
+    b.querySelectorAll('input').forEach(i=>i.onchange=pullCnt);pullCnt();
+  }catch(e){console.error(e);b.innerHTML='読み込めませんでした：'+esc(e.message)}}
+function pullAll(on){$$('#pullBody input[data-sec]').forEach(i=>i.checked=on);pullCnt()}
+function pullCnt(){const n=$$('#pullBody input:checked').length;const g=$('#pullGo');g.disabled=!n;g.textContent=n?`${n}件を反映する`:'反映する'}
+function pullApply(){const src=PULL.src;if(!src)return;const key=t=>String(t||'').trim();const cp=o=>JSON.parse(JSON.stringify(o));let n=0;
+  $$('#pullBody input[data-sec]:checked').forEach(i=>{const s=cp(src.sections[+i.dataset.sec]);s.id=OMTpl.uid();const j=P.sections.findIndex(x=>key(x.title)===key(s.title));
+    if(j>=0){s.id=P.sections[j].id;P.sections[j]=s}else{const at=src.sections.indexOf(src.sections[+i.dataset.sec]);const prevT=at>0?key(src.sections[at-1].title):null;const pj=prevT?P.sections.findIndex(x=>key(x.title)===prevT):-1;P.sections.splice(pj>=0?pj+1:P.sections.length,0,s)}n++});
+  $$('#pullBody input[data-day]:checked').forEach(i=>{const d=cp(src.schedule.days[+i.dataset.day]);P.schedule=P.schedule||{days:[]};const j=P.schedule.days.findIndex(x=>key(x.title)===key(d.title));
+    d.id=j>=0?P.schedule.days[j].id:OMTpl.uid();if(j>=0)P.schedule.days[j]=d;else P.schedule.days.push(d);n++});
+  // 香盤表の色：持ってきた日で使っている色が、このプロジェクトに無ければ足す
+  if($$('#pullBody input[data-day]:checked').length&&Array.isArray(src.palette)){P.palette=Array.isArray(P.palette)?P.palette:[];const ks=new Set(P.palette.map(p=>p.key||p.id||p.name));src.palette.forEach(p=>{const k=p.key||p.id||p.name;if(!ks.has(k)){P.palette.push(cp(p));ks.add(k)}})}
+  save();undoCommit();$('#pullModal').classList.remove('on');render();toast(`${n}件を反映しました。元に戻すときは ↶ を押してください`)}
 async function libGet(id){if(CLOUD){const p=await cloudGet(id);if(p&&p.meta)delete p.meta.crev;return p}const s=await idbGet('lib:'+id);return s?JSON.parse(s):null}
 async function libDel(id){if(CLOUD)return cloudDel(id);const ix=(await libIndex()).filter(x=>x.id!==id);await libSaveIndex(ix);await new Promise(r=>{const tx=DB.transaction('kv','readwrite');tx.objectStore('kv').delete('lib:'+id);tx.oncomplete=r;tx.onerror=r})}
 function organizerOf(p){const vs=(p.info.vars||[]);const v=(vs.find(x=>x.key==='主催')||{}).value||'';if(v)return v;const r=(p.info.overview||[]).find(x=>/^主催/.test(x.label||''));if(!r)return'';return String(r.value||'').replace(/\{\{([^}]+)\}\}/g,(m,k)=>((vs.find(x=>x.key===k)||{}).value||'')).replace(/〔[^〕]*〕/g,'').split('\n')[0].trim()}
