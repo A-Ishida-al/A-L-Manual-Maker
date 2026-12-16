@@ -4,7 +4,7 @@ rules_version = '2';
 //  ・メンバー（config/roles）に入っている人だけが作業データを見られる
 //    owners＝オーナー（全権）／editors＝閲覧・編集／viewers＝閲覧のみ
 //  ・airi_ishida@alonzo.jp と info@alonzo.jp は常にオーナー
-//  ・削除とメンバー管理はオーナーだけ
+//  ・削除とメンバー管理はオーナーだけ。テンプレートの変更もオーナーだけ
 service cloud.firestore {
   match /databases/{db}/documents {
     function signedIn() {
@@ -41,7 +41,9 @@ service cloud.firestore {
     // 作業データの本文（800KBごとに分割。ID は「一覧のID__番号」）
     match /libBody/{pid} {
       allow read: if isMember();
-      allow write: if canEdit();
+      allow create: if canEdit();
+      // テンプレートの中身（t_ で始まる）を書き換え・削除できるのはオーナーだけ
+      allow update, delete: if pid.matches('t_.*') ? isOwner() : canEdit();
     }
     // 画像（内容から決まるIDで1枚ずつ。上書きはしない）
     match /img/{h} {
