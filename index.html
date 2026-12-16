@@ -468,7 +468,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.16-165</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.16-166</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -477,8 +477,8 @@ body[data-tab=help] .card{border-top:3px solid #222}
   <button class="primary" onclick="saveNow()" title="いまの作業内容を保存。変更は10分ごとにも自動で保存されます">保存</button>
   <button onclick="openHist()" title="保存した時点の内容に戻す">履歴</button>
   <div class="dd" id="fileMenu"><button onclick="event.stopPropagation();$('#fileMenu').classList.toggle('on');$('#pvMenu').classList.remove('on');$('#exMenu').classList.remove('on')">ファイル ▾</button>
-    <div class="ddm"><button onclick="$('#fileMenu').classList.remove('on');saveJSON()"><b>作業データをファイルに書き出す</b><small>バックアップや、別の環境に移すとき用（.json）</small></button>
-      <button onclick="$('#fileMenu').classList.remove('on');$('#fileOpen').click()"><b>ファイルから開く</b><small>書き出した作業データ（.json）を開く</small></button></div></div>
+    <div class="ddm"><button onclick="$('#fileMenu').classList.remove('on');saveJSON()"><b>プロジェクトをファイルに書き出す</b><small>バックアップや、別の環境に移すとき用（.json）</small></button>
+      <button onclick="$('#fileMenu').classList.remove('on');$('#fileOpen').click()"><b>ファイルから開く</b><small>書き出したプロジェクト（.json）を開く</small></button></div></div>
   <span id="undoBar"><button id="undoBtn" onclick="undoGo(-1)" title="元に戻す（⌘Z／Ctrl+Z）" disabled>↶</button><button id="redoBtn" onclick="undoGo(1)" title="やり直す（⌘⇧Z／Ctrl+Y）" disabled>↷</button></span>
   <div class="dd" id="pvMenu"><button onclick="event.stopPropagation();$('#pvMenu').classList.toggle('on');$('#exMenu').classList.remove('on')">Preview ▾</button>
     <div class="ddm"><button onclick="$('#pvMenu').classList.remove('on');previewManual()"><b>マニュアル全体</b><small>表紙・目次・本文・香盤表</small></button>
@@ -488,7 +488,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
   <input type="file" id="fileOpen" accept=".json" hidden onchange="openJSON(this)">
 </header>
 <nav class="tabs" id="tabs">
-  <button data-t="lib"><span class="num">★</span>作業データ一覧</button>
+  <button data-t="lib"><span class="num">★</span>プロジェクト一覧</button>
   <button data-t="info"><span class="num">1</span>基本情報</button>
   <button data-t="sched"><span class="num">2</span>香盤表</button>
   <button data-t="manual"><span class="num">3</span>マニュアル構成</button>
@@ -630,7 +630,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
   <h3>不具合・気になる点を報告</h3>
   <p class="hint">何をしたら、どうなったか（期待していたこと）を書いて「報告ファイルを保存」を押してください。保存されたファイルとスクリーンショットをClaudeに送れば、原因を調べて直します。</p>
   <label class="f"><span>どの画面で・何をしたら・どうなったか</span><textarea id="bugText" rows="5" placeholder="例：香盤表タブでブロックをドラッグしたら、別の列に移動してしまった"></textarea></label>
-  <label style="display:flex;gap:6px;align-items:center;font-size:12px;margin:6px 0"><input type="checkbox" id="bugData" checked> いま開いている作業データも添付する（画像は除きます）</label>
+  <label style="display:flex;gap:6px;align-items:center;font-size:12px;margin:6px 0"><input type="checkbox" id="bugData" checked> いま開いているプロジェクトも添付する（画像は除きます）</label>
   <div id="bugErrs" class="hint"></div>
   <div class="acts"><button onclick="closeModal('bugModal')">閉じる</button><button class="primary" onclick="saveBug()">報告ファイルを保存</button></div>
 </div></div>
@@ -35421,7 +35421,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 <script>/* =========================================================
  * 共有モード（Firebase）
  * 公開URL（https）で開いたときだけ有効。会社のGoogleアカウントでログインし、
- * 作業データ・テンプレートを全員で共有する。ファイルとして開いたときは今までどおり端末内に保存。
+ * プロジェクト・テンプレートを全員で共有する。ファイルとして開いたときは今までどおり端末内に保存。
  * 権限：オーナー（全権）／閲覧・編集／閲覧のみ。メンバーに入っていない人は見られない。削除とメンバー管理はオーナーのみ
  * ========================================================= */
 const FB_CONFIG = {apiKey:"AIzaSyDO_Vk4HOKDCjqh_-v9jzYLrf03NOcC4-s",authDomain:"a-l-manual-maker.firebaseapp.com",projectId:"a-l-manual-maker",storageBucket:"a-l-manual-maker.firebasestorage.app",messagingSenderId:"291770976316",appId:"1:291770976316:web:992fb7ad718cc13ec49b39"};
@@ -35484,7 +35484,7 @@ async function pullImages(p) {
 }
 function bodyJson(p) { return JSON.stringify(p, function (k, v) { if (k === 'dataUrl' && typeof v === 'string' && v.startsWith('data:') && this && this._h) return ''; if (k === 'crev' || k === 'dirty' || k === 'dv140') return undefined; return v }) }
 
-// ---------- 作業データの保存・読み込み（本文は800KBごとに分けて保存） ----------
+// ---------- プロジェクトの保存・読み込み（本文は800KBごとに分けて保存） ----------
 const ENTRY_DROP = ['createdBy', 'createdByName', 'createdAt', 'updatedAt', 'updatedBy', 'updatedByName', 'rev', 'parts', 'sid'];
 function cleanEntry(e) { const o = JSON.parse(JSON.stringify(e)); ENTRY_DROP.forEach((k) => delete o[k]); return o }
 async function cloudPut(entry, project, opt = {}) {
@@ -35528,7 +35528,7 @@ async function cloudDel(id) {
 }
 async function cloudRename(id, name) { const x = CLIB.find((e) => e.id === id); if (!canEditEntry(x)) { toast('閲覧のみの権限では名前を変えられません'); return } await fdb.collection('lib').doc(id).update({ name, sid: SID }) }
 
-// ---------- いま開いている作業データの自動保存 ----------
+// ---------- いま開いているプロジェクトの自動保存 ----------
 const CSAVE = { timer: null, busy: false, last: '', json: {}, roShown: false };
 function cloudStatus(t, bad) { const s = $('#cloudSt'); if (s) { s.textContent = t; s.classList.toggle('bad', !!bad) } }
 function cloudAuto() {
@@ -35536,7 +35536,7 @@ function cloudAuto() {
   if (P.meta && P.meta.pristine) return; // 開いただけの白紙（まだ何も入力していない）は共有に保存しない
   if (!canEdit()) { roBar(); return }
   P.meta.dirty = 1; // 共有に保存できるまで「未保存」の印（次に開いたとき、ほかの人の版で上書きしないため）
-  if (!CSAVE.timer) { CSAVE.timer = setTimeout(cloudAutoRun, AUTOSAVE_MS); CSAVE.due = Date.now() + AUTOSAVE_MS } if (!CSAVE.err) cloudStatus('未保存の変更あり・' + new Date(CSAVE.due).toTimeString().slice(0, 5) + 'に自動保存');
+  if (!CSAVE.timer) { CSAVE.timer = setTimeout(cloudAutoRun, AUTOSAVE_MS); CSAVE.due = Date.now() + AUTOSAVE_MS } if (LOCK.blocked && LOCK.blocked === curEntryId()) cloudStatus(LOCK.blockedName + 'が編集中・あなたの変更は保存されません', true); else if (!CSAVE.err) cloudStatus('未保存の変更あり・' + new Date(CSAVE.due).toTimeString().slice(0, 5) + 'に自動保存');
 }
 // 自動保存は10分ごと（変更があったときだけ）。画面を閉じる・切り替えるときはすぐ保存する
 const AUTOSAVE_MS = 10 * 60 * 1000;
@@ -35545,7 +35545,7 @@ if (typeof document !== 'undefined') {
   window.addEventListener('pagehide', () => { if (CSAVE.timer) cloudFlush(); });
   window.addEventListener('beforeunload', (e) => { if (CSAVE.timer || CSAVE.busy) { cloudFlush(); e.preventDefault(); e.returnValue = ''; } });
 }
-// ---------- 保存の履歴（作業データごとに直近20回分） ----------
+// ---------- 保存の履歴（プロジェクトごとに直近20回分） ----------
 // libBody に「ID__hist」（一覧）と「ID__h番号__分割番号」（中身）として保存する
 const HIST_MAX = 20;
 async function histPutCloud(id, json, info) {
@@ -35572,7 +35572,7 @@ async function histGetCloud(id, ent) {
 // 内容を書き換えた最初の時点で「編集中」の印を取る。ほかの人が編集中なら変更を取り消して知らせる
 const LOCK_TTL = 3 * 60 * 1000, LOCK_IDLE = 10 * 60 * 1000;
 let RELOADING = false;
-const LOCK = { mine: null, pending: null, last: 0, beat: null };
+const LOCK = { mine: null, pending: null, last: 0, beat: null, blocked: null, blockedName: '' };
 function lockOf(ent) {
   if (!ent || !ent.lockBy || ent.lockSid === SID) return null;
   const t = ent.lockAt && ent.lockAt.toDate ? ent.lockAt.toDate().getTime() : 0;
@@ -35602,41 +35602,59 @@ function lockBeat() {
   }, 60000);
 }
 if (typeof window !== 'undefined') window.addEventListener('pagehide', () => { if (LOCK.mine) lockRelease() });
-// save() から呼ぶ：true を返したら、その変更は取り消した（ほかの人が編集中）
+// save() から呼ぶ：内容を書き換えたら「編集中」の印を取る。ほかの人が編集中なら、変更はこの画面に残したまま共有には保存しない
 function editGuard() {
   if (!(CLOUD && me && cloudReady) || !canEdit()) return false;
   const id = curEntryId(); if (!id) return false;
   if (LOCK.mine === id) { LOCK.last = Date.now(); return false }
   if (LOCK.mine && LOCK.mine !== id) lockRelease();
+  if (LOCK.blocked === id) return false; // すでに「保存されない」状態（保存するときに案内する）
   const prev = UNDO.st[UNDO.i]; if (!prev) return false;
   // 中身が変わっていない保存（開いただけ・表示の切り替えなど）は編集に数えない
   const pick = (x) => JSON.stringify({ i: x.info, s: x.sections, c: x.schedule, f: x.fonts, g: x.images });
   let before; try { before = undoParse(prev) } catch (e) { return false }
   if (pick(before) === pick(P)) return false;
   const ent = CLIB.find((x) => x.id === id);
-  const blocked = (who) => {
-    const keepRev = P.meta.crev; P = before; P.meta = P.meta || {}; P.meta.crev = keepRev; delete P.meta.dirty;
-    clearTimeout(UNDO.timer); UNDO.timer = null; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    render(); lockWarn(who, id);
-  };
-  const o = lockOf(ent); if (o) { blocked(o); return true }
-  if (!ent) return false; // まだ共有にない新しいデータ（共有に入った後の編集で印を取る）
+  if (!ent) return false; // まだ共有にない新しいプロジェクト（共有に入った後の編集で印を取る）
+  const o = lockOf(ent); if (o) { lockBlock(id, o); return false }
   if (LOCK.pending !== id) {
-    LOCK.pending = id; const snap = prev;
+    LOCK.pending = id;
     lockAcquire(id).then((other) => {
       LOCK.pending = null;
-      if (other) { const keepRev = P.meta.crev; P = undoParse(snap); P.meta = P.meta || {}; P.meta.crev = keepRev; delete P.meta.dirty; clearTimeout(CSAVE.timer); CSAVE.timer = null; UNDO.st.splice(UNDO.i + 1); render(); lockWarn(other, id); }
-      else { LOCK.mine = id; LOCK.last = Date.now(); lockBeat(); }
+      if (other) lockBlock(id, other); else { LOCK.mine = id; LOCK.last = Date.now(); lockBeat(); }
     }).catch((e) => { LOCK.pending = null; console.warn('編集中の印を付けられませんでした', e) });
   }
   return false;
 }
+function lockBlock(id, who) {
+  if (LOCK.blocked !== id) toast(who.name + 'が編集中のため、この変更は保存されません');
+  LOCK.blocked = id; LOCK.blockedName = who.name;
+  cloudStatus(who.name + 'が編集中・あなたの変更は保存されません', true);
+}
+// 保存しようとしたとき（「保存」ボタン・10分ごとの自動保存）に案内する
 function lockWarn(who, id) {
   let m = $('#lockModal'); if (!m) { m = document.createElement('div'); m.id = 'lockModal'; m.className = 'modal exw'; document.body.appendChild(m) }
-  m.innerHTML = `<div class="box" style="width:min(440px,92vw)"><h3>${esc(who.name)}が編集中です</h3><p style="margin:0 0 6px;font-size:13px;line-height:1.8">同じデータを編集できるのは1人ずつです。閲覧はそのままできます。<br>複製すると、別のデータとして作業できます。複製しますか？</p><div class="acts"><button data-a="n">いいえ</button><button class="primary" data-a="y">複製する</button></div></div>`;
+  let diff = [];
+  try { const base = CSAVE.json[id] ? JSON.parse(CSAVE.json[id]) : null; if (base) diff = projDiff(base, JSON.parse(bodyJson(P))) } catch (e) { }
+  const nm = esc(who.name);
+  m.innerHTML = `<div class="box" style="width:min(500px,92vw)"><h3>${nm}が編集中です</h3>
+    <p style="margin:0 0 8px;font-size:13px;line-height:1.8">このプロジェクトは${nm}が編集しているため、あなたの変更は保存されません。<br>別名のプロジェクトとして保存するか、${nm}に変更内容を個別に連絡してください。</p>
+    ${diff.length ? `<div class="hlist" style="padding:8px 12px;font-size:12.5px;max-height:30vh"><b style="font-size:12px;color:var(--sub)">あなたが変更したところ</b><ul style="margin:4px 0 0 18px;padding:0">${diff.slice(0, 12).map((x) => `<li>${esc(x)}</li>`).join('')}${diff.length > 12 ? `<li>ほか ${diff.length - 12}件</li>` : ''}</ul></div>` : ''}
+    <div class="acts"><button data-a="n">閉じる</button><button class="primary" data-a="y">別名で保存</button></div></div>`;
   m.classList.add('on');
   m.querySelector('[data-a=n]').onclick = () => m.classList.remove('on');
-  m.querySelector('[data-a=y]').onclick = () => { m.classList.remove('on'); libDuplicate(id) };
+  m.querySelector('[data-a=y]').onclick = () => { m.classList.remove('on'); saveAsNewProject() };
+}
+// いまの内容（自分の変更を含む）を、別名の新しいプロジェクトとして保存する
+async function saveAsNewProject() {
+  const id = curEntryId(), ent = CLIB.find((x) => x.id === id) || {};
+  const from = ent.name || dataName(P), d = new Date();
+  const base = (from ? from + ' ' : '') + String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '複製版';
+  const names = new Set(CLIB.map((e) => e.name)); let nm = base; for (let k = 2; names.has(nm); k++) nm = `${base}（${k}）`;
+  P.meta = { id: OMTpl.uid() + OMTpl.uid(), created: d.toISOString(), basedOn: from, dataName: nm };
+  LOCK.blocked = null; clearTimeout(CSAVE.timer); CSAVE.timer = null;
+  save(); render(); const ok = await cloudFlush(); undoCommit();
+  toast(ok ? `「${nm}」として保存しました` : '保存できませんでした');
 }
 // 保存できなかった理由（日本語）
 function cloudErrText(e) {
@@ -35671,6 +35689,11 @@ async function cloudAutoRun(force) {
   if (CSAVE.busy) { CSAVE.timer = setTimeout(cloudAutoRun, 800); return false }
   const ent = CLIB.find((x) => x.id === id);
   if (!canEdit()) { roBar(); return false }
+  if (LOCK.blocked === id) { // ほかの人が編集中：保存しないで案内する（編集が終わっていれば印を取って保存へ進む）
+    const o = lockOf(ent);
+    if (o) { cloudStatus(o.name + 'が編集中・あなたの変更は保存されません', true); if (document.visibilityState === 'visible') lockWarn(o, id); return false }
+    try { const other = await lockAcquire(id); if (other) { lockWarn(other, id); return false } LOCK.blocked = null; LOCK.mine = id; LOCK.last = Date.now(); lockBeat() } catch (e) { return false }
+  }
   CSAVE.busy = true; cloudStatus('保存中…');
   try {
     const entry = { id, kind: 'history', name: dataName(P), date: new Date().toISOString(), last: CSAVE.last || (ent && ent.last) || '', ...summary(P) };
@@ -35736,7 +35759,7 @@ async function showConflict() {
       + (both.length ? `<p class="cfWarn">同じところを2人とも変更しています：${esc(both.slice(0, 5).join('、'))}</p>` : '');
   } catch (e) { L.innerHTML = '<p class="hint">変更内容を取得できませんでした（' + esc(e.code || e.message || '') + '）</p>' }
 }
-// 2つの作業データの違いを「どのページのどの項目」の形で返す
+// 2つのプロジェクトの違いを「どのページのどの項目」の形で返す
 function projDiff(a, b) {
   const out = [], J = (x) => JSON.stringify(x === undefined ? null : x), ne = (x, y) => J(x) !== J(y), push = (x) => { if (!out.includes(x)) out.push(x) };
   const ia = a.info || {}, ib = b.info || {}, IL = { eventName: 'イベント名', headerText: 'ヘッダーの文字', coverLines: '表紙の文字', docDate: '発行日', version: '版（Ver.）', logo: 'ロゴ', cover: '表紙' };
@@ -35807,7 +35830,7 @@ async function onLogin(u) {
     if (TAB === 'lib') renderLib();
   }, (e) => { rolesReady = true; CLOUD_ERR = e.code || e.message; cloudStatus('メンバー情報を読み込めません（' + CLOUD_ERR + '）', true); if (TAB === 'lib') renderLib() });
 }
-// 作業データ一覧の購読（メンバーだけ）
+// プロジェクト一覧の購読（メンバーだけ）
 function libSub() {
   if (isMember()) { if (!libUnsub) libUnsub = fdb.collection('lib').onSnapshot(libSnap, (e) => { CLOUD_ERR = e.code || e.message; cloudStatus('共有に保存できていません（' + CLOUD_ERR + '）', true); toast('共有データを読み込めません（' + CLOUD_ERR + '）'); if (TAB === 'lib') renderLib(); }) }
   else { if (libUnsub) { libUnsub(); libUnsub = null } CLIB = []; cloudReady = false; cloudStatus('メンバー未登録', true) }
@@ -35841,7 +35864,7 @@ async function ownerAlert() {
     const last = +localStorage.getItem('omg.lastLoginSeen') || 0, s = await fdb.collection('logins').orderBy('at', 'desc').limit(50).get(); const hits = new Map(); let newest = last;
     s.forEach((d) => { const r = d.data(), t = r.at && r.at.toMillis ? r.at.toMillis() : 0; if (t > newest) newest = t; if (t > last && !roleOf(r.email)) hits.set(r.email, r.name || r.email) });
     localStorage.setItem('omg.lastLoginSeen', newest);
-    if (hits.size) toast('前回以降、メンバー外のログインがありました：' + [...hits.values()].join('、') + '（作業データ一覧の「メンバー」で確認できます）');
+    if (hits.size) toast('前回以降、メンバー外のログインがありました：' + [...hits.values()].join('、') + '（プロジェクト一覧の「メンバー」で確認できます）');
   } catch (e) { }
 }
 // メンバーの保存（オーナーだけ）
@@ -35871,7 +35894,7 @@ async function addMembers() {
 async function setRole(email, role) {
   if (!isOwner() || FIXED_OWNERS.includes(email)) return;
   if (email === me.email && role !== 'owner' && !confirm('自分のオーナー権限を外すと、メンバーの管理ができなくなります。よろしいですか？')) { renderLib(); return }
-  if (!role && !confirm(email + ' をメンバーから外しますか？\n（作業データを見られなくなります）')) return;
+  if (!role && !confirm(email + ' をメンバーから外しますか？\n（プロジェクトを見られなくなります）')) return;
   try { await putRoles(rolesWith(email, role)); toast(role ? '権限を変更しました' : 'メンバーから外しました') }
   catch (e) { toast('変更できませんでした（' + (e.code || e.message) + '）'); renderLib() }
 }
@@ -35895,8 +35918,8 @@ function inviteMail(list) {
 
 ${APP_URL}
 
-・ログイン後、「★作業データ一覧」から、共有されている作業データを開けます。
-${allView ? '・閲覧のみの権限でご招待しています。\n' : '・新しく作る場合は「新規」→「★標準フォーマット（推奨）」から始めてください。黄色の〔 〕を入れ替え、点線の枠に画像を貼るだけで完成します。\n'}${anyOwner ? '・オーナーとして登録しているので、作業データの編集・削除、メンバーの管理もできます。\n' : ''}・パソコンのChromeで開くのがおすすめです。
+・ログイン後、「★プロジェクト一覧」から、共有されているプロジェクトを開けます。
+${allView ? '・閲覧のみの権限でご招待しています。\n' : '・新しく作る場合は「新規」→「★標準フォーマット（推奨）」から始めてください。黄色の〔 〕を入れ替え、点線の枠に画像を貼るだけで完成します。\n'}${anyOwner ? '・オーナーとして登録しているので、プロジェクトの編集・削除、メンバーの管理もできます。\n' : ''}・パソコンのChromeで開くのがおすすめです。
 
 よろしくお願いします。`;
   const u = 'https://mail.google.com/mail/?view=cm&fs=1' + (me ? '&authuser=' + encodeURIComponent(me.email) : '') + '&to=' + encodeURIComponent(list.join(',')) + '&su=' + encodeURIComponent(su) + '&body=' + encodeURIComponent(body);
@@ -35975,7 +35998,7 @@ async function printPdf(){
   if(P.info.autoVer!==false)toast(P.info.version+' で書き出します');
   window.print();
 }
-function save(){if(CLOUD&&!UNDO_APPLY&&typeof editGuard==='function'&&editGuard())return;try{syncRadio(P)}catch(e){console.warn(e)}if(!UNDO_APPLY)touchDocDate();if(!UNDO_APPLY&&P&&P.meta&&P.meta.pristine)delete P.meta.pristine;if(!UNDO_APPLY)localAuto();clearTimeout(window._bt);window._bt=setTimeout(()=>{if(TAB==='manual')renderSecListBadges()},500);if(!UNDO_APPLY)undoLater();if(CLOUD&&!UNDO_APPLY)cloudAuto();else if(CLOUD&&UNDO_APPLY&&!RELOADING&&me&&cloudReady)cloudAuto();clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{const js=JSON.stringify(P);try{await idbPut(LS_KEY,js);try{localStorage.removeItem(LS_KEY)}catch(e){}}catch(e){try{localStorage.setItem(LS_KEY,js)}catch(e2){toast('自動保存できませんでした。「作業データを保存」でファイル保存してください')}}},300)}
+function save(){if(CLOUD&&!UNDO_APPLY&&typeof editGuard==='function'&&editGuard())return;try{syncRadio(P)}catch(e){console.warn(e)}if(!UNDO_APPLY)touchDocDate();if(!UNDO_APPLY&&P&&P.meta&&P.meta.pristine)delete P.meta.pristine;if(!UNDO_APPLY)localAuto();clearTimeout(window._bt);window._bt=setTimeout(()=>{if(TAB==='manual')renderSecListBadges()},500);if(!UNDO_APPLY)undoLater();if(CLOUD&&!UNDO_APPLY)cloudAuto();else if(CLOUD&&UNDO_APPLY&&!RELOADING&&me&&cloudReady)cloudAuto();clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{const js=JSON.stringify(P);try{await idbPut(LS_KEY,js);try{localStorage.removeItem(LS_KEY)}catch(e){}}catch(e){try{localStorage.setItem(LS_KEY,js)}catch(e2){toast('自動保存できませんでした。「プロジェクトを保存」でファイル保存してください')}}},300)}
 async function load(){DB=await idb();try{const s=(await idbGet(LS_KEY))||localStorage.getItem(LS_KEY);if(s)return JSON.parse(s)}catch(e){}return null}
 
 // ---------- 初期化 ----------
@@ -36008,7 +36031,7 @@ async function venueDlg(){let m=$('#venueModal');if(!m){m=document.createElement
     <label class="f"><span>会場名</span><input id="vpName" value="${esc(varOf(P,'会場名')||'')}"></label>
     <p class="exnow">登録するページ：${secs.length?secs.map(s=>esc(s.title)).join('、'):'なし'}</p>
     ${vs.length?`<div class="hlist" style="margin-top:12px">${vs.map(v=>`<div class="hrow" style="grid-template-columns:1fr 90px"><b>${esc(v.name)}</b><button class="sm" onclick="venueDel('${esc(v.id)}')">削除</button></div>`).join('')}</div>`:''}
-    <div class="acts"><button onclick="$('#venueModal').classList.remove('on')">閉じる</button><button class="primary" ${secs.length?'':'disabled'} onclick="venueAdd()">いまの作業データから登録</button></div></div>`;
+    <div class="acts"><button onclick="$('#venueModal').classList.remove('on')">閉じる</button><button class="primary" ${secs.length?'':'disabled'} onclick="venueAdd()">いまのプロジェクトから登録</button></div></div>`;
   m.classList.add('on')}
 async function venueAdd(){const name=$('#vpName').value.trim();if(!name){toast('会場名を入れてください');return}
   try{const list=await venueList();const pre=await makeVenuePreset(name);const i=list.findIndex(v=>v.name===name);
@@ -36207,8 +36230,8 @@ function renderSched(){
     <div class="agrid">
       <div class="agroup"><span>読み込み・保存</span><div class="abtns">
         <button class="sbtn" onclick="$('#schedImport').click()" title="Excel・Word・PDFで作った香盤表をこのアプリの形式に変換">既存の香盤表を読込</button>
-        <button class="sbtn" onclick="saveNow()" title="いまの作業内容をアプリ内（作業データ一覧）に保存">保存</button>
-        <button class="sbtn" onclick="TAB='lib';render()" title="保存した作業データの一覧を開く">作業データ一覧</button></div></div>
+        <button class="sbtn" onclick="saveNow()" title="いまの作業内容をアプリ内（プロジェクト一覧）に保存">保存</button>
+        <button class="sbtn" onclick="TAB='lib';render()" title="保存したプロジェクトの一覧を開く">プロジェクト一覧</button></div></div>
       <div class="agroup"><span>プレビュー（香盤表のみ）</span><div class="abtns">
         <button class="sbtn" onclick="pickDays('preview')">日程を選ぶ</button>
         <button class="sbtn" onclick="previewSchedule(true)">全日程</button></div></div>
@@ -36219,7 +36242,7 @@ function renderSched(){
       <input type="file" id="schedImport" accept=".xlsx,.xlsm,.xls,.docx,.doc,.pdf,.csv,.numbers,.pages,.png,.jpg,.jpeg,.heic,.ppt,.pptx,.key" hidden onchange="importScheduleFile(this)">
       <input type="file" id="schedOpen" accept=".json" hidden onchange="openSchedJSON(this)">
     </div>
-    <p class="hint" style="margin:10px 0 0">「既存の香盤表を読込」は Excel／Word／PDF に対応。作業内容は自動で保存され、「★作業データ一覧」からいつでも開けます。ここで作った香盤表は「マニュアル構成」の「スケジュール（香盤表）」ページにも日別で自動的に入ります。</p>
+    <p class="hint" style="margin:10px 0 0">「既存の香盤表を読込」は Excel／Word／PDF に対応。作業内容は自動で保存され、「★プロジェクト一覧」からいつでも開けます。ここで作った香盤表は「マニュアル構成」の「スケジュール（香盤表）」ページにも日別で自動的に入ります。</p>
   </div>
   <div class="card sset"><h2>香盤表の設定</h2>
     <div class="sgrid">
@@ -36863,7 +36886,7 @@ function renderHelp(){
   ・それでも<b>書体が開く側のPCに無いと置き換わります</b>。書体選択で「推奨」が付いたものを使うか、クライアント指定書体の場合は両方のPCにインストールしてください。</div></div>
   <div class="card"><h2>作業の流れ</h2><div class="hint" style="font-size:12.5px">
   ① 新規作成 → 書体を選択 ② 基本情報（表紙・実施概要・担当者） ③ 香盤表を作成 → 香盤表だけWord書き出しして先に共有 ④ マニュアル構成で各ページを入力 → 運営マニュアルをWord書き出し（香盤表は自動で入ります）<br>
-  作業内容は自動で保存され、「★作業データ一覧」から開けます。「保存」ボタンを押すとその場で保存されます。</div></div>`;
+  作業内容は自動で保存され、「★プロジェクト一覧」から開けます。「保存」ボタンを押すとその場で保存されます。</div></div>`;
 }
 
 // =========================================================
@@ -36967,14 +36990,14 @@ async function exportManualPpt(pre){
     if(!await download(blob,nm,h))return false;toast('PowerPointで書き出しました（ライブラリに記憶しました）');recordHistory('運営マニュアル（PPT）');return true
   }catch(e){console.error(e);alert('PowerPointの書き出しに失敗しました：'+e.message);return false}})
 }
-// 保存ボタン：アプリ内（作業データ一覧）に保存。共有モードなら共有に、ファイル版ならこのブラウザ内に
+// 保存ボタン：アプリ内（プロジェクト一覧）に保存。共有モードなら共有に、ファイル版ならこのブラウザ内に
 async function saveNow(){
   ensureMeta(P);
   if(String(P.meta.id).startsWith('tpl_')){await saveAsTemplate();return}
-  if(CLOUD){if(!canEdit()){toast(isMember()?'閲覧のみの権限のため、共有には保存できません':'メンバーに登録されていないため、共有には保存できません');return}const ok=await cloudFlush();if(ok)toast('共有に保存しました（作業データ一覧に入っています）');else if(CSAVE.err)alert('共有に保存できませんでした。\n\n'+cloudErrText(CSAVE.err)+'\n\n変更内容はこのパソコンのブラウザには残っています。');else toast('まだ保存できていません。表示されている案内に従ってください');return}
+  if(CLOUD){if(!canEdit()){toast(isMember()?'閲覧のみの権限のため、共有には保存できません':'メンバーに登録されていないため、共有には保存できません');return}const ok=await cloudFlush();if(ok)toast('共有に保存しました（プロジェクト一覧に入っています）');else if(CSAVE.err)alert('共有に保存できませんでした。\n\n'+cloudErrText(CSAVE.err)+'\n\n変更内容はこのパソコンのブラウザには残っています。');else if(!(typeof LOCK!=='undefined'&&LOCK.blocked))toast('まだ保存できていません。表示されている案内に従ってください');return}
   await saveToHistoryNow(true);
 }
-// ファイル版：変更があれば作業データ一覧にも自動保存（5秒後）
+// ファイル版：変更があればプロジェクト一覧にも自動保存（5秒後）
 let LOCAL_AUTO=null;
 function localAuto(){if(CLOUD||!DB||!P||!P.meta||String(P.meta.id).startsWith('tpl_'))return;clearTimeout(LOCAL_AUTO);LOCAL_AUTO=setTimeout(()=>saveToHistoryNow(false),10*60*1000)}
 async function saveJSON(){if(!await download(new Blob([JSON.stringify(P)],{type:'application/json'}),fileBase('マニュアルデータ')+'.json'))return;toast('保存しました')}
@@ -37001,10 +37024,10 @@ async function importDocxFile(inp){
   const fp=fileProblem(f.name,'manual');if(fp){showProblem('impModal','#impBody','#impActs',fp);return}
   if(typeof DecompressionStream==='undefined'){showProblem('impModal','#impBody','#impActs',['このブラウザでは読み込めません','ファイルの展開に必要な機能（DecompressionStream）がないブラウザのため。','Chrome・Edge・Safari の最新版でアプリを開いてください。']);return}
   $('#impBody').innerHTML='<p>読み込み中です…（画像が多いと数十秒かかります）</p>';$('#impActs').innerHTML='';openModal('impModal');
-  // このアプリで書き出したWord・PowerPointには作業データが入っているので、そのまま元どおりに開く
+  // このアプリで書き出したWord・PowerPointにはプロジェクトが入っているので、そのまま元どおりに開く
   if(/\.(docx|pptx)$/i.test(f.name)){try{const pj=await extractProject(f);if(pj){pj.meta=Object.assign({},pj.meta);['id','crev','dirty','pristine','basedOn'].forEach(k=>delete pj.meta[k]);pj.__embedded=1;IMP=pj;
     $('#impBody').innerHTML=`<p><b>${esc(f.name)}</b> を読み込みました。</p><table class="help"><tr><td>イベント名</td><td>${esc(pj.info.eventName||'')}</td></tr><tr><td>発行日・版数</td><td>${esc(pj.info.docDate||'—')}　${esc(pj.info.version||'—')}</td></tr><tr><td>ページ（章）</td><td><b>${(pj.sections||[]).filter(s=>s.enabled!==false).length}</b></td></tr></table>
-      <p class="hint" style="margin-top:10px">このアプリで書き出したファイルなので、書き出したときの内容をそのまま開きます。現在の作業内容は「★作業データ一覧」に残ります。</p>`;
+      <p class="hint" style="margin-top:10px">このアプリで書き出したファイルなので、書き出したときの内容をそのまま開きます。現在の作業内容は「★プロジェクト一覧」に残ります。</p>`;
     $('#impActs').innerHTML=`<button onclick="closeModal('impModal')">キャンセル</button><button class="primary" onclick="applyImport()">読み込んだ内容で開く</button>`;return}}catch(e){console.warn('埋め込みデータを読めませんでした',e)}}
   if(/\.pdf$/i.test(f.name))return importManualPdf(f);
   if(/\.pptx$/i.test(f.name))return importManualPptx(f);
@@ -37021,7 +37044,7 @@ async function importDocxFile(inp){
       <tr><td>元の書体</td><td>${esc(report.fonts.join('、')||'—')}</td></tr></table>
       <p class="hint" style="margin-top:10px">見出し（◆・番号付き見出し）ごとに1章として、アプリの体裁（ヘッダー・ページ番号・表の罫線・文字サイズ）にそろえています。<br>
       テキストボックスで描かれた香盤表は、香盤表データに変換しました（時間・列の位置は念のため「香盤表」タブで確認してください）。<br>
-      このあと書体を選びます。現在の作業内容は置き換わるので、いまの内容は「★作業データ一覧」に残ります。</p>`;
+      このあと書体を選びます。現在の作業内容は置き換わるので、いまの内容は「★プロジェクト一覧」に残ります。</p>`;
     $('#impActs').innerHTML=`<button onclick="closeModal('impModal')">キャンセル</button><button class="primary" onclick="applyImport()">読み込んだ内容で開く</button>`;
   }catch(e){console.error(e);showProblem('impModal','#impBody','#impActs',readError(e,f.name))}
 }
@@ -37036,11 +37059,11 @@ async function importManualPptx(f){
     IMP=project;const ws=(report.warnings||[]).map(w=>{const o={...w};['title','why','fix','msg','reason','todo'].forEach(k=>{if(typeof o[k]==='string')o[k]=o[k].replace(/PDF/g,'PowerPoint')});return o});
     $('#impBody').innerHTML=warnHtml(ws)+`<p><b>${esc(f.name)}</b> を読み込みました。</p>
       <table class="help"><tr><td>ページ（章）</td><td><b>${report.pages}</b>（スライド ${pages.length}枚）</td></tr><tr><td>表</td><td>${report.tables}</td></tr><tr><td>画像</td><td>${report.images}</td></tr><tr><td>イベント名</td><td>${esc(project.info.eventName)}</td></tr><tr><td>発行日・版数</td><td>${esc(project.info.docDate||'—')}　${esc(project.info.version||'—')}</td></tr></table>
-      <p class="hint" style="margin-top:10px">1スライドを1ページとして、文章・表・画像を上から順に並べています。現在の作業内容は「★作業データ一覧」に残ります。</p>`;
+      <p class="hint" style="margin-top:10px">1スライドを1ページとして、文章・表・画像を上から順に並べています。現在の作業内容は「★プロジェクト一覧」に残ります。</p>`;
     $('#impActs').innerHTML=`<button onclick="closeModal('impModal')">キャンセル</button><button class="primary" onclick="applyImport()">読み込んだ内容で開く</button>`;
   }catch(e){console.error(e);if(e.code==='scan')showProblem('impModal','#impBody','#impActs',['このPowerPointからは文字を読み取れません','スライドが画像だけでできているため、文字のデータがありません。','文字の入ったPowerPointか、Word・PDFを読み込んでください。']);else showProblem('impModal','#impBody','#impActs',readError(e,f.name))}
 }
-// ---------- 書き出したWord・PowerPointに作業データを入れておく（読み込むと元どおりに開ける） ----------
+// ---------- 書き出したWord・PowerPointにプロジェクトを入れておく（読み込むと元どおりに開ける） ----------
 // 画像は、ファイルの中にすでに入っている写真と同じものは入れ直さず、目印だけ残す（ファイルが大きくならないように）
 async function shaBytes(bytes){const d=await crypto.subtle.digest('SHA-256',bytes);return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')}
 const b64bytes=(s)=>{const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u};
@@ -37058,7 +37081,7 @@ async function embedProject(blob){
     const data=await walk(JSON.parse(JSON.stringify(P)));
     zip.file('omg/project.json.gz',await gz(JSON.stringify({app:'A&L運営マニュアルMaker',ver:($('#appVer')||{}).textContent||'',images:store,project:data})));
     return await zip.generateAsync({type:'blob',mimeType:blob.type||undefined,compression:'DEFLATE'});
-  }catch(e){console.warn('作業データを入れられませんでした',e);return blob}
+  }catch(e){console.warn('プロジェクトを入れられませんでした',e);return blob}
 }
 async function extractProject(file){
   const zip=await JSZip.loadAsync(await file.arrayBuffer());const f=zip.file('omg/project.json.gz');if(!f)return null;
@@ -37099,7 +37122,7 @@ async function importManualPdf(f){
       <table class="help"><tr><td>ページ（章）</td><td><b>${report.pages}</b>（元のPDF ${pages.length}ページ${report.skipped?'・目次などを除く':''}）</td></tr><tr><td>表</td><td>${report.tables}</td></tr><tr><td>図・写真（画像として切り出し）</td><td>${report.images}</td></tr>
       <tr><td>イベント名</td><td>${esc(project.info.eventName)}</td></tr></table>
       <p class="hint" style="margin-top:10px">PDFの1ページを1つのページ（章）として、文章・表・画像を上から順に並べています。目次がある場合は、目次の章分けをそのまま使っています。<br>
-      このあと書体を選びます。現在の作業内容は置き換わるので、いまの内容は「★作業データ一覧」に残ります。</p>`;
+      このあと書体を選びます。現在の作業内容は置き換わるので、いまの内容は「★プロジェクト一覧」に残ります。</p>`;
     $('#impActs').innerHTML=`<button onclick="closeModal('impModal')">キャンセル</button><button class="primary" onclick="applyImport()">読み込んだ内容で開く</button>`;
   }catch(e){
     console.error(e);
@@ -37305,7 +37328,7 @@ async function libIndex(){if(CLOUD)return CLIB.slice();try{const s=await idbGet(
 async function libSaveIndex(ix){await idbPut('lib_index',JSON.stringify(ix))}
 async function libPut(entry,project){
   if(CLOUD){try{await cloudPut(entry,JSON.parse(JSON.stringify(project)));return true}catch(e){toast(e.code==='readonly'?'ほかの人のデータは上書きできません（複製して自分のデータにしてください）':'共有に保存できませんでした（'+(e.code||e.message)+'）');return false}}
-  if(!DB){toast('このブラウザではライブラリに保存できません。「ファイル ▾」→「作業データをファイルに書き出す」をご利用ください');return false}
+  if(!DB){toast('このブラウザではライブラリに保存できません。「ファイル ▾」→「プロジェクトをファイルに書き出す」をご利用ください');return false}
   await idbPut('lib:'+entry.id,JSON.stringify(project));
   const ix=(await libIndex()).filter(x=>x.id!==entry.id);ix.unshift(entry);await libSaveIndex(ix);return true;
 }
@@ -37337,7 +37360,7 @@ async function saveToHistoryNow(loud=true){ensureMeta(P);if(CLOUD){await cloudFl
   if(P.meta.id.startsWith('tpl_'))return; // テンプレート編集中は履歴に入れない
   P.meta.updated=new Date().toISOString();UNDO_APPLY=true;save();UNDO_APPLY=false;clearTimeout(LOCAL_AUTO);
   const old=(await libIndex()).find(x=>x.id==='h_'+P.meta.id);
-  if(await libPut({id:'h_'+P.meta.id,kind:'history',name:dataName(P),date:P.meta.updated,last:old?old.last:'',...summary(P)},P)){histPutLocal('h_'+P.meta.id).catch(()=>{});if(loud)toast('保存しました（作業データ一覧に入っています）');if(TAB==='lib')renderLib()}}
+  if(await libPut({id:'h_'+P.meta.id,kind:'history',name:dataName(P),date:P.meta.updated,last:old?old.last:'',...summary(P)},P)){histPutLocal('h_'+P.meta.id).catch(()=>{});if(loud)toast('保存しました（プロジェクト一覧に入っています）');if(TAB==='lib')renderLib()}}
 // ---------- 保存の履歴（直近20回分）：選んだ時点の内容に戻す ----------
 async function histPutLocal(id){const js=JSON.stringify(P);const list=(await idbGet('hist_'+id))||[];if(list.length&&list[0].json===js)return;
   list.unshift({at:new Date().toISOString(),by:'',ver:P.info.version||'',date:P.info.docDate||'',json:js});await idbPut('hist_'+id,list.slice(0,20))}
@@ -37379,16 +37402,16 @@ async function renderLib(){
       <div class="acts"><button class="sm" onclick="saveNow()">保存</button><button class="sm primary" onclick="saveAsTemplate()">テンプレートとして保存</button></div></div></div>
     <p class="hint" style="margin:8px 0 0">作業内容は自動でこの一覧に保存されます（「保存」ボタンでその場で保存）。この一覧はこのパソコンのこのブラウザ内に保存されます。会社のみんなと共有する場合は、公開URL版（https://a-ishida-al.github.io/A-L-Manual-Maker/）を使ってください。</p></div>
   <div class="card"><h2>テンプレート（${tpls.length}）</h2>${tpls.length?`<div class="libgrid">${tpls.map(card).join('')}</div>`:'<p class="hint">まだありません。よく使う案件を開いて「テンプレートとして保存」すると、ここに並びます。</p>'}</div>
-  <div class="card"><h2>作業データ（${hist.length}）</h2>${hist.length?`<div class="libgrid">${hist.map(card).join('')}</div>`:'<p class="hint">まだありません。Word書き出しをすると自動で記憶されます。</p>'}</div>`;
+  <div class="card"><h2>プロジェクト（${hist.length}）</h2>${hist.length?`<div class="libgrid">${hist.map(card).join('')}</div>`:'<p class="hint">まだありません。Word書き出しをすると自動で記憶されます。</p>'}</div>`;
 }
-// 共有モードの作業データ一覧（全員のデータ）
+// 共有モードのプロジェクト一覧（全員のデータ）
 let LIBF={q:'',who:'all'};
 function renderCloudLib(){
   if(CLOUD_ERR&&!cloudReady){$('#main').innerHTML=`<div class="card" style="border-color:var(--red)"><h2 style="color:var(--red)">共有データベースに接続できません</h2>
     <p>エラー：<code>${esc(CLOUD_ERR)}</code></p>
     <p>${CLOUD_ERR==='permission-denied'?'Firebaseのアクセスルールがまだ公開されていないか、内容が違う可能性があります。オーナーがFirebaseの「Firestore Database」→「ルール」に、アプリ用のルールを貼り付けて「公開」してください。':'通信状態を確認して、ページを再読み込みしてください。'}</p>
-    <p class="hint">いま作業中の内容は、このパソコンのブラウザ内に保存されています（消えていません）。接続できるようになると、自動で共有に保存されます。念のため「ファイル ▾」→「作業データをファイルに書き出す」でバックアップもできます。</p></div>`;return}
-  if(me&&rolesReady&&!isMember()){$('#main').innerHTML=`<div class="card"><h2>メンバーに登録されていません</h2><p>${esc(me.email)} は、まだこのアプリのメンバーに入っていません。オーナー（石田さん・國府島さん）にメンバーへの追加を依頼してください。追加されると、この画面に作業データが表示されます。</p></div>`;return}
+    <p class="hint">いま作業中の内容は、このパソコンのブラウザ内に保存されています（消えていません）。接続できるようになると、自動で共有に保存されます。念のため「ファイル ▾」→「プロジェクトをファイルに書き出す」でバックアップもできます。</p></div>`;return}
+  if(me&&rolesReady&&!isMember()){$('#main').innerHTML=`<div class="card"><h2>メンバーに登録されていません</h2><p>${esc(me.email)} は、まだこのアプリのメンバーに入っていません。オーナー（石田さん・國府島さん）にメンバーへの追加を依頼してください。追加されると、この画面にプロジェクトが表示されます。</p></div>`;return}
   if(!me||!cloudReady){$('#main').innerHTML='<div class="card"><p class="hint">共有データを読み込んでいます…</p></div>';return}
   const curId=curEntryId();
   const q=LIBF.q.trim().toLowerCase();
@@ -37413,14 +37436,14 @@ function renderCloudLib(){
   <div class="card lib-cur"><h2>作業中</h2>
     <div class="libgrid"><div class="libcard cur"><div class="nm">${esc(P.info.eventName||'（無題）')}<span class="inf"><span class="lb">作成：</span><span class="vv">${esc(curE?byName(curE):'自分')}</span>${organizerOf(P)?`<i>｜</i><span class="lb">主催：</span><span class="vv">${esc(organizerOf(P))}</span>`:''}${venueOf(P)?`<i>｜</i><span class="lb">会場：</span><span class="vv">${esc(venueOf(P))}</span>`:''}${curE?`<i>｜</i><span class="lb">最終更新：</span>${fmtDate(curE.date)}`:''}${P.info.docDate?`<i>｜</i><span class="lb">発行日</span> ${esc(P.info.docDate)}`:''}${P.meta&&P.meta.templateId?'<b class="org">テンプレートを編集中</b>':''}${!canEdit()?'<b class="yel">閲覧のみ</b>':''}</span></div>
       ${canEdit()?`<div class="acts"><button class="sm" onclick="saveNow()">保存</button><button class="sm primary" onclick="saveAsTemplate()">テンプレートとして保存</button></div>`:''}</div></div>
-    <p class="libnote">${canEdit()?'作業データは自動で共有に保存され、メンバー全員がこの一覧から見られます。メンバーはどのデータも開いて編集できます。削除とメンバー管理はオーナーだけができます。':'閲覧のみの権限です。データを開いて見ること、ファイルに保存することができます。'}</p></div>
+    <p class="libnote">${canEdit()?'プロジェクトは自動で共有に保存され、メンバー全員がこの一覧から見られます。メンバーはどのデータも開いて編集できます。削除とメンバー管理はオーナーだけができます。':'閲覧のみの権限です。データを開いて見ること、ファイルに保存することができます。'}</p></div>
   <div class="card"><div class="libtools"><input type="text" id="libQ" placeholder="案件名・作成者で検索" value="${esc(LIBF.q)}" oninput="LIBF.q=this.value;clearTimeout(window._lq);window._lq=setTimeout(()=>{renderCloudLib();const i=$('#libQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)">
     <span class="seg">${[['all','すべて'],['mine','自分が作成'],['others','ほかの人が作成']].map(([k,l])=>`<button class="${LIBF.who===k?'on':''}" onclick="LIBF.who='${k}';renderCloudLib()">${l}</button>`).join('')}</span></div>
   <div class="libsec" style="border-top:none;padding-top:0;margin-top:6px"><h2 class="h-grn">テンプレート<span class="cnt">${tpls.length}</span></h2>${tpls.length?`<div class="libgrid">${tpls.map(card).join('')}</div>`:'<p class="hint">ありません。よく使う案件を開いて「テンプレートとして保存」すると、ここに並びます。</p>'}
 </div>
-  <div class="libsec"><h2 class="h-blu">作業データ<span class="cnt">${hist.length}</span></h2>${hist.length?`<div class="libgrid">${hist.map(card).join('')}</div>`:'<p class="hint">ありません。</p>'}</div></div>
+  <div class="libsec"><h2 class="h-blu">プロジェクト<span class="cnt">${hist.length}</span></h2>${hist.length?`<div class="libgrid">${hist.map(card).join('')}</div>`:'<p class="hint">ありません。</p>'}</div></div>
   ${isOwner()?`<div class="card lib-mem"><h2>メンバー<span class="bdg ink">オーナーのみ表示</span></h2>
-    <p class="hint">メンバーに入っている人だけが作業データを見られます。メンバー外の人がログインすると、次にオーナーが開いたときにお知らせします。</p>
+    <p class="hint">メンバーに入っている人だけがプロジェクトを見られます。メンバー外の人がログインすると、次にオーナーが開いたときにお知らせします。</p>
     <div id="memList" class="memList"></div>
     <div class="memadd"><label class="f"><span>招待するメールアドレス（1行に1人・@alonzo.jp）</span><textarea id="memAdd" placeholder="例）yamada@alonzo.jp"></textarea></label>
       <div class="memaddR"><label class="f"><span>権限</span><select id="memAddRole"><option value="edit">閲覧・編集</option><option value="view">閲覧のみ</option><option value="owner">オーナー</option></select></label>
@@ -37455,7 +37478,7 @@ async function fillMembers(){
 async function confirmLeave(){return confirm(CLOUD?'いま編集中のデータを閉じて切り替えます。よろしいですか？\n（編集内容は自動で共有に保存されています）':'いま編集中の内容を閉じて切り替えます。\n（いまの内容はライブラリに保存してから切り替えます）\nよろしいですか？')}
 async function libOpen(id){
   if(!(await confirmLeave()))return;
-  if(CLOUD&&LOCK.mine){await cloudFlush();lockRelease()}
+  if(CLOUD&&LOCK.mine){await cloudFlush();lockRelease()}if(CLOUD)LOCK.blocked=null;
   await saveToHistoryNow();
   const p=CLOUD?await cloudGet(id):await libGet(id);if(!p){toast('データが見つかりません');return}
   P=ensureMeta(p);if(CLOUD)CSAVE.json[id]=bodyJson(P);
@@ -37463,7 +37486,7 @@ async function libOpen(id){
   SEL=null;DAY=0;UNDO_APPLY=true;save();UNDO_APPLY=false;roBar();TAB='info';render();undoCommit();toast(id.startsWith('t_')?'テンプレートを開きました（変更後は「テンプレートとして保存」で上書き保存してください）':'開きました');
 }
 let REUSE_ID=null;
-// 作業データ名：複製したデータは「元のデータ名＋日付6桁＋複製版」（例：SPECIAL EVENT 261216複製版）。イベント名とは別に持つ
+// プロジェクト名：複製したデータは「元のデータ名＋日付6桁＋複製版」（例：SPECIAL EVENT 261216複製版）。イベント名とは別に持つ
 function dataName(p){return (p&&p.meta&&p.meta.dataName)||(p&&p.info&&p.info.eventName)||'（無題）'}
 async function libDuplicate(id){
   const src=await libGet(id);if(!src){toast('データが見つかりません');return}
