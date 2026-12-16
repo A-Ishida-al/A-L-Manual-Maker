@@ -5,6 +5,7 @@ rules_version = '2';
 //    owners＝オーナー（全権）／editors＝閲覧・編集／viewers＝閲覧のみ
 //  ・airi_ishida@alonzo.jp と info@alonzo.jp は常にオーナー
 //  ・削除とメンバー管理はオーナーだけ。テンプレートの変更もオーナーだけ
+//  ・プロジェクトのロック・解除はオーナーだけ。ロック中はオーナー以外は保存できない
 service cloud.firestore {
   match /databases/{db}/documents {
     function signedIn() {
@@ -18,6 +19,9 @@ service cloud.firestore {
       return signedIn() && (me() in ['airi_ishida@alonzo.jp', 'info@alonzo.jp'] || me() in rl('owners'));
     }
     function canEdit() { return isOwner() || (signedIn() && me() in rl('editors')); }
+    function metaPath(id) { return /databases/$(db)/documents/lib/$(id); }
+    // ロック中（オーナーがロックしたプロジェクト）かどうか
+    function baseLocked(pid) { return exists(metaPath(pid.split('__')[0])) && get(metaPath(pid.split('__')[0])).data.get('locked', false) == true; }
     function isMember() { return canEdit() || (signedIn() && me() in rl('viewers')); }
 
     // メンバー（権限）
@@ -35,15 +39,17 @@ service cloud.firestore {
       allow read: if isMember();
       allow create: if canEdit() && request.resource.data.createdBy == me();
       // テンプレート（ID が t_ で始まる）の変更はオーナーだけ
-      allow update: if (id.matches('t_.*') ? isOwner() : canEdit()) && request.resource.data.createdBy == resource.data.createdBy;
+      // ロック中のプロジェクト、ロックの付け外しはオーナーだけ
+      allow update: if request.resource.data.createdBy == resource.data.createdBy
+        && (id.matches('t_.*') || resource.data.get('locked', false) == true || request.resource.data.get('locked', false) == true ? isOwner() : canEdit());
       allow delete: if isOwner();
     }
     // 作業データの本文（800KBごとに分割。ID は「一覧のID__番号」）
     match /libBody/{pid} {
       allow read: if isMember();
-      allow create: if canEdit();
-      // テンプレートの中身（t_ で始まる）を書き換え・削除できるのはオーナーだけ
-      allow update, delete: if pid.matches('t_.*') ? isOwner() : canEdit();
+      allow create: if baseLocked(pid) ? isOwner() : canEdit();
+      // テンプレートの中身（t_ で始まる）とロック中のプロジェクトを書き換え・削除できるのはオーナーだけ
+      allow update, delete: if pid.matches('t_.*') || baseLocked(pid) ? isOwner() : canEdit();
     }
     // 画像（内容から決まるIDで1枚ずつ。上書きはしない）
     match /img/{h} {

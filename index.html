@@ -359,6 +359,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 .exfmt b{font-size:14px}.exfmt small{font-size:11px;color:var(--sub)}
 .vpreg{margin:-4px 0 10px;text-align:right}
 #venueModal{z-index:210}
+.bdg.lockb{display:inline-flex;align-items:center;gap:4px;background:#222;color:#fff;margin-left:10px;vertical-align:middle;font-size:11px}
 .hlist{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:8px}
 .hrow{display:grid;grid-template-columns:110px 1fr 80px 130px;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #f0f0ee;font-size:13px}
 .hrow:last-child{border-bottom:none}.hrow.now{background:var(--c-blu-bg)}.hrow em{font-style:normal;color:var(--c-blu);font-weight:700;text-align:center}
@@ -468,7 +469,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.16-167</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.16-168</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35502,7 +35503,7 @@ async function cloudPut(entry, project, opt = {}) {
       const c = s.data();
       if (opt.rev != null && (c.rev || 0) !== opt.rev) { const e = new Error('conflict'); e.code = 'conflict'; throw e }
       base = { createdBy: c.createdBy, createdByName: c.createdByName || '', createdAt: c.createdAt || ts }; newRev = (c.rev || 0) + 1;
-      ['lockBy', 'lockName', 'lockSid', 'lockAt'].forEach((k) => { if (c[k] !== undefined) base[k] = c[k] }); // 編集中の印は保存で消さない
+      ['lockBy', 'lockName', 'lockSid', 'lockAt', 'locked', 'lockedBy', 'lockedAt'].forEach((k) => { if (c[k] !== undefined) base[k] = c[k] }); // 編集中の印は保存で消さない
       for (let i = parts.length; i < (c.parts || 1); i++) tx.delete(fdb.collection('libBody').doc(entry.id + '__' + i));
     }
     parts.forEach((p, i) => tx.set(fdb.collection('libBody').doc(entry.id + '__' + i), { j: p }));
@@ -35616,6 +35617,7 @@ function editGuard() {
   if (pick(before) === pick(P)) return false;
   const ent = CLIB.find((x) => x.id === id);
   if (!ent) return false; // まだ共有にない新しいプロジェクト（共有に入った後の編集で印を取る）
+  if (ent.locked) { if (LOCK.blocked !== id) toast('このプロジェクトはロック中のため、変更は保存されません'); LOCK.blocked = id; LOCK.blockedName = ''; cloudStatus('ロック中・あなたの変更は保存されません', true); return false }
   const o = lockOf(ent); if (o) { lockBlock(id, o); return false }
   if (LOCK.pending !== id) {
     LOCK.pending = id;
@@ -35644,6 +35646,21 @@ function lockWarn(who, id) {
   m.classList.add('on');
   m.querySelector('[data-a=n]').onclick = () => m.classList.remove('on');
   m.querySelector('[data-a=y]').onclick = () => { m.classList.remove('on'); saveAsNewProject() };
+}
+// ロック中のプロジェクトを保存しようとしたとき
+function lockedWarn(ent, id) {
+  let m = $('#lockModal'); if (!m) { m = document.createElement('div'); m.id = 'lockModal'; m.className = 'modal exw'; document.body.appendChild(m) }
+  const own = isOwner();
+  m.innerHTML = `<div class="box" style="width:min(460px,92vw)"><h3>このプロジェクトはロック中です</h3>
+    <p style="margin:0 0 8px;font-size:13px;line-height:1.8">${ent.lockedBy ? esc(ent.lockedBy) + 'さんが' : 'オーナーが'}ロックしているため、変更は保存されません。<br>${own ? 'ロックを解除して保存するか、' : ''}別プロジェクトとして保存してください。${own ? '' : 'このプロジェクトに反映したいときは、オーナーに連絡してください。'}</p>
+    <div class="acts"><button data-a="n">閉じる</button>${own ? '<button data-a="u">ロックを解除して保存</button>' : ''}<button class="primary" data-a="y">別プロジェクトとして保存</button></div></div>`;
+  m.classList.add('on');
+  m.querySelector('[data-a=n]').onclick = () => m.classList.remove('on');
+  m.querySelector('[data-a=y]').onclick = () => { m.classList.remove('on'); saveAsNewProject() };
+  const u = m.querySelector('[data-a=u]'); if (u) u.onclick = async () => {
+    m.classList.remove('on');
+    try { await fdb.collection('lib').doc(id).update({ locked: false, lockedBy: '', lockedAt: null }); const e = CLIB.find((x) => x.id === id); if (e) e.locked = false; LOCK.blocked = null; await cloudAutoRun(true) } catch (x) { alert('ロックを解除できませんでした：' + x.message) }
+  };
 }
 // いまの内容（自分の変更を含む）を、別名の新しいプロジェクトとして保存する
 async function saveAsNewProject() {
@@ -35689,6 +35706,10 @@ async function cloudAutoRun(force) {
   if (CSAVE.busy) { CSAVE.timer = setTimeout(cloudAutoRun, 800); return false }
   const ent = CLIB.find((x) => x.id === id);
   if (!canEdit()) { roBar(); return false }
+  if (ent && ent.locked) { // ロック中：誰も保存できない
+    cloudStatus('ロック中・あなたの変更は保存されません', true); LOCK.blocked = id;
+    if (document.visibilityState === 'visible') lockedWarn(ent, id); return false;
+  }
   if (LOCK.blocked === id) { // ほかの人が編集中：保存しないで案内する（編集が終わっていれば印を取って保存へ進む）
     const o = lockOf(ent);
     if (o) { cloudStatus(o.name + 'が編集中・あなたの変更は保存されません', true); if (document.visibilityState === 'visible') lockWarn(o, id); return false }
@@ -35851,7 +35872,7 @@ async function libSnap(snap) {
     else if (first && id && ent && P.meta.dirty && (ent.rev || 0) <= (P.meta.crev || 0)) cloudAuto(); // 前回保存できなかった変更を上げ直す
     roBar(); if (TAB === 'lib') renderLib();
     if (first) cloudStatus(!canEdit() ? '閲覧のみ' : '共有に保存済み');
-    { const lk = lockOf(ent); if (lk && !CSAVE.err) cloudStatus(lk.name + 'が編集中・閲覧のみ'); else if (ent && !lk && !CSAVE.timer && !CSAVE.err && !first && LOCK.mine !== id && !P.meta.dirty) cloudStatus('共有に保存済み'); }
+    { const lk = lockOf(ent); if (ent && ent.locked && !P.meta.dirty) cloudStatus('ロック中・閲覧のみ'); else if (lk && !CSAVE.err) cloudStatus(lk.name + 'が編集中・閲覧のみ'); else if (ent && !lk && !CSAVE.timer && !CSAVE.err && !first && LOCK.mine !== id && !P.meta.dirty) cloudStatus('共有に保存済み'); }
 }
 function whoUI() { const w = $('#who'); if (w) w.textContent = CLOUD && me ? me.name + ({ owner: '（オーナー）', edit: '', view: '（閲覧のみ）' }[myRole()] ?? '（メンバー未登録）') : ''; const o = $('#bOut'); if (o) o.hidden = !(CLOUD && me) }
 function checkInvite() {
@@ -37424,13 +37445,14 @@ function renderCloudLib(){
   const card=(x)=>{const mine=canEditEntry(x);const isCur=x.id===curId;
     const org=isCur?organizerOf(P):(x.organizer||'');
     return `<div class="libcard ${x.kind==='template'?'k-tpl':'k-dat'} ${isCur?'cur':''}">
-    <div class="nm">${esc(x.name||'（無題）')}<span class="inf"><span class="lb">作成：</span><span class="vv">${esc(byName(x))}</span>${org?`<i>｜</i><span class="lb">主催：</span><span class="vv">${esc(org)}</span>`:''}${(x.id===curId?venueOf(P):x.venue)?`<i>｜</i><span class="lb">会場：</span><span class="vv">${esc(x.id===curId?venueOf(P):x.venue)}</span>`:''}<i>｜</i><span class="lb">最終更新：</span>${fmtDate(x.date)}${x.updatedByName&&x.updatedBy!==x.createdBy?'（'+esc(x.updatedBy===me.email?'自分':x.updatedByName)+'）':''}${x.docDate?`<i>｜</i>発行日 ${esc(x.docDate)}${(x.id===curId?issueTime(P):x.docTime)?' '+esc(x.id===curId?issueTime(P):x.docTime):''}`:''}${isCur?'<b>表示中</b>':''}</span></div>
+    <div class="nm">${esc(x.name||'（無題）')}${x.locked?`<span class="bdg lockb"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>ロック中</span>`:''}<span class="inf"><span class="lb">作成：</span><span class="vv">${esc(byName(x))}</span>${org?`<i>｜</i><span class="lb">主催：</span><span class="vv">${esc(org)}</span>`:''}${(x.id===curId?venueOf(P):x.venue)?`<i>｜</i><span class="lb">会場：</span><span class="vv">${esc(x.id===curId?venueOf(P):x.venue)}</span>`:''}<i>｜</i><span class="lb">最終更新：</span>${fmtDate(x.date)}${x.updatedByName&&x.updatedBy!==x.createdBy?'（'+esc(x.updatedBy===me.email?'自分':x.updatedByName)+'）':''}${x.docDate?`<i>｜</i>発行日 ${esc(x.docDate)}${(x.id===curId?issueTime(P):x.docTime)?' '+esc(x.id===curId?issueTime(P):x.docTime):''}`:''}${isCur?'<b>表示中</b>':''}</span></div>
     ${x.kind==='template'&&x.event&&x.event!==x.name||x.basedOn?`<div class="mt">${x.kind==='template'&&x.event&&x.event!==x.name?'元の案件：'+esc(x.event)+'　':''}${x.basedOn?'元にした案件：'+esc(x.basedOn):''}</div>`:''}
     <div class="acts">
       ${canEdit()?`<button class="sm ${x.kind==='template'?'tplgo':'primary'}" onclick="libReuse('${x.id}')">${x.kind==='template'?'このテンプレートで新規作成':'複製して新規作成'}</button>`:''}
       ${isCur?'<span class="bdg blu" style="margin-right:4px">いま開いています</span>':`<button class="sm" onclick="libOpen('${x.id}')">${x.kind==='template'?(mine?'テンプレートを編集':'テンプレートを見る'):(mine?'開いて編集':'開いて見る')}</button>`}
       ${!mine?'':x.kind!=='template'?`<button class="sm" onclick="libToTemplate('${x.id}')">テンプレートに登録</button>`:`<button class="sm" onclick="libRename('${x.id}')">名前変更</button>`}
       <button class="sm" onclick="libExport('${x.id}')">ファイルに保存</button>
+      ${isOwner()&&x.kind!=='template'?`<button class="sm" onclick="projLock('${x.id}',${x.locked?'false':'true'})">${x.locked?'ロック解除':'ロック'}</button>`:''}
       ${isOwner()?`<button class="ghost sm del" onclick="libRemove('${x.id}')">削除</button>`:''}</div></div>`};
   const curE=curEntry();
   $('#main').innerHTML=`
@@ -37484,10 +37506,14 @@ async function libOpen(id){
   const p=CLOUD?await cloudGet(id):await libGet(id);if(!p){toast('データが見つかりません');return}
   P=ensureMeta(p);if(CLOUD)CSAVE.json[id]=bodyJson(P);
   if(id.startsWith('t_')){P.meta.templateId=id;P.meta.id='tpl_'+id;if(CLOUD&&!isOwner())setTimeout(()=>toast('テンプレートはオーナーだけが編集できます。変更しても元のテンプレートは変わりません'),600)}
-  SEL=null;DAY=0;UNDO_APPLY=true;save();UNDO_APPLY=false;roBar();TAB='info';render();undoCommit();toast(id.startsWith('t_')?'テンプレートを開きました（変更後は「テンプレートとして保存」で上書き保存してください）':'開きました');
+  SEL=null;DAY=0;UNDO_APPLY=true;RELOADING=true;try{save()}finally{RELOADING=false;UNDO_APPLY=false}roBar();TAB='info';render();undoCommit();toast(id.startsWith('t_')?'テンプレートを開きました（変更後は「テンプレートとして保存」で上書き保存してください）':'開きました');
 }
 let REUSE_ID=null;
 // プロジェクト名：複製したデータは「元のデータ名＋日付6桁＋複製版」（例：SPECIAL EVENT 261216複製版）。イベント名とは別に持つ
+// ロック：オーナーだけがロック・解除できる。ロック中のプロジェクトは誰も保存できない（閲覧・複製はできる）
+async function projLock(id,on){if(!CLOUD||!isOwner())return;const x=CLIB.find(e=>e.id===id);if(!x)return;
+  if(!confirm(on?`「${x.name}」をロックしますか？\nロック中は誰も編集内容を保存できなくなります。`:`「${x.name}」のロックを解除しますか？`))return;
+  try{await fdb.collection('lib').doc(id).update(on?{locked:true,lockedBy:me.name||'',lockedAt:firebase.firestore.FieldValue.serverTimestamp()}:{locked:false,lockedBy:'',lockedAt:null});toast(on?'ロックしました':'ロックを解除しました')}catch(e){console.error(e);alert('変更できませんでした：'+e.message)}}
 function dataName(p){return (p&&p.meta&&p.meta.dataName)||(p&&p.info&&p.info.eventName)||'（無題）'}
 async function libDuplicate(id){
   const src=await libGet(id);if(!src){toast('データが見つかりません');return}
