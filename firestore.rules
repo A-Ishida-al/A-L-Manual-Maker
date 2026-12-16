@@ -1,7 +1,7 @@
 rules_version = '2';
 // A&L 運営マニュアル Maker 用ルール
 //  ・ログインできるのは @alonzo.jp の Google アカウントだけ
-//  ・メンバー（config/roles）に入っている人だけが作業データを見られる
+//  ・メンバー（config/roles）に入っている人だけがプロジェクトを見られる
 //    owners＝オーナー（全権）／editors＝閲覧・編集／viewers＝閲覧のみ
 //  ・airi_ishida@alonzo.jp と info@alonzo.jp は常にオーナー
 //  ・削除とメンバー管理はオーナーだけ。テンプレートの変更もオーナーだけ
@@ -34,7 +34,7 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.email == me();
       allow read, delete: if isOwner();
     }
-    // 作業データの一覧情報
+    // プロジェクトの一覧情報
     match /lib/{id} {
       allow read: if isMember();
       allow create: if canEdit() && request.resource.data.createdBy == me();
@@ -44,7 +44,7 @@ service cloud.firestore {
         && (id.matches('t_.*') || resource.data.get('locked', false) == true || request.resource.data.get('locked', false) == true ? isOwner() : canEdit());
       allow delete: if isOwner();
     }
-    // 作業データの本文（800KBごとに分割。ID は「一覧のID__番号」）
+    // プロジェクトの本文（800KBごとに分割。ID は「一覧のID__番号」）
     match /libBody/{pid} {
       allow read: if isMember();
       allow create: if baseLocked(pid) ? isOwner() : canEdit();
