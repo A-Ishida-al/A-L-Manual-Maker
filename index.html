@@ -468,7 +468,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.16-166</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.16-167</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -687,9 +687,9 @@ body[data-tab=help] .card{border-top:3px solid #222}
   <div class="acts"><button class="ghost" onclick="mailGmail()">Gmailで開く</button><div style="flex:1"></div><button onclick="$('#mailModal').classList.remove('on')">キャンセル</button><button class="primary" id="mlSend" onclick="mailSend()">送信</button></div>
 </div></div>
 <div class="modal" id="confModal"><div class="box">
-  <h3>ほかの人が先に更新しました</h3>
-  <p class="hint cfMsg"></p><div class="cfList"></div>
-  <div class="acts"><button onclick="resolveConflict(true)">自分の変更を「コピー」として別に保存</button><button class="primary" onclick="resolveConflict(false)">最新の内容を読み込む（自分の変更は破棄）</button></div>
+  <h3>ほかの人が先に保存しました</h3>
+  <p class="cfMsg" style="font-size:13px;line-height:1.8"></p><div class="cfList"></div>
+  <div class="acts"><button onclick="resolveConflict(true)">別プロジェクトとして保存</button><button class="primary" onclick="resolveConflict(false)">最新を開いて編集し直す</button></div>
 </div></div>
 
 <script>var docx = (function(exports) {
@@ -35741,13 +35741,14 @@ function dupMine() {
 
 // 同時に編集したとき
 async function showConflict() {
-  cloudStatus('ほかの人が先に更新しました', true);
+  cloudStatus('ほかの人が先に保存しました・あなたの変更は保存されていません', true);
   const id = curEntryId(), ent = CLIB.find((x) => x.id === id) || {}, m = $('#confModal');
   const self = me && ent.updatedBy === me.email, who = self ? 'あなた（別の画面）' : (ent.updatedByName || ent.updatedBy ? (ent.updatedByName || ent.updatedBy) + 'さん' : 'ほかの人');
   const when = ent.updatedAt && ent.updatedAt.toDate ? ent.updatedAt.toDate() : null;
   const tm = when ? `${when.getMonth() + 1}/${when.getDate()} ${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}` : '';
-  m.querySelector('h3').textContent = self ? 'あなたが別の画面で先に更新しました' : who + 'が先に更新しました';
-  m.querySelector('.cfMsg').textContent = `このデータは、あなたが編集している間に${who}が${tm ? tm + 'に' : ''}更新しました。どちらにしますか？`;
+  m.querySelector('h3').textContent = self ? 'あなたが別の画面で先に保存しました' : who + 'が先に保存しました';
+  // 古い版の上に保存すると、先に保存された更新が消えてしまうので上書きはさせない
+  m.querySelector('.cfMsg').innerHTML = `あなたが編集していた内容は、${esc(who)}が${tm ? esc(tm) + 'に' : ''}保存する前の古い版です。このまま保存すると${esc(who)}の更新が消えてしまうため、上書き保存はできません。<br>${esc(who)}が保存した最新のプロジェクトを開いて編集し直すか、このプロジェクトを別プロジェクトとして保存してください。`;
   const L = m.querySelector('.cfList'); L.innerHTML = '<p class="hint">変更内容を確認しています…</p>';
   m.classList.add('on');
   try {
@@ -35794,8 +35795,8 @@ function projDiff(a, b) {
 async function resolveConflict(keepMine) {
   $('#confModal').classList.remove('on');
   const id = curEntryId();
-  if (keepMine) { const from = P.info.eventName || ''; P.meta = { id: OMTpl.uid() + OMTpl.uid(), created: new Date().toISOString(), basedOn: from }; P.info.eventName = from + '（コピー）'; save(); render(); await cloudFlush(); toast('自分の変更を「（コピー）」として別に保存しました') }
-  else { await reloadCurrent(id); toast('最新の内容を表示しました') }
+  if (keepMine) { await saveAsNewProject() }
+  else { LOCK.blocked = null; clearTimeout(CSAVE.timer); CSAVE.timer = null; delete P.meta.dirty; await reloadCurrent(id); toast('最新のプロジェクトを開きました。ここから編集し直してください') }
 }
 async function reloadCurrent(id) {
   const p = await cloudGet(id); if (!p) return;
@@ -35844,13 +35845,13 @@ async function libSnap(snap) {
       let legacy = false; // v140より前の版で保存できなかった変更が端末に残っているか（1回だけ確認）
       if (first && !P.meta.dirty && !P.meta.dv140) { P.meta.dv140 = 1; try { const pick = (x) => JSON.stringify({ i: x.info, s: x.sections, c: x.schedule }); const cur = await cloudGet(id); if (cur && pick(JSON.parse(bodyJson(cur))) !== pick(JSON.parse(bodyJson(P)))) legacy = true } catch (e) { } }
       if (first && (P.meta.dirty || legacy)) showConflict(); // この端末に共有へ保存できていない変更がある → 上書きせずに選んでもらう
-      else if (!CSAVE.timer || first) { await reloadCurrent(id); if (!first) toast((ent.updatedByName || 'ほかの人') + 'さんの更新を反映しました') }
+      else if ((!CSAVE.timer && !P.meta.dirty && LOCK.blocked !== id) || first) { await reloadCurrent(id); if (!first) toast((ent.updatedByName || 'ほかの人') + 'さんの更新を反映しました') }
       else showConflict();
     } else if (first && id && !ent) cloudAuto(); // 端末にあったデータを共有に上げる
     else if (first && id && ent && P.meta.dirty && (ent.rev || 0) <= (P.meta.crev || 0)) cloudAuto(); // 前回保存できなかった変更を上げ直す
     roBar(); if (TAB === 'lib') renderLib();
     if (first) cloudStatus(!canEdit() ? '閲覧のみ' : '共有に保存済み');
-    { const lk = lockOf(ent); if (lk && !CSAVE.err) cloudStatus(lk.name + 'が編集中・閲覧のみ'); else if (ent && !lk && !CSAVE.timer && !CSAVE.err && !first && LOCK.mine !== id) cloudStatus('共有に保存済み'); }
+    { const lk = lockOf(ent); if (lk && !CSAVE.err) cloudStatus(lk.name + 'が編集中・閲覧のみ'); else if (ent && !lk && !CSAVE.timer && !CSAVE.err && !first && LOCK.mine !== id && !P.meta.dirty) cloudStatus('共有に保存済み'); }
 }
 function whoUI() { const w = $('#who'); if (w) w.textContent = CLOUD && me ? me.name + ({ owner: '（オーナー）', edit: '', view: '（閲覧のみ）' }[myRole()] ?? '（メンバー未登録）') : ''; const o = $('#bOut'); if (o) o.hidden = !(CLOUD && me) }
 function checkInvite() {
