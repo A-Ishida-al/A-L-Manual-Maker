@@ -468,7 +468,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.16-161</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.16-162</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -37387,13 +37387,13 @@ async function libOpen(id){
   SEL=null;DAY=0;UNDO_APPLY=true;save();UNDO_APPLY=false;roBar();TAB='info';render();undoCommit();toast(id.startsWith('t_')?'テンプレートを開きました（変更後は「テンプレートとして保存」で上書き保存してください）':'開きました');
 }
 let REUSE_ID=null;
-// 作業データ名：複製したデータは「日付6桁＋複製版」（例：261216複製版）。イベント名とは別に持つ
+// 作業データ名：複製したデータは「日付6桁 時:分＋複製版」（例：261216 13:29複製版）。イベント名とは別に持つ
 function dataName(p){return (p&&p.meta&&p.meta.dataName)||(p&&p.info&&p.info.eventName)||'（無題）'}
 async function libDuplicate(id){
   const src=await libGet(id);if(!src){toast('データが見つかりません');return}
   const ix=await libIndex();const from=(ix.find(e=>e.id===id)||{}).name||'';
   if(P&&P.sections&&P.sections.length)await saveToHistoryNow();
-  const d=new Date(),base=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'複製版';
+  const d=new Date(),base=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+'複製版';
   const names=new Set(ix.map(e=>e.name));let nm=base;for(let k=2;names.has(nm);k++)nm=`${base}（${k}）`;
   const p=JSON.parse(JSON.stringify(src));p.meta={id:OMTpl.uid()+OMTpl.uid(),created:d.toISOString(),basedOn:from,dataName:nm};
   P=ensureMeta(p);SEL=null;DAY=0;save();await saveToHistoryNow(false);TAB='lib';render();toast(`「${nm}」を作成しました`)}
