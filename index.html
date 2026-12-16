@@ -468,7 +468,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.16-163</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.16-164</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35436,7 +35436,7 @@ const myRole = () => (me ? roleOf(me.email) : '');
 const isOwner = () => myRole() === 'owner';
 const canEdit = () => !CLOUD || myRole() === 'owner' || myRole() === 'edit';
 const isMember = () => !!myRole();
-const canEditEntry = (x) => !CLOUD || canEdit();
+const canEditEntry = (x) => !CLOUD || (x && (x.kind === 'template' || String(x.id || '').startsWith('t_')) ? isOwner() : canEdit()); // テンプレートはオーナーだけが変更できる
 const curEntryId = () => P && P.meta && !String(P.meta.id).startsWith('tpl_') ? 'h_' + P.meta.id : null;
 const curEntry = () => { const id = curEntryId(); return id ? CLIB.find((x) => x.id === id) : null };
 function loadScript(u) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = u; s.onload = res; s.onerror = rej; document.head.appendChild(s) }) }
@@ -36970,18 +36970,18 @@ async function importManualPptx(f){
 }
 // ---------- 書き出したWord・PowerPointに作業データを入れておく（読み込むと元どおりに開ける） ----------
 // 画像は、ファイルの中にすでに入っている写真と同じものは入れ直さず、目印だけ残す（ファイルが大きくならないように）
-async function sha(bytes){const d=await crypto.subtle.digest('SHA-256',bytes);return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+async function shaBytes(bytes){const d=await crypto.subtle.digest('SHA-256',bytes);return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')}
 const b64bytes=(s)=>{const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u};
 async function gz(str){return new Uint8Array(await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer())}
 async function gunz(bytes){return await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
 async function embedProject(blob){
   try{
     const zip=await JSZip.loadAsync(blob);const media={};
-    for(const n of Object.keys(zip.files).filter(n=>/^(word|ppt)\/media\/./.test(n)&&!zip.files[n].dir))media[await sha(await zip.file(n).async('uint8array'))]=n;
+    for(const n of Object.keys(zip.files).filter(n=>/^(word|ppt)\/media\/./.test(n)&&!zip.files[n].dir))media[await shaBytes(await zip.file(n).async('uint8array'))]=n;
     const store={},imgs={};let k=0;
     const walk=async(o)=>{if(!o||typeof o!=='object')return o;if(Array.isArray(o)){const a=[];for(const x of o)a.push(await walk(x));return a}
       const r={};for(const [key,v] of Object.entries(o)){if(key==='dataUrl'&&typeof v==='string'&&v.startsWith('data:')){const m=/^data:([^;,]+)[^,]*,(.*)$/.exec(v);if(!m){r[key]=v;continue}
-        const by=b64bytes(m[2]),h=await sha(by);if(!store[h]){if(media[h])store[h]={media:media[h],mime:m[1]};else{const n='omg/img/'+(k++)+'.'+(m[1].split('/')[1]||'bin').replace('jpeg','jpg');zip.file(n,by);store[h]={file:n,mime:m[1]}}}
+        const by=b64bytes(m[2]),h=await shaBytes(by);if(!store[h]){if(media[h])store[h]={media:media[h],mime:m[1]};else{const n='omg/img/'+(k++)+'.'+(m[1].split('/')[1]||'bin').replace('jpeg','jpg');zip.file(n,by);store[h]={file:n,mime:m[1]}}}
         r[key]='omgimg:'+h}else r[key]=await walk(v)}return r};
     const data=await walk(JSON.parse(JSON.stringify(P)));
     zip.file('omg/project.json.gz',await gz(JSON.stringify({app:'A&L運営マニュアルMaker',ver:($('#appVer')||{}).textContent||'',images:store,project:data})));
@@ -37253,7 +37253,8 @@ async function recordHistory(kind){
 async function saveAsTemplate(){
   if(P.meta&&P.meta.templateId){
     const ix=await libIndex();const t=ix.find(x=>x.id===P.meta.templateId);
-    if(t&&confirm(`テンプレート「${t.name}」を上書き保存しますか？\n（「キャンセル」で別名の新しいテンプレートとして保存）`)){
+    if(t&&!canEditEntry(t))toast('テンプレートの上書きはオーナーだけができます。別名の新しいテンプレートとして保存します');
+    else if(t&&confirm(`テンプレート「${t.name}」を上書き保存しますか？\n（「キャンセル」で別名の新しいテンプレートとして保存）`)){
       const copy=JSON.parse(JSON.stringify(P));await libPut({...t,date:new Date().toISOString(),...summary(copy),name:t.name},copy);toast('テンプレートを上書き保存しました');if(TAB==='lib')renderLib();return}
   }
   const name=prompt('テンプレート名（例：TGSブース標準／EVA体験会フォーマット）',P.info.eventName||'');if(!name)return;
@@ -37385,7 +37386,7 @@ async function libOpen(id){
   await saveToHistoryNow();
   const p=CLOUD?await cloudGet(id):await libGet(id);if(!p){toast('データが見つかりません');return}
   P=ensureMeta(p);if(CLOUD)CSAVE.json[id]=bodyJson(P);
-  if(id.startsWith('t_')){P.meta.templateId=id;P.meta.id='tpl_'+id}
+  if(id.startsWith('t_')){P.meta.templateId=id;P.meta.id='tpl_'+id;if(CLOUD&&!isOwner())setTimeout(()=>toast('テンプレートはオーナーだけが編集できます。変更しても元のテンプレートは変わりません'),600)}
   SEL=null;DAY=0;UNDO_APPLY=true;save();UNDO_APPLY=false;roBar();TAB='info';render();undoCommit();toast(id.startsWith('t_')?'テンプレートを開きました（変更後は「テンプレートとして保存」で上書き保存してください）':'開きました');
 }
 let REUSE_ID=null;
@@ -37426,7 +37427,7 @@ async function libToTemplate(id){
   const name=prompt('テンプレート名',x.name||'');if(!name)return;
   await libPut({id:'t_'+OMTpl.uid(),kind:'template',name,date:new Date().toISOString(),...summary(p)},p);toast('テンプレートに登録しました');renderLib();
 }
-async function libRename(id){const ix=await libIndex();const x=ix.find(e=>e.id===id);if(!x)return;const n=prompt('新しい名前',x.name);if(!n)return;if(CLOUD){await cloudRename(id,n);return}x.name=n;await libSaveIndex(ix);renderLib()}
+async function libRename(id){const ix=await libIndex();const x=ix.find(e=>e.id===id);if(!x)return;if(!canEditEntry(x)){toast('テンプレートの名前変更はオーナーだけができます');return}const n=prompt('新しい名前',x.name);if(!n)return;if(CLOUD){await cloudRename(id,n);return}x.name=n;await libSaveIndex(ix);renderLib()}
 async function libExport(id){const p=await libGet(id);if(!p)return;const ix=await libIndex();const x=ix.find(e=>e.id===id)||{};
   download(new Blob([JSON.stringify(p)],{type:'application/json'}),`${x.kind==='template'?'【テンプレート】':'【マニュアルデータ】'}_${(x.name||'').replace(/[\\/:*?"<>|]/g,'_')}.json`)}
 async function libRemove(id){const ix=await libIndex();const x=ix.find(e=>e.id===id)||{};if(!confirm(`「${x.name}」をライブラリから削除しますか？`))return;await libDel(id);renderLib();toast('削除しました')}

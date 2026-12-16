@@ -34,7 +34,8 @@ service cloud.firestore {
     match /lib/{id} {
       allow read: if isMember();
       allow create: if canEdit() && request.resource.data.createdBy == me();
-      allow update: if canEdit() && request.resource.data.createdBy == resource.data.createdBy;
+      // テンプレート（ID が t_ で始まる）の変更はオーナーだけ
+      allow update: if (id.matches('t_.*') ? isOwner() : canEdit()) && request.resource.data.createdBy == resource.data.createdBy;
       allow delete: if isOwner();
     }
     // 作業データの本文（800KBごとに分割。ID は「一覧のID__番号」）
