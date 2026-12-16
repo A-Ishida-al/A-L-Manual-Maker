@@ -468,7 +468,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.16-160</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.16-161</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35602,7 +35602,7 @@ async function cloudAutoRun(force) {
   if (!canEdit()) { roBar(); return false }
   CSAVE.busy = true; cloudStatus('保存中…');
   try {
-    const entry = { id, kind: 'history', name: P.info.eventName || '（無題）', date: new Date().toISOString(), last: CSAVE.last || (ent && ent.last) || '', ...summary(P) };
+    const entry = { id, kind: 'history', name: dataName(P), date: new Date().toISOString(), last: CSAVE.last || (ent && ent.last) || '', ...summary(P) };
     if (P.meta.basedOn) entry.basedOn = P.meta.basedOn;
     await pushImages(P);
     const j = bodyJson(P);
@@ -37262,7 +37262,7 @@ async function saveToHistoryNow(loud=true){ensureMeta(P);if(CLOUD){await cloudFl
   if(P.meta.id.startsWith('tpl_'))return; // テンプレート編集中は履歴に入れない
   P.meta.updated=new Date().toISOString();UNDO_APPLY=true;save();UNDO_APPLY=false;clearTimeout(LOCAL_AUTO);
   const old=(await libIndex()).find(x=>x.id==='h_'+P.meta.id);
-  if(await libPut({id:'h_'+P.meta.id,kind:'history',name:P.info.eventName||'（無題）',date:P.meta.updated,last:old?old.last:'',...summary(P)},P)){histPutLocal('h_'+P.meta.id).catch(()=>{});if(loud)toast('保存しました（作業データ一覧に入っています）');if(TAB==='lib')renderLib()}}
+  if(await libPut({id:'h_'+P.meta.id,kind:'history',name:dataName(P),date:P.meta.updated,last:old?old.last:'',...summary(P)},P)){histPutLocal('h_'+P.meta.id).catch(()=>{});if(loud)toast('保存しました（作業データ一覧に入っています）');if(TAB==='lib')renderLib()}}
 // ---------- 保存の履歴（直近20回分）：選んだ時点の内容に戻す ----------
 async function histPutLocal(id){const js=JSON.stringify(P);const list=(await idbGet('hist_'+id))||[];if(list.length&&list[0].json===js)return;
   list.unshift({at:new Date().toISOString(),by:'',ver:P.info.version||'',date:P.info.docDate||'',json:js});await idbPut('hist_'+id,list.slice(0,20))}
@@ -37387,7 +37387,18 @@ async function libOpen(id){
   SEL=null;DAY=0;UNDO_APPLY=true;save();UNDO_APPLY=false;roBar();TAB='info';render();undoCommit();toast(id.startsWith('t_')?'テンプレートを開きました（変更後は「テンプレートとして保存」で上書き保存してください）':'開きました');
 }
 let REUSE_ID=null;
+// 作業データ名：複製したデータは「日付6桁＋複製版」（例：261216複製版）。イベント名とは別に持つ
+function dataName(p){return (p&&p.meta&&p.meta.dataName)||(p&&p.info&&p.info.eventName)||'（無題）'}
+async function libDuplicate(id){
+  const src=await libGet(id);if(!src){toast('データが見つかりません');return}
+  const ix=await libIndex();const from=(ix.find(e=>e.id===id)||{}).name||'';
+  if(P&&P.sections&&P.sections.length)await saveToHistoryNow();
+  const d=new Date(),base=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'複製版';
+  const names=new Set(ix.map(e=>e.name));let nm=base;for(let k=2;names.has(nm);k++)nm=`${base}（${k}）`;
+  const p=JSON.parse(JSON.stringify(src));p.meta={id:OMTpl.uid()+OMTpl.uid(),created:d.toISOString(),basedOn:from,dataName:nm};
+  P=ensureMeta(p);SEL=null;DAY=0;save();await saveToHistoryNow(false);TAB='lib';render();toast(`「${nm}」を作成しました`)}
 async function libReuse(id){
+  if(String(id).startsWith('h_'))return libDuplicate(id);
   REUSE_ID=id;const ix=await libIndex();const x=ix.find(e=>e.id===id)||{};
   $('#reuseFrom').textContent=`元にする${x.kind==='template'?'テンプレート':'案件'}：${x.name||''}`;
   $('#ruName').value='';openModal('reuseModal');setTimeout(()=>$('#ruName').focus(),50);
