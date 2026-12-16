@@ -357,6 +357,8 @@ body:not(.cloud) .cloudOnly{display:none!important}
 .exfmt:hover{border-color:#222}.exfmt i{font-style:normal;font-weight:800;font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;color:#fff;border-radius:6px;min-width:34px;height:34px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;font-size:15px}
 .exfmt.word i{background:#185ABD}.exfmt.ppt i{background:#C43E1C}.exfmt.pdf i{background:#444;font-size:12px}
 .exfmt b{font-size:14px}.exfmt small{font-size:11px;color:var(--sub)}
+.vpreg{margin:-4px 0 10px;text-align:right}
+#venueModal{z-index:210}
 .hlist{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:8px}
 .hrow{display:grid;grid-template-columns:110px 1fr 80px 130px;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #f0f0ee;font-size:13px}
 .hrow:last-child{border-bottom:none}.hrow.now{background:var(--c-blu-bg)}.hrow em{font-style:normal;color:var(--c-blu);font-weight:700;text-align:center}
@@ -466,7 +468,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.15-159</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.16-160</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -523,6 +525,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
   <h3>新規プロジェクト</h3>
   <label class="f"><span>テンプレート</span><select id="newTpl"></select></label>
   <label class="f"><span>会場プリセット（搬入出・緊急時対応の定型文）</span><select id="newVenue"><option value="generic">汎用</option><option value="makuhari">幕張メッセ（TGS）</option></select></label>
+  <div class="vpreg"><button class="sm" onclick="venueDlg()">会場プリセットを登録</button></div>
   <p class="hint">「保存したテンプレート」を選ぶと、外す項目を選んでから作成できます。いま編集中の内容はライブラリ（書き出し履歴）に保存してから切り替わります。作成後、最初に書体を選択します。</p>
   <div class="acts"><button onclick="closeModal('newModal')">キャンセル</button><button class="primary" onclick="createNew()">作成</button></div>
 </div></div>
@@ -35913,17 +35916,48 @@ async function init(){
   if(!P){P=ensureMeta(OMTpl.newProject('standard','generic'));UNDO_APPLY=true;save();UNDO_APPLY=false;P.meta.pristine=true;render();undoCommit();if(!CLOUD)openFontModal();return}
   ensureMeta(P);render();undoCommit();
 }
+// ---------- 会場プリセット：会場まわりのページ（会場情報・搬入出・レイアウト・控室・緊急時など）を登録して、新規作成で使う ----------
+const VENUE_SEC=/^(会場情報|搬入|入退館|会場レイアウト|控室|バックヤード|緊急時対応|地震|災害|避難)/;
+async function venueList(){if(CLOUD){if(!fdb)return[];const s=await fdb.collection('libBody').doc('cfg_venues').get();return s.exists?JSON.parse(s.data().j||'[]'):[]}
+  try{return JSON.parse(localStorage.getItem('omg.venues')||'[]')}catch(e){return[]}}
+async function venueStore(list){if(CLOUD){await fdb.collection('libBody').doc('cfg_venues').set({j:JSON.stringify(list)});return}localStorage.setItem('omg.venues',JSON.stringify(list))}
+function varOf(p,k){const v=((p.info&&p.info.vars)||[]).find(x=>x.key===k);return v?v.value:''}
+async function makeVenuePreset(name){const src=JSON.parse(JSON.stringify(P));
+  const secs=src.sections.filter(s=>VENUE_SEC.test(s.title||''));
+  const pre={id:OMTpl.uid(),name,at:new Date().toISOString(),vars:{会場名:varOf(src,'会場名'),会場住所:varOf(src,'会場住所')},venueRow:((src.info.overview||[]).find(r=>/^会場$/.test(r.label))||{}).value||'',sections:secs.map(s=>{const o={...s};delete o.id;return o})};
+  if(CLOUD){await pushImages(pre);return JSON.parse(bodyJson(pre))}return pre}
+async function applyVenuePreset(p,vp){const pre=JSON.parse(JSON.stringify(vp));if(CLOUD)await pullImages(pre);
+  Object.entries(pre.vars||{}).forEach(([k,v])=>{if(!v)return;const x=(p.info.vars||[]).find(y=>y.key===k);if(x)x.value=v;else (p.info.vars=p.info.vars||[]).push({key:k,value:v})});
+  (pre.sections||[]).forEach(ps=>{const key=t=>String(t||'').replace(/[（(].*$/,'').slice(0,4);const i=p.sections.findIndex(s=>key(s.title)===key(ps.title));const ns={...ps,id:OMTpl.uid()};
+    if(i>=0)p.sections[i]=ns;else{const j=p.sections.findIndex(s=>/スケジュール|香盤/.test(s.title));p.sections.splice(j>=0?j:p.sections.length,0,ns)}})}
+async function venueDlg(){let m=$('#venueModal');if(!m){m=document.createElement('div');m.id='venueModal';m.className='modal exw';m.onclick=e=>{if(e.target===m)m.classList.remove('on')};document.body.appendChild(m)}
+  const vs=await venueList().catch(()=>[]);const secs=(P.sections||[]).filter(s=>VENUE_SEC.test(s.title||''));
+  m.innerHTML=`<div class="box" style="width:min(560px,94vw)"><h3>会場プリセット</h3>
+    <label class="f"><span>会場名</span><input id="vpName" value="${esc(varOf(P,'会場名')||'')}"></label>
+    <p class="exnow">登録するページ：${secs.length?secs.map(s=>esc(s.title)).join('、'):'なし'}</p>
+    ${vs.length?`<div class="hlist" style="margin-top:12px">${vs.map(v=>`<div class="hrow" style="grid-template-columns:1fr 90px"><b>${esc(v.name)}</b><button class="sm" onclick="venueDel('${esc(v.id)}')">削除</button></div>`).join('')}</div>`:''}
+    <div class="acts"><button onclick="$('#venueModal').classList.remove('on')">閉じる</button><button class="primary" ${secs.length?'':'disabled'} onclick="venueAdd()">いまの作業データから登録</button></div></div>`;
+  m.classList.add('on')}
+async function venueAdd(){const name=$('#vpName').value.trim();if(!name){toast('会場名を入れてください');return}
+  try{const list=await venueList();const pre=await makeVenuePreset(name);const i=list.findIndex(v=>v.name===name);
+    if(i>=0){if(!confirm(`「${name}」はもう登録されています。上書きしますか？`))return;pre.id=list[i].id;list[i]=pre}else list.push(pre);
+    await venueStore(list);toast(`「${name}」を会場プリセットに登録しました`);venueDlg();if($('#newModal').classList.contains('on'))newProjectDlg()}catch(e){console.error(e);alert('登録できませんでした：'+e.message)}}
+async function venueDel(id){const list=await venueList();const v=list.find(x=>x.id===id);if(!v||!confirm(`「${v.name}」を会場プリセットから削除しますか？`))return;await venueStore(list.filter(x=>x.id!==id));venueDlg();if($('#newModal').classList.contains('on'))newProjectDlg()}
 async function newProjectDlg(){
   const tpls=(await libIndex()).filter(x=>x.kind==='template');
   $('#newTpl').innerHTML=`<optgroup label="標準">${Object.entries(OMTpl.TEMPLATES).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')}</optgroup>`+
     (tpls.length?`<optgroup label="保存したテンプレート">${tpls.map(t=>`<option value="lib:${t.id}">${esc(t.name)}</option>`).join('')}</optgroup>`:'');
+  const vs=await venueList().catch(()=>[]);
+  $('#newVenue').innerHTML=`<option value="generic">汎用</option><option value="makuhari">幕張メッセ（TGS）</option>`+(vs.length?`<optgroup label="登録した会場">${vs.map(v=>`<option value="vp:${esc(v.id)}">${esc(v.name)}</option>`).join('')}</optgroup>`:'');
   openModal('newModal');
 }
 async function createNew(){
   const v=$('#newTpl').value;
   if(v.startsWith('lib:')){closeModal('newModal');libReuse(v.slice(4));return}
   if(P&&P.sections&&P.sections.length)await saveToHistoryNow();
-  P=ensureMeta(OMTpl.newProject(v,$('#newVenue').value));SEL=null;DAY=0;save();closeModal('newModal');TAB='info';render();openFontModal()}
+  const ven=$('#newVenue').value;P=ensureMeta(OMTpl.newProject(v,ven.startsWith('vp:')?'generic':ven));
+  if(ven.startsWith('vp:')){try{const vp=(await venueList()).find(x=>x.id===ven.slice(3));if(vp)await applyVenuePreset(P,vp)}catch(e){console.error(e);toast('会場プリセットを読み込めませんでした')}}
+  SEL=null;DAY=0;save();closeModal('newModal');TAB='info';render();openFontModal()}
 
 function render(){
   document.body.dataset.tab=TAB;
