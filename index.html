@@ -468,7 +468,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.16-164</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.16-165</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35502,6 +35502,7 @@ async function cloudPut(entry, project, opt = {}) {
       const c = s.data();
       if (opt.rev != null && (c.rev || 0) !== opt.rev) { const e = new Error('conflict'); e.code = 'conflict'; throw e }
       base = { createdBy: c.createdBy, createdByName: c.createdByName || '', createdAt: c.createdAt || ts }; newRev = (c.rev || 0) + 1;
+      ['lockBy', 'lockName', 'lockSid', 'lockAt'].forEach((k) => { if (c[k] !== undefined) base[k] = c[k] }); // 編集中の印は保存で消さない
       for (let i = parts.length; i < (c.parts || 1); i++) tx.delete(fdb.collection('libBody').doc(entry.id + '__' + i));
     }
     parts.forEach((p, i) => tx.set(fdb.collection('libBody').doc(entry.id + '__' + i), { j: p }));
@@ -35566,6 +35567,76 @@ async function histListCloud(id) { const s = await fdb.collection('libBody').doc
 async function histGetCloud(id, ent) {
   const docs = await Promise.all(Array.from({ length: ent.parts || 1 }, (_, i) => fdb.collection('libBody').doc(id + '__h' + ent.s + '__' + i).get()));
   const p = JSON.parse(docs.map((d) => (d.exists ? d.data().j : '')).join('')); await pullImages(p); return p;
+}
+// ---------- 編集は1人ずつ（閲覧は何人でも） ----------
+// 内容を書き換えた最初の時点で「編集中」の印を取る。ほかの人が編集中なら変更を取り消して知らせる
+const LOCK_TTL = 3 * 60 * 1000, LOCK_IDLE = 10 * 60 * 1000;
+let RELOADING = false;
+const LOCK = { mine: null, pending: null, last: 0, beat: null };
+function lockOf(ent) {
+  if (!ent || !ent.lockBy || ent.lockSid === SID) return null;
+  const t = ent.lockAt && ent.lockAt.toDate ? ent.lockAt.toDate().getTime() : 0;
+  if (t && Date.now() - t > LOCK_TTL) return null; // 3分以上更新のない印は無効（画面を閉じた・通信が切れた）
+  return { name: ent.lockBy === (me && me.email) ? 'あなた（別の画面）' : (ent.lockName || ent.lockBy) + 'さん' };
+}
+async function lockAcquire(id) {
+  const ref = fdb.collection('lib').doc(id); let other = null;
+  await fdb.runTransaction(async (tx) => {
+    const s = await tx.get(ref); if (!s.exists) return; // まだ共有にないデータ（新規）は印なしでよい
+    other = lockOf({ ...s.data() }); if (other) return;
+    tx.update(ref, { lockBy: me.email, lockName: me.name || '', lockSid: SID, lockAt: firebase.firestore.FieldValue.serverTimestamp() });
+  });
+  return other;
+}
+async function lockRelease() {
+  const id = LOCK.mine; LOCK.mine = null; if (!id || !fdb) return;
+  try { await fdb.runTransaction(async (tx) => { const ref = fdb.collection('lib').doc(id); const s = await tx.get(ref); if (s.exists && s.data().lockSid === SID) tx.update(ref, { lockBy: '', lockName: '', lockSid: '', lockAt: null }) }) } catch (e) { }
+}
+function lockBeat() {
+  clearInterval(LOCK.beat);
+  LOCK.beat = setInterval(async () => {
+    if (!LOCK.mine) { clearInterval(LOCK.beat); return }
+    if (LOCK.mine !== curEntryId()) { lockRelease(); return }
+    if (Date.now() - LOCK.last > LOCK_IDLE && !CSAVE.timer && !CSAVE.busy) { lockRelease(); cloudStatus('共有に保存済み'); return } // しばらく編集していなければ印を外す
+    try { await fdb.collection('lib').doc(LOCK.mine).update({ lockAt: firebase.firestore.FieldValue.serverTimestamp(), lockSid: SID }) } catch (e) { }
+  }, 60000);
+}
+if (typeof window !== 'undefined') window.addEventListener('pagehide', () => { if (LOCK.mine) lockRelease() });
+// save() から呼ぶ：true を返したら、その変更は取り消した（ほかの人が編集中）
+function editGuard() {
+  if (!(CLOUD && me && cloudReady) || !canEdit()) return false;
+  const id = curEntryId(); if (!id) return false;
+  if (LOCK.mine === id) { LOCK.last = Date.now(); return false }
+  if (LOCK.mine && LOCK.mine !== id) lockRelease();
+  const prev = UNDO.st[UNDO.i]; if (!prev) return false;
+  // 中身が変わっていない保存（開いただけ・表示の切り替えなど）は編集に数えない
+  const pick = (x) => JSON.stringify({ i: x.info, s: x.sections, c: x.schedule, f: x.fonts, g: x.images });
+  let before; try { before = undoParse(prev) } catch (e) { return false }
+  if (pick(before) === pick(P)) return false;
+  const ent = CLIB.find((x) => x.id === id);
+  const blocked = (who) => {
+    const keepRev = P.meta.crev; P = before; P.meta = P.meta || {}; P.meta.crev = keepRev; delete P.meta.dirty;
+    clearTimeout(UNDO.timer); UNDO.timer = null; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    render(); lockWarn(who, id);
+  };
+  const o = lockOf(ent); if (o) { blocked(o); return true }
+  if (!ent) return false; // まだ共有にない新しいデータ（共有に入った後の編集で印を取る）
+  if (LOCK.pending !== id) {
+    LOCK.pending = id; const snap = prev;
+    lockAcquire(id).then((other) => {
+      LOCK.pending = null;
+      if (other) { const keepRev = P.meta.crev; P = undoParse(snap); P.meta = P.meta || {}; P.meta.crev = keepRev; delete P.meta.dirty; clearTimeout(CSAVE.timer); CSAVE.timer = null; UNDO.st.splice(UNDO.i + 1); render(); lockWarn(other, id); }
+      else { LOCK.mine = id; LOCK.last = Date.now(); lockBeat(); }
+    }).catch((e) => { LOCK.pending = null; console.warn('編集中の印を付けられませんでした', e) });
+  }
+  return false;
+}
+function lockWarn(who, id) {
+  let m = $('#lockModal'); if (!m) { m = document.createElement('div'); m.id = 'lockModal'; m.className = 'modal exw'; document.body.appendChild(m) }
+  m.innerHTML = `<div class="box" style="width:min(440px,92vw)"><h3>${esc(who.name)}が編集中です</h3><p style="margin:0 0 6px;font-size:13px;line-height:1.8">同じデータを編集できるのは1人ずつです。閲覧はそのままできます。<br>複製すると、別のデータとして作業できます。複製しますか？</p><div class="acts"><button data-a="n">いいえ</button><button class="primary" data-a="y">複製する</button></div></div>`;
+  m.classList.add('on');
+  m.querySelector('[data-a=n]').onclick = () => m.classList.remove('on');
+  m.querySelector('[data-a=y]').onclick = () => { m.classList.remove('on'); libDuplicate(id) };
 }
 // 保存できなかった理由（日本語）
 function cloudErrText(e) {
@@ -35706,7 +35777,7 @@ async function resolveConflict(keepMine) {
 async function reloadCurrent(id) {
   const p = await cloudGet(id); if (!p) return;
   const keep = { TAB, SEL, DAY }; P = ensureMeta(p); CSAVE.json[id] = bodyJson(P);
-  UNDO_APPLY = true; save(); UNDO_APPLY = false; ({ TAB, SEL, DAY } = keep);
+  UNDO_APPLY = true; RELOADING = true; try { save() } finally { RELOADING = false } UNDO_APPLY = false; ({ TAB, SEL, DAY } = keep);
   if (P.schedule && DAY >= P.schedule.days.length) DAY = 0; render(); undoCommit();
 }
 
@@ -35756,6 +35827,7 @@ async function libSnap(snap) {
     else if (first && id && ent && P.meta.dirty && (ent.rev || 0) <= (P.meta.crev || 0)) cloudAuto(); // 前回保存できなかった変更を上げ直す
     roBar(); if (TAB === 'lib') renderLib();
     if (first) cloudStatus(!canEdit() ? '閲覧のみ' : '共有に保存済み');
+    { const lk = lockOf(ent); if (lk && !CSAVE.err) cloudStatus(lk.name + 'が編集中・閲覧のみ'); else if (ent && !lk && !CSAVE.timer && !CSAVE.err && !first && LOCK.mine !== id) cloudStatus('共有に保存済み'); }
 }
 function whoUI() { const w = $('#who'); if (w) w.textContent = CLOUD && me ? me.name + ({ owner: '（オーナー）', edit: '', view: '（閲覧のみ）' }[myRole()] ?? '（メンバー未登録）') : ''; const o = $('#bOut'); if (o) o.hidden = !(CLOUD && me) }
 function checkInvite() {
@@ -35903,7 +35975,7 @@ async function printPdf(){
   if(P.info.autoVer!==false)toast(P.info.version+' で書き出します');
   window.print();
 }
-function save(){try{syncRadio(P)}catch(e){console.warn(e)}if(!UNDO_APPLY)touchDocDate();if(!UNDO_APPLY&&P&&P.meta&&P.meta.pristine)delete P.meta.pristine;if(!UNDO_APPLY)localAuto();clearTimeout(window._bt);window._bt=setTimeout(()=>{if(TAB==='manual')renderSecListBadges()},500);if(!UNDO_APPLY)undoLater();if(CLOUD&&!UNDO_APPLY)cloudAuto();else if(CLOUD&&UNDO_APPLY&&me&&cloudReady)cloudAuto();clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{const js=JSON.stringify(P);try{await idbPut(LS_KEY,js);try{localStorage.removeItem(LS_KEY)}catch(e){}}catch(e){try{localStorage.setItem(LS_KEY,js)}catch(e2){toast('自動保存できませんでした。「作業データを保存」でファイル保存してください')}}},300)}
+function save(){if(CLOUD&&!UNDO_APPLY&&typeof editGuard==='function'&&editGuard())return;try{syncRadio(P)}catch(e){console.warn(e)}if(!UNDO_APPLY)touchDocDate();if(!UNDO_APPLY&&P&&P.meta&&P.meta.pristine)delete P.meta.pristine;if(!UNDO_APPLY)localAuto();clearTimeout(window._bt);window._bt=setTimeout(()=>{if(TAB==='manual')renderSecListBadges()},500);if(!UNDO_APPLY)undoLater();if(CLOUD&&!UNDO_APPLY)cloudAuto();else if(CLOUD&&UNDO_APPLY&&!RELOADING&&me&&cloudReady)cloudAuto();clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{const js=JSON.stringify(P);try{await idbPut(LS_KEY,js);try{localStorage.removeItem(LS_KEY)}catch(e){}}catch(e){try{localStorage.setItem(LS_KEY,js)}catch(e2){toast('自動保存できませんでした。「作業データを保存」でファイル保存してください')}}},300)}
 async function load(){DB=await idb();try{const s=(await idbGet(LS_KEY))||localStorage.getItem(LS_KEY);if(s)return JSON.parse(s)}catch(e){}return null}
 
 // ---------- 初期化 ----------
@@ -37383,6 +37455,7 @@ async function fillMembers(){
 async function confirmLeave(){return confirm(CLOUD?'いま編集中のデータを閉じて切り替えます。よろしいですか？\n（編集内容は自動で共有に保存されています）':'いま編集中の内容を閉じて切り替えます。\n（いまの内容はライブラリに保存してから切り替えます）\nよろしいですか？')}
 async function libOpen(id){
   if(!(await confirmLeave()))return;
+  if(CLOUD&&LOCK.mine){await cloudFlush();lockRelease()}
   await saveToHistoryNow();
   const p=CLOUD?await cloudGet(id):await libGet(id);if(!p){toast('データが見つかりません');return}
   P=ensureMeta(p);if(CLOUD)CSAVE.json[id]=bodyJson(P);
@@ -37390,13 +37463,13 @@ async function libOpen(id){
   SEL=null;DAY=0;UNDO_APPLY=true;save();UNDO_APPLY=false;roBar();TAB='info';render();undoCommit();toast(id.startsWith('t_')?'テンプレートを開きました（変更後は「テンプレートとして保存」で上書き保存してください）':'開きました');
 }
 let REUSE_ID=null;
-// 作業データ名：複製したデータは「日付6桁＋複製版」（例：261216複製版）。イベント名とは別に持つ
+// 作業データ名：複製したデータは「元のデータ名＋日付6桁＋複製版」（例：SPECIAL EVENT 261216複製版）。イベント名とは別に持つ
 function dataName(p){return (p&&p.meta&&p.meta.dataName)||(p&&p.info&&p.info.eventName)||'（無題）'}
 async function libDuplicate(id){
   const src=await libGet(id);if(!src){toast('データが見つかりません');return}
   const ix=await libIndex();const from=(ix.find(e=>e.id===id)||{}).name||'';
   if(P&&P.sections&&P.sections.length)await saveToHistoryNow();
-  const d=new Date(),base=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'複製版';
+  const d=new Date(),base=(from?from+' ':'')+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'複製版';
   const names=new Set(ix.map(e=>e.name));let nm=base;for(let k=2;names.has(nm);k++)nm=`${base}（${k}）`;
   const p=JSON.parse(JSON.stringify(src));p.meta={id:OMTpl.uid()+OMTpl.uid(),created:d.toISOString(),basedOn:from,dataName:nm};
   P=ensureMeta(p);SEL=null;DAY=0;save();await saveToHistoryNow(false);TAB='lib';render();toast(`「${nm}」を作成しました`)}
