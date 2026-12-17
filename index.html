@@ -359,6 +359,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 .exfmt b{font-size:14px}.exfmt small{font-size:11px;color:var(--sub)}
 .vpreg{margin:-4px 0 10px;text-align:right}
 #venueModal{z-index:210}
+.libcard .nm .lki{font-size:14px;line-height:1;margin-left:-6px}
 .bdg.lockb{display:inline-flex;align-items:center;gap:4px;background:#222;color:#fff;margin-left:10px;vertical-align:middle;font-size:11px}
 .pgrp{margin-top:10px}.pgrp>b{font-size:12px;color:var(--sub)}.pall{float:right;font-size:12px}.pall a{color:var(--c-blu);cursor:pointer}
 .plist{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:6px;max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
@@ -473,7 +474,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.16-169</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.17-170</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -37488,11 +37489,11 @@ function renderCloudLib(){
   const card=(x)=>{const mine=canEditEntry(x);const isCur=x.id===curId;
     const org=isCur?organizerOf(P):(x.organizer||'');
     return `<div class="libcard ${x.kind==='template'?'k-tpl':'k-dat'} ${isCur?'cur':''}">
-    <div class="nm">${esc(x.name||'（無題）')}${x.locked?`<span class="bdg lockb"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>ロック中</span>`:''}<span class="inf"><span class="lb">作成：</span><span class="vv">${esc(byName(x))}</span>${org?`<i>｜</i><span class="lb">主催：</span><span class="vv">${esc(org)}</span>`:''}${(x.id===curId?venueOf(P):x.venue)?`<i>｜</i><span class="lb">会場：</span><span class="vv">${esc(x.id===curId?venueOf(P):x.venue)}</span>`:''}<i>｜</i><span class="lb">最終更新：</span>${fmtDate(x.date)}${x.updatedByName&&x.updatedBy!==x.createdBy?'（'+esc(x.updatedBy===me.email?'自分':x.updatedByName)+'）':''}${x.docDate?`<i>｜</i>発行日 ${esc(x.docDate)}${(x.id===curId?issueTime(P):x.docTime)?' '+esc(x.id===curId?issueTime(P):x.docTime):''}`:''}${isCur?'<b>表示中</b>':''}</span></div>
+    <div class="nm">${esc(x.name||'（無題）')}${x.kind!=='template'?`<span class="lki" title="${x.locked?'ロック中':'ロックなし'}">${x.locked?'🔒':'🔓'}</span>`:''}<span class="inf"><span class="lb">作成：</span><span class="vv">${esc(byName(x))}</span>${org?`<i>｜</i><span class="lb">主催：</span><span class="vv">${esc(org)}</span>`:''}${(x.id===curId?venueOf(P):x.venue)?`<i>｜</i><span class="lb">会場：</span><span class="vv">${esc(x.id===curId?venueOf(P):x.venue)}</span>`:''}<i>｜</i><span class="lb">最終更新：</span>${fmtDate(x.date)}${x.updatedByName&&x.updatedBy!==x.createdBy?'（'+esc(x.updatedBy===me.email?'自分':x.updatedByName)+'）':''}${x.docDate?`<i>｜</i>発行日 ${esc(x.docDate)}${(x.id===curId?issueTime(P):x.docTime)?' '+esc(x.id===curId?issueTime(P):x.docTime):''}`:''}</span></div>
     ${x.kind==='template'&&x.event&&x.event!==x.name||x.basedOn?`<div class="mt">${x.kind==='template'&&x.event&&x.event!==x.name?'元の案件：'+esc(x.event)+'　':''}${x.basedOn?'元にした案件：'+esc(x.basedOn):''}</div>`:''}
     <div class="acts">
       ${canEdit()?`<button class="sm ${x.kind==='template'?'tplgo':'primary'}" onclick="libReuse('${x.id}')">${x.kind==='template'?'このテンプレートで新規作成':'複製して新規作成'}</button>`:''}
-      ${isCur?'<span class="bdg blu" style="margin-right:4px">いま開いています</span>':`<button class="sm" onclick="libOpen('${x.id}')">${x.kind==='template'?(mine?'テンプレートを編集':'テンプレートを見る'):(mine?'開いて編集':'開いて見る')}</button>`}
+      ${isCur?'<span class="bdg blu" style="margin-right:4px">編集中</span>':`<button class="sm" onclick="libOpen('${x.id}')">${x.kind==='template'?(mine?'テンプレートを編集':'テンプレートを見る'):(mine?'開いて編集':'開いて見る')}</button>`}
       ${!mine?'':x.kind!=='template'?`<button class="sm" onclick="libToTemplate('${x.id}')">テンプレートに登録</button>`:`<button class="sm" onclick="libRename('${x.id}')">名前変更</button>`}
       <button class="sm" onclick="libExport('${x.id}')">ファイルに保存</button>
       ${isOwner()&&x.kind!=='template'?`<button class="sm" onclick="projLock('${x.id}',${x.locked?'false':'true'})">${x.locked?'ロック解除':'ロック'}</button>`:''}
