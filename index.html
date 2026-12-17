@@ -360,6 +360,9 @@ body:not(.cloud) .cloudOnly{display:none!important}
 .vpreg{margin:-4px 0 10px;text-align:right}
 #venueModal{z-index:210}
 .lkb{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:0;background:none;border-radius:8px;vertical-align:middle}button.lkb{cursor:pointer}button.lkb:hover{background:#eef0f3}.lkb svg{display:block}
+.secitem .cmk,.secnote .cmk{display:inline-flex;flex:none;cursor:pointer;margin-left:4px}.cmk.info{color:var(--c-blu)}.cmk.warn{color:var(--c-org)}.cmk.error{color:var(--red)}
+.secnote{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid #eee;font-size:12px;color:#555;background:#fafafa}.secnote .cmk{margin-left:0}
+#notePop{position:fixed;z-index:300;display:none;max-height:70vh;overflow:auto;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18)}#notePop .alertbox{margin:0;border-radius:12px}#notePop .npa{display:flex;justify-content:flex-end;padding-top:10px}
 .bdg.lockb{display:inline-flex;align-items:center;gap:4px;background:#222;color:#fff;margin-left:10px;vertical-align:middle;font-size:11px}
 .pgrp{margin-top:10px}.pgrp>b{font-size:12px;color:var(--sub)}.pall{float:right;font-size:12px}.pall a{color:var(--c-blu);cursor:pointer}
 .plist{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:6px;max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
@@ -474,7 +477,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.17-173</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.17-174</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -36447,13 +36450,13 @@ function renderManual(){
     if(s.group!==g){g=s.group;list+=`<div class="secgroup">${esc(g||'（章なし）')}</div>`}
     list+=`<div class="secitem ${s.id===SEL?'on':''} ${s.enabled===false?'off':''}" draggable="true" data-dnd="sec" data-i="${i}" onclick="SEL='${s.id}';renderManual()">
       <input type="checkbox" ${s.enabled!==false?'checked':''} onclick="event.stopPropagation();P.sections[${i}].enabled=this.checked;save();renderManual()" title="出力する／しない">
-      <span class="t">${esc(s.title)}</span><span class="k k-${s.kind}">${KIND_LABEL[s.kind]||s.kind}</span></div>`;
+      <span class="t">${esc(s.title)}</span>${noteMark(s.id)}<span class="k k-${s.kind}">${KIND_LABEL[s.kind]||s.kind}</span></div>`;
   });
   const cat=OMTpl.CATALOG_LABELS;
   $('#main').innerHTML=`<div class="split">
     <div class="seclist"><div style="padding:10px;border-bottom:1px solid #eee;display:flex;gap:6px">
       <select id="addSel" style="flex:1"><option value="">＋ ページを追加…</option>${Object.entries(cat).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><button class="sm" onclick="pullDlg('manual')" title="ほかのプロジェクトや過去の保存から、ページを持ってくる">過去データから反映</button></div>
-      <div class="items">${list}</div>
+      <div class="items">${noteGeneral()}${list}</div>
       <div style="padding:8px 10px;border-top:1px solid #eee" class="hint">チェックを外したページは書き出されません。目次は自動で作られます。</div>${varPanel()}</div>
     <div id="secEd"></div></div>`;
   $('#addSel').onchange=e=>{const k=e.target.value;if(!k)return;const s=OMTpl.sectionCatalog()[k]();const idx=P.sections.findIndex(x=>x.id===SEL);
@@ -37046,14 +37049,14 @@ async function procImage(u8,ext){
   g.drawImage(bmp,0,0,w,h);
   return {dataUrl:keepPng?c.toDataURL('image/png'):c.toDataURL('image/jpeg',0.85),w,h};
 }
-let IMP=null;
+let IMP=null,IMPW=[];
 async function importDocxFile(inp){
   const f=inp.files[0];inp.value='';if(!f)return;
   const fp=fileProblem(f.name,'manual');if(fp){showProblem('impModal','#impBody','#impActs',fp);return}
   if(typeof DecompressionStream==='undefined'){showProblem('impModal','#impBody','#impActs',['このブラウザでは読み込めません','ファイルの展開に必要な機能（DecompressionStream）がないブラウザのため。','Chrome・Edge・Safari の最新版でアプリを開いてください。']);return}
   $('#impBody').innerHTML='<p>読み込み中です…（画像が多いと数十秒かかります）</p>';$('#impActs').innerHTML='';openModal('impModal');
   // このアプリで書き出したWord・PowerPointにはプロジェクトが入っているので、そのまま元どおりに開く
-  if(/\.(docx|pptx)$/i.test(f.name)){try{const pj=await extractProject(f);if(pj){pj.meta=Object.assign({},pj.meta);['id','crev','dirty','pristine','basedOn'].forEach(k=>delete pj.meta[k]);pj.__embedded=1;IMP=pj;
+  if(/\.(docx|pptx)$/i.test(f.name)){try{const pj=await extractProject(f);if(pj){pj.meta=Object.assign({},pj.meta);['id','crev','dirty','pristine','basedOn'].forEach(k=>delete pj.meta[k]);pj.__embedded=1;IMP=pj;IMPW=[];
     $('#impBody').innerHTML=`<p><b>${esc(f.name)}</b> を読み込みました。</p><table class="help"><tr><td>イベント名</td><td>${esc(pj.info.eventName||'')}</td></tr><tr><td>発行日・版数</td><td>${esc(pj.info.docDate||'—')}　${esc(pj.info.version||'—')}</td></tr><tr><td>ページ（章）</td><td><b>${(pj.sections||[]).filter(s=>s.enabled!==false).length}</b></td></tr></table>
       <p class="hint" style="margin-top:10px">このアプリで書き出したファイルなので、書き出したときの内容をそのまま開きます。現在の作業内容は「★プロジェクト一覧」に残ります。</p>`;
     $('#impActs').innerHTML=`<button onclick="closeModal('impModal')">キャンセル</button><button class="primary" onclick="applyImport()">読み込んだ内容で開く</button>`;return}}catch(e){console.warn('埋め込みデータを読めませんでした',e)}}
@@ -37064,7 +37067,7 @@ async function importDocxFile(inp){
     const {project,report}=await OMImport.importDocx(buf,{parseXML:(x)=>new DOMParser().parseFromString(x,'application/xml'),inflate:inflateRaw,processImage:procImage,fileName:f.name,fonts:{...P.fonts}});
     IMP=project;
     const days=project.schedule.days;
-    const ws=report.warnings||[];
+    const ws=report.warnings||[];IMPW=ws;
     if(ws.some(w=>w.level!=='info'))toast('⚠ 読み込めなかったデータがあります。内容を確認してください');
     $('#impBody').innerHTML=warnHtml(ws)+`<p><b>${esc(f.name)}</b> を読み込みました。</p>
       <table class="help"><tr><td>ページ（章）</td><td><b>${report.pages}</b></td></tr><tr><td>表</td><td>${report.tables}</td></tr><tr><td>画像</td><td>${report.images}</td></tr>
@@ -37084,7 +37087,7 @@ async function importManualPptx(f){
     if(!pages.length)throw new Error('スライドがありません');
     if(!pages.some(p=>p.texts.some(t=>t.str.trim())))throw Object.assign(new Error('文字がありません'),{code:'scan'});
     const {project,report}=await OMPdfManual.build(pages,{crop:OMPptxRead.cropper(pages),fileName:f.name,fonts:{...P.fonts}});
-    IMP=project;const ws=(report.warnings||[]).map(w=>{const o={...w};['title','why','fix','msg','reason','todo'].forEach(k=>{if(typeof o[k]==='string')o[k]=o[k].replace(/PDF/g,'PowerPoint')});return o});
+    IMP=project;const ws=(report.warnings||[]).map(w=>{const o={...w};['title','why','fix','msg','reason','todo'].forEach(k=>{if(typeof o[k]==='string')o[k]=o[k].replace(/PDF/g,'PowerPoint')});return o});IMPW=ws;
     $('#impBody').innerHTML=warnHtml(ws)+`<p><b>${esc(f.name)}</b> を読み込みました。</p>
       <table class="help"><tr><td>ページ（章）</td><td><b>${report.pages}</b>（スライド ${pages.length}枚）</td></tr><tr><td>表</td><td>${report.tables}</td></tr><tr><td>画像</td><td>${report.images}</td></tr><tr><td>イベント名</td><td>${esc(project.info.eventName)}</td></tr><tr><td>発行日・版数</td><td>${esc(project.info.docDate||'—')}　${esc(project.info.version||'—')}</td></tr></table>
       <p class="hint" style="margin-top:10px">1スライドを1ページとして、文章・表・画像を上から順に並べています。現在の作業内容は「★プロジェクト一覧」に残ります。</p>`;
@@ -37145,7 +37148,7 @@ async function importManualPdf(f){
     };
     const {project,report}=await OMPdfManual.build(pages,{crop,fileName:f.name,fonts:{...P.fonts}});
     IMP=project;
-    const ws=report.warnings||[];
+    const ws=report.warnings||[];IMPW=ws;
     $('#impBody').innerHTML=warnHtml(ws)+`<p><b>${esc(f.name)}</b> を読み込みました。</p>
       <table class="help"><tr><td>ページ（章）</td><td><b>${report.pages}</b>（元のPDF ${pages.length}ページ${report.skipped?'・目次などを除く':''}）</td></tr><tr><td>表</td><td>${report.tables}</td></tr><tr><td>図・写真（画像として切り出し）</td><td>${report.images}</td></tr>
       <tr><td>イベント名</td><td>${esc(project.info.eventName)}</td></tr></table>
@@ -37159,6 +37162,37 @@ async function importManualPdf(f){
     else showProblem('impModal','#impBody','#impActs',readError(e,f.name));
   }
 }
+
+// ---------- 読み込み時の注意を、ページの一覧にコメントとして残す ----------
+function noteBuild(ws,p){
+  const secs=p.sections||[],has=(x,t)=>x.kind===t||!!(x.data&&(x.data.blocks||[]).some(b=>b&&b.type===t));
+  return (ws||[]).filter(Boolean).map(w=>{const T=w.title||'';let f=null;
+    if(/取り込めません|取り込んでいません/.test(T))f=null;
+    else if(/香盤表|スケジュール/.test(T)&&/ページ/.test(T))f=x=>x.kind==='schedule'||/香盤|スケジュール|タイムテーブル/.test(x.title||'');
+    else if(/^表 \d+ 個/.test(T))f=x=>has(x,'table');
+    else if(/写真|地図|図形/.test(T)&&!/香盤表/.test(T))f=x=>has(x,'image');
+    const ids=f?secs.filter(f).map(x=>x.id):[];
+    return {id:OMTpl.uid(),level:w.level||'info',title:T,reason:w.reason||'',fix:w.fix||'',secs:ids.length?ids:null}});
+}
+function notesFor(key){const ns=(P.meta&&P.meta.importNotes)||[];return key==='*'?ns.filter(n=>!n.secs):ns.filter(n=>n.secs&&n.secs.includes(key))}
+const NOTE_IC='<svg viewBox="0 0 24 24" width="17" height="17"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="currentColor"/><path d="M7 9h10M7 13h6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>';
+function noteLv(ns){return ns.some(n=>n.level==='error')?'error':ns.some(n=>n.level==='warn')?'warn':'info'}
+function noteMark(key){const ns=notesFor(key);if(!ns.length)return'';return `<span class="cmk ${noteLv(ns)}" onmouseenter="notePop(this,'${key}')" onmouseleave="notePopHide()" onclick="event.stopPropagation();notePop(this,'${key}')">${NOTE_IC}</span>`}
+function noteGeneral(){const ns=notesFor('*');if(!ns.length)return'';return `<div class="secnote">${noteMark('*')}<span>読み込み時の注意</span></div>`}
+let NPT=null;
+function notePop(el,key){clearTimeout(NPT);const ns=notesFor(key);let d=$('#notePop');
+  if(!d){d=document.createElement('div');d.id='notePop';d.onmouseenter=()=>clearTimeout(NPT);d.onmouseleave=notePopHide;document.body.appendChild(d)}
+  if(!ns.length){d.style.display='none';return}
+  d.innerHTML=warnHtml(ns.map(n=>({level:n.level,title:n.title,reason:n.reason,fix:n.fix})),'読み込み時の注意').replace(/<\/div>\s*$/,`<div class="npa"><button class="sm primary" onclick="noteDone('${key}')">確認済み</button></div></div>`);
+  d.style.display='block';const r=el.getBoundingClientRect(),W=Math.min(460,innerWidth-24);d.style.width=W+'px';
+  let x=r.right+10;if(x+W>innerWidth-12)x=Math.max(12,r.left-W-10);d.style.left=x+'px';
+  const H=d.offsetHeight;d.style.top=Math.max(12,Math.min(r.top-12,innerHeight-H-12))+'px';
+}
+function notePopHide(){clearTimeout(NPT);NPT=setTimeout(()=>{const d=$('#notePop');if(d)d.style.display='none'},250)}
+function noteDone(key){const ns=(P.meta.importNotes||[]);
+  P.meta.importNotes=ns.map(n=>key==='*'?(n.secs?n:null):(n.secs&&n.secs.includes(key)?{...n,secs:n.secs.filter(i=>i!==key)}:n)).filter(n=>n&&(n.secs===null||n.secs.length));
+  if(!P.meta.importNotes.length)delete P.meta.importNotes;
+  const d=$('#notePop');if(d)d.style.display='none';save();renderManual();toast('確認済みにしました')}
 // ---------- 読み込みの注意（アラート） ----------
 const LVL={error:'取り込めません',warn:'要確認',info:'参考'};
 function warnHtml(ws,head){
@@ -37345,7 +37379,7 @@ function applySchedImport(){
   DAY=S.days.indexOf(pick[0]);SIMP=null;save();closeModal('schImpModal');renderSched();toast(pick.length+'日分の香盤表を取り込みました');
 }
 
-async function applyImport(){if(P&&P.sections&&P.sections.length)await saveToHistoryNow();const emb=IMP.__embedded;delete IMP.__embedded;P=ensureMeta(IMP);IMP=null;SEL=null;DAY=0;UNDO_APPLY=true;try{save()}finally{UNDO_APPLY=false}closeModal('impModal');TAB='manual';render();if(!emb)openFontModal()}
+async function applyImport(){if(P&&P.sections&&P.sections.length)await saveToHistoryNow();const emb=IMP.__embedded;delete IMP.__embedded;P=ensureMeta(IMP);if(!emb)P.meta.importNotes=noteBuild(IMPW,P);IMP=null;IMPW=[];SEL=null;DAY=0;UNDO_APPLY=true;try{save()}finally{UNDO_APPLY=false}closeModal('impModal');TAB='manual';render();if(!emb)openFontModal()}
 
 // =========================================================
 // ライブラリ（書き出し履歴・テンプレート）
