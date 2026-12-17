@@ -218,6 +218,7 @@ th.colh{cursor:grab}th.colh:hover{background:#e2e2e2}
 .modal .box{background:#fff;border-radius:12px;padding:20px 22px;width:min(560px,94vw);max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 .modal h3{margin:0 0 12px;font-size:16px}
 .modal .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.modal .acts button{white-space:nowrap}#lockModal .box p{white-space:nowrap}@media (max-width:640px){#lockModal .box p{white-space:normal}}
 .swatches{display:flex;flex-wrap:wrap;gap:6px}
 .swatches label{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:6px;padding:3px 7px;cursor:pointer;font-size:11.5px}
 .swatches label.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
@@ -477,7 +478,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.17-174</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.17-175</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35647,7 +35648,7 @@ function lockWarn(who, id) {
   let diff = [];
   try { const base = CSAVE.json[id] ? JSON.parse(CSAVE.json[id]) : null; if (base) diff = projDiff(base, JSON.parse(bodyJson(P))) } catch (e) { }
   const nm = esc(who.name);
-  m.innerHTML = `<div class="box" style="width:min(500px,92vw)"><h3>${nm}が編集中です</h3>
+  m.innerHTML = `<div class="box" style="width:auto;max-width:94vw"><h3>${nm}が編集中です</h3>
     <p style="margin:0 0 8px;font-size:13px;line-height:1.8">このプロジェクトは${nm}が編集しているため、あなたの変更は保存されません。<br>別名のプロジェクトとして保存するか、${nm}に変更内容を個別に連絡してください。</p>
     ${diff.length ? `<div class="hlist" style="padding:8px 12px;font-size:12.5px;max-height:30vh"><b style="font-size:12px;color:var(--sub)">あなたが変更したところ</b><ul style="margin:4px 0 0 18px;padding:0">${diff.slice(0, 12).map((x) => `<li>${esc(x)}</li>`).join('')}${diff.length > 12 ? `<li>ほか ${diff.length - 12}件</li>` : ''}</ul></div>` : ''}
     <div class="acts"><button data-a="n">閉じる</button><button class="primary" data-a="y">別名で保存</button></div></div>`;
@@ -35659,7 +35660,7 @@ function lockWarn(who, id) {
 function lockedWarn(ent, id) {
   let m = $('#lockModal'); if (!m) { m = document.createElement('div'); m.id = 'lockModal'; m.className = 'modal exw'; document.body.appendChild(m) }
   const own = isOwner();
-  m.innerHTML = `<div class="box" style="width:min(460px,92vw)"><h3>このプロジェクトはロック中です</h3>
+  m.innerHTML = `<div class="box" style="width:auto;max-width:94vw"><h3>このプロジェクトはロック中です</h3>
     <p style="margin:0 0 8px;font-size:13px;line-height:1.8">${ent.lockedBy ? esc(ent.lockedBy) + 'さんが' : 'オーナーが'}ロックしているため、変更は保存されません。<br>${own ? 'ロックを解除して保存するか、' : ''}別プロジェクトとして保存してください。${own ? '' : 'このプロジェクトに反映したいときは、オーナーに連絡してください。'}</p>
     <div class="acts"><button data-a="n">閉じる</button>${own ? '<button data-a="u">ロックを解除して保存</button>' : ''}<button class="primary" data-a="y">別プロジェクトとして保存</button></div></div>`;
   m.classList.add('on');
