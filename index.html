@@ -54,6 +54,7 @@ input[type=text],input[type=time],input[type=number],select,textarea{font:inheri
 textarea{min-height:120px;line-height:1.6;font-size:12.5px}
 textarea.tall{min-height:340px}
 .numprov{color:#9a9a9a}
+.rta.cell{min-height:30px;max-height:none;resize:none;padding:4px 6px;font-size:12px;line-height:1.45;border-radius:4px}
 .rta{font:inherit;font-size:12.5px;line-height:1.6;border:1px solid #c8c8c8;border-radius:6px;padding:6px 8px;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;max-height:520px;overflow:auto;resize:vertical;outline:none}.rta:focus{border-color:#7a9cc6;box-shadow:0 0 0 2px rgba(45,95,158,.15)}.rta.tall{min-height:340px;max-height:none}.rta b{font-weight:700}.rta b.rd{color:var(--red)}
 
 .row{display:flex;gap:10px;align-items:flex-start}
@@ -481,7 +482,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.17-178</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-179</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -35409,6 +35410,666 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
   root.OMPptxRead = { readPptx, cropper };
 })(typeof window !== 'undefined' ? window : globalThis);
+
+// このアプリで書き出したPowerPoint（あとから手で直したものも含む）を、アプリの編集画面の形に戻して読み込む
+// ・アプリの基本ページ（実施概要・香盤表・スタッフリスト・トランシーバーなど）は、元の編集画面の欄に入れ直す
+// ・手で増やしたページは、文章・表・画像・図（画像として）に分けて、編集しやすい形にする
+(function (root) {
+  const EMU = 12700;
+  const kids = (el, n) => el ? [...el.children].filter((c) => c.localName === n) : [];
+  const kid = (el, n) => kids(el, n)[0] || null;
+  const desc = (el, n) => el ? [...el.getElementsByTagNameNS('*', n)] : [];
+  const num = (v, d = 0) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
+  const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  function colorOf(el) {
+    if (!el) return null;
+    const s = kid(el, 'srgbClr'); if (s) return (s.getAttribute('val') || '').toUpperCase();
+    const sc = kid(el, 'sysClr'); if (sc) return (sc.getAttribute('lastClr') || '000000').toUpperCase();
+    const pc = kid(el, 'schemeClr'); if (pc) return { bg1: 'FFFFFF', lt1: 'FFFFFF', tx1: '000000', dk1: '000000' }[pc.getAttribute('val')] || null;
+    return null;
+  }
+
+  // ---------------- 読み取り ----------------
+  function readParas(tb) {
+    if (!tb) return [];
+    return kids(tb, 'p').map((p) => {
+      const ppr = kid(p, 'pPr'); const runs = []; let cur = { s: '', b: false, c: null, sz: 0 };
+      const lines = [[]];
+      for (const r of [...p.children]) {
+        if (r.localName === 'br') { lines.push([]); continue; }
+        if (r.localName !== 'r' && r.localName !== 'fld') continue;
+        const rpr = kid(r, 'rPr'), t = kid(r, 't');
+        lines[lines.length - 1].push({ s: t ? t.textContent : '', b: !!(rpr && rpr.getAttribute('b') === '1'), c: (rpr && colorOf(kid(rpr, 'solidFill'))) || null, sz: rpr && rpr.hasAttribute('sz') ? num(rpr.getAttribute('sz')) / 100 : 0 });
+      }
+      void runs; void cur;
+      const endR = kid(p, 'endParaRPr');
+      return lines.map((rs) => ({ runs: rs, algn: ppr ? ppr.getAttribute('algn') : null, sz: Math.max(0, ...rs.map((x) => x.sz)) || (endR && endR.hasAttribute('sz') ? num(endR.getAttribute('sz')) / 100 : 0) }));
+    }).flat();
+  }
+  const paraStr = (p) => p.runs.map((r) => r.s).join('');
+  const parasStr = (ps) => ps.map(paraStr).join('\n').replace(/\s+$/, '');
+
+  async function readSlides(JSZip, bytes) {
+    const zip = await JSZip.loadAsync(bytes);
+    const parse = async (n) => { const f = zip.file(n); if (!f) return null; return new DOMParser().parseFromString(await f.async('string'), 'application/xml'); };
+    const rels = async (n) => { const i = n.lastIndexOf('/'); const r = await parse(n.slice(0, i) + '/_rels/' + n.slice(i + 1) + '.rels'); const m = {}; if (r) desc(r, 'Relationship').forEach((e) => { m[e.getAttribute('Id')] = e.getAttribute('Target'); }); return m; };
+    const resolve = (base, t) => { if (t.startsWith('/')) return t.slice(1); const parts = base.split('/'); parts.pop(); for (const s of t.split('/')) { if (s === '..') parts.pop(); else if (s !== '.') parts.push(s); } return parts.join('/'); };
+    const core = await parse('docProps/core.xml');
+    const creator = core ? (desc(core, 'creator')[0] || {}).textContent || '' : '';
+    const pres = await parse('ppt/presentation.xml'); if (!pres) throw new Error('PowerPointのファイルではありません');
+    const sz = desc(pres, 'sldSz')[0]; const W = num(sz && sz.getAttribute('cx'), 7560000) / EMU, H = num(sz && sz.getAttribute('cy'), 10692000) / EMU;
+    const pr = await rels('ppt/presentation.xml');
+    const ids = desc(pres, 'sldId').map((e) => resolve('ppt/presentation.xml', pr[e.getAttributeNS(R, 'id') || e.getAttribute('r:id')]));
+    const mime = (n) => ({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', svg: 'image/svg+xml', webp: 'image/webp' })[(n.split('.').pop() || '').toLowerCase()] || 'image/png';
+    const imgCache = {}; const slides = [];
+    for (const sn of ids) {
+      const doc = await parse(sn); if (!doc) continue; const sr = await rels(sn);
+      const els = [];
+      const xf = (sp, tr) => {
+        const x = desc(sp, 'xfrm')[0]; if (!x) return null; const off = kid(x, 'off'), ext = kid(x, 'ext'); if (!off || !ext) return null;
+        let [px, py] = tr(num(off.getAttribute('x')), num(off.getAttribute('y')));
+        return { x: px / EMU, y: py / EMU, w: num(ext.getAttribute('cx')) * tr.sx / EMU, h: num(ext.getAttribute('cy')) * tr.sy / EMU, flipH: x.getAttribute('flipH') === '1', flipV: x.getAttribute('flipV') === '1' };
+      };
+      const walk = async (parent, tr, gid) => {
+        for (const el of [...parent.children]) {
+          const ln = el.localName;
+          if (ln === 'grpSp') {
+            const gx = kid(kid(el, 'grpSpPr'), 'xfrm'); let t2 = tr;
+            if (gx) {
+              const off = kid(gx, 'off'), ext = kid(gx, 'ext'), co = kid(gx, 'chOff'), ce = kid(gx, 'chExt');
+              const sx = num(ext && ext.getAttribute('cx'), 1) / (num(ce && ce.getAttribute('cx'), 1) || 1), sy = num(ext && ext.getAttribute('cy'), 1) / (num(ce && ce.getAttribute('cy'), 1) || 1);
+              const ox = num(off && off.getAttribute('x')), oy = num(off && off.getAttribute('y')), cx = num(co && co.getAttribute('x')), cy = num(co && co.getAttribute('y'));
+              t2 = Object.assign((x, y) => tr(ox + (x - cx) * sx, oy + (y - cy) * sy), { sx: tr.sx * sx, sy: tr.sy * sy });
+            }
+            await walk(el, t2, (gid || '') + 'g' + els.length);
+          } else if (ln === 'sp' || ln === 'cxnSp') {
+            const spPr = kid(el, 'spPr'); const b = xf(spPr, tr); if (!b) continue;
+            const geom = kid(spPr, 'prstGeom'), g = geom ? geom.getAttribute('prst') : (kid(spPr, 'custGeom') ? 'cust' : 'rect');
+            const lnEl = kid(spPr, 'ln'); const lineCol = lnEl && !kid(lnEl, 'noFill') ? colorOf(kid(lnEl, 'solidFill')) : null;
+            if (g === 'line' || ln === 'cxnSp' || /Connector/.test(g)) {
+              let x0 = b.x, y0 = b.y, x1 = b.x + b.w, y1 = b.y + b.h; if (b.flipH) [x0, x1] = [x1, x0]; if (b.flipV) [y0, y1] = [y1, y0];
+              const tail = lnEl && (kid(lnEl, 'tailEnd') || kid(lnEl, 'headEnd')); const arrow = !!(tail && tail.getAttribute('type') && tail.getAttribute('type') !== 'none');
+              els.push({ t: 'line', x0, y0, x1, y1, color: lineCol, arrow, gid }); continue;
+            }
+            const fill = kid(spPr, 'noFill') ? null : colorOf(kid(spPr, 'solidFill'));
+            const paras = readParas(kid(el, 'txBody'));
+            const bp = kid(kid(el, 'txBody'), 'bodyPr');
+            els.push({ t: 'sp', g, ...b, fill, line: lineCol, lw: lnEl ? num(lnEl.getAttribute('w'), 9525) / EMU : 0, paras, text: parasStr(paras), anchor: bp ? bp.getAttribute('anchor') : null, gid });
+          } else if (ln === 'pic') {
+            const b = xf(kid(el, 'spPr'), tr); if (!b) continue;
+            const bl = desc(el, 'blip')[0]; const rid = bl && (bl.getAttributeNS(R, 'embed') || bl.getAttribute('r:embed'));
+            const target = rid && sr[rid] ? resolve(sn, sr[rid]) : null; let data = null;
+            if (target && zip.file(target)) { if (!imgCache[target]) imgCache[target] = 'data:' + mime(target) + ';base64,' + await zip.file(target).async('base64'); data = imgCache[target]; }
+            const src = desc(el, 'srcRect')[0]; const crop = src ? ['l', 't', 'r', 'b'].map((k) => num(src.getAttribute(k)) / 100000) : null;
+            els.push({ t: 'pic', ...b, data, crop: crop && crop.some((v) => v) ? crop : null, gid });
+          } else if (ln === 'graphicFrame') {
+            const tbl = desc(el, 'tbl')[0]; if (!tbl) continue; const b = xf(el, tr); if (!b) continue;
+            const cols = desc(kid(tbl, 'tblGrid'), 'gridCol').map((c) => num(c.getAttribute('w')) / EMU * tr.sx);
+            const rows = kids(tbl, 'tr').map((r) => ({ h: num(r.getAttribute('h')) / EMU * tr.sy, cells: kids(r, 'tc').map((tc) => {
+              const tcPr = kid(tc, 'tcPr'); const ps = readParas(kid(tc, 'txBody'));
+              return { paras: ps, text: parasStr(ps), fill: tcPr ? colorOf(kid(tcPr, 'solidFill')) : null, gs: num(tc.getAttribute('gridSpan'), 1), rs: num(tc.getAttribute('rowSpan'), 1), hm: tc.getAttribute('hMerge') === '1', vm: tc.getAttribute('vMerge') === '1' };
+            }) }));
+            els.push({ t: 'tbl', ...b, w: cols.reduce((a, c) => a + c, 0) || b.w, h: rows.reduce((a, r) => a + r.h, 0) || b.h, cols, rows, gid });
+          }
+        }
+      };
+      const tree = desc(doc, 'spTree')[0]; if (tree) await walk(tree, Object.assign((x, y) => [x, y], { sx: 1, sy: 1 }), '');
+      slides.push({ W, H, els, hidden: doc.documentElement.getAttribute('show') === '0' });
+    }
+    return { W, H, slides, creator, zip };
+  }
+
+  // ---------------- 文字の書式 → アプリの書き方ルール ----------------
+  const rgb = (h) => [0, 2, 4].map((i) => parseInt(String(h || '000000').slice(i, i + 2), 16));
+  const isBlack = (c) => !c || (() => { const [r, g, b] = rgb(c); return r < 70 && g < 70 && b < 70; })();
+  const isGray = (c) => { if (!c) return false; const [r, g, b] = rgb(c); return Math.max(r, g, b) - Math.min(r, g, b) < 18 && r >= 70 && r < 200; };
+  const isRed = (c) => { if (!c) return false; const [r, g, b] = rgb(c); return r > 180 && g < 90 && b < 140; };
+  const isDark = (c) => { if (!c) return false; const [r, g, b] = rgb(c); return r < 140 && g < 140 && b < 140; };
+  function lineMarkup(p, opt = {}) {
+    // 同じ書式の文字をまとめる
+    const segs = [];
+    for (const r of p.runs) { if (!r.s) continue; const c = isBlack(r.c) ? null : r.c; const last = segs[segs.length - 1]; if (last && last.b === r.b && last.c === c) last.s += r.s; else segs.push({ s: r.s, b: r.b, c }); }
+    const text = segs.map((s) => s.s).join(''); const t = text.trim(); if (!t) return '';
+    const vis = segs.filter((s) => s.s.trim());
+    const allB = vis.every((s) => s.b), allRed = vis.every((s) => isRed(s.c)), allGray = vis.every((s) => isGray(s.c));
+    if (/^■/.test(t)) return t; // 見出し（太字は書き方ルールで付く）
+    if (allRed && allB) return '!' + t;
+    if (opt.cell && allB && !opt.keepBold) return t;
+    if (allGray && !vis.some((s) => s.b)) return /^※/.test(t) || opt.cell ? t : '%' + t;
+    let o = '';
+    for (const s of segs) {
+      let v = s.s; if (!v.trim()) { o += v; continue; }
+      const lead = v.match(/^\s*/)[0], trail = v.match(/\s*$/)[0]; v = v.trim();
+      if (isRed(s.c)) v = s.b ? '!!' + v + '!!' : '[#' + s.c + ']' + v + '[/]';
+      else if (s.c && !isGray(s.c) && !isBlack(s.c)) v = '[#' + s.c + ']' + (s.b ? '**' + v + '**' : v) + '[/]';
+      else if (s.b && !(opt.cell && allB)) v = '**' + v + '**';
+      o += lead + v + trail;
+    }
+    return o.replace(/\s+$/, '');
+  }
+  const parasMarkup = (ps, opt) => ps.map((p) => lineMarkup(p, opt)).join('\n').replace(/^\n+|\n+$/g, '');
+
+  // ---------------- 1枚のスライドの見出し・ページ番号 ----------------
+  function chrome(sl) {
+    const { W, H } = sl; const out = { title: '', page: null, els: [] };
+    const tEl = sl.els.find((e) => e.t === 'sp' && e.y < 45 && e.x < W * 0.2 && e.text && e.paras.some((p) => p.runs.some((r) => r.b)) && e.w > 80);
+    if (tEl) out.title = tEl.text.replace(/\s+/g, ' ').trim();
+    for (const e of sl.els) {
+      if (e === tEl) continue;
+      if (e.t === 'pic' && e.y < 50 && e.x > W * 0.75 && e.w < 60) continue; // ロゴ
+      if (e.t === 'line' && (Math.abs(e.y0 - e.y1) < 1) && (e.y0 < 56 || e.y0 > H - 40) && Math.abs(e.x1 - e.x0) > 100) continue; // 見出し下・ページ下の線
+      if (e.t === 'sp' && /^\d{1,3}$/.test(e.text.trim()) && e.w < 45 && (e.y > H - 45 || (e.y < 110 && e.x > W * 0.3))) { if (e.y > H - 45 && out.page == null) out.page = +e.text.trim(); if (e.y > H - 45) continue; }
+      if (e.t === 'sp' && /^\d{1,3}$/.test(e.text.trim()) && e.w < 45) continue; // 手で置いたページ番号
+      out.els.push(e);
+    }
+    return out;
+  }
+
+  // ---------------- 表（図形のマスで描かれた表）を見つける ----------------
+  const near = (a, b, d = 4.2) => Math.abs(a - b) <= d;
+  function cellGrids(els) {
+    const cells = els.filter((e) => e.t === 'sp' && (e.g === 'rect' || !e.g) && e.w > 8 && e.h > 6 && (e.fill || e.text || e.line));
+    const n = cells.length, par = cells.map((_, i) => i);
+    const find = (i) => (par[i] === i ? i : (par[i] = find(par[i])));
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const a = cells[i], b = cells[j];
+      const vo = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y), ho = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+      if ((near(a.x + a.w, b.x) || near(b.x + b.w, a.x)) && vo > 3) par[find(i)] = find(j);
+      else if ((near(a.y + a.h, b.y) || near(b.y + b.h, a.y)) && ho > 3) par[find(i)] = find(j);
+    }
+    const groups = {}; cells.forEach((c, i) => { (groups[find(i)] = groups[find(i)] || []).push(c); });
+    const lines = els.filter((e) => e.t === 'line');
+    const out = [];
+    for (const g of Object.values(groups)) {
+      if (g.length < 4) continue;
+      const xs = clusterVals(g.map((c) => c.x)), ys = clusterVals(g.map((c) => c.y));
+      if (xs.length < 2 || ys.length < 2) continue;
+      const box = bbox(g);
+      const inLines = lines.filter((l) => l.x0 >= box.x - 3 && l.x1 <= box.x + box.w + 3 && Math.min(l.y0, l.y1) >= box.y - 3 && Math.max(l.y0, l.y1) <= box.y + box.h + 3).length;
+      if (!g.some((c) => c.fill && c.fill !== 'FFFFFF') && inLines < 2 && !g.some((c) => c.line)) continue;
+      out.push({ cells: g, box });
+    }
+    return out;
+  }
+  function clusterVals(vs, d = 2.5) { const s = [...vs].sort((a, b) => a - b), o = []; for (const v of s) { if (!o.length || v - o[o.length - 1].v > d) o.push({ v, n: 1, sum: v }); else { const c = o[o.length - 1]; c.n++; c.sum += v; c.v = v; } } return o.map((c) => c.sum / c.n); }
+  function bbox(a) { const x = Math.min(...a.map((e) => e.x)), y = Math.min(...a.map((e) => e.y)); return { x, y, w: Math.max(...a.map((e) => e.x + e.w)) - x, h: Math.max(...a.map((e) => e.y + e.h)) - y }; }
+  const idxOf = (bounds, v) => { let best = 0, bd = 1e9; bounds.forEach((b, i) => { const d = Math.abs(b - v); if (d < bd) { bd = d; best = i; } }); return best; };
+
+  // マスの表 → 行列（結合は左上だけに文字）
+  function gridMatrix(grid, pics) {
+    const g = grid.cells;
+    const xb = clusterVals([...g.map((c) => c.x), ...g.map((c) => c.x + c.w)]), yb = clusterVals([...g.map((c) => c.y), ...g.map((c) => c.y + c.h)]);
+    const nc = xb.length - 1, nr = yb.length - 1; if (nc < 1 || nr < 1) return null;
+    const M = Array.from({ length: nr }, () => Array.from({ length: nc }, () => null));
+    for (const c of g) {
+      const c0 = idxOf(xb, c.x), c1 = idxOf(xb, c.x + c.w), r0 = idxOf(yb, c.y), r1 = idxOf(yb, c.y + c.h);
+      if (c1 <= c0 || r1 <= r0) continue;
+      M[r0][c0] = { el: c, cs: c1 - c0, rs: r1 - r0, paras: c.paras, fill: c.fill };
+      for (let r = r0; r < r1; r++) for (let k = c0; k < c1; k++) if (r !== r0 || k !== c0) M[r][k] = M[r][k] || { cover: true };
+      c._cell = { r0, c0 };
+    }
+    // 画像をマスへ
+    for (const p of pics) {
+      const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+      if (cx < xb[0] || cx > xb[nc] || cy < yb[0] || cy > yb[nr]) continue;
+      let k = 0; while (k < nc - 1 && cx > xb[k + 1]) k++; let r = 0; while (r < nr - 1 && cy > yb[r + 1]) r++;
+      // 結合されたマスの左上を探す
+      let rr = r, kk = k; while (M[rr][kk] && M[rr][kk].cover) { if (kk > 0 && M[rr][kk - 1]) kk--; else if (rr > 0) rr--; else break; }
+      if (!M[rr][kk]) M[rr][kk] = { cs: 1, rs: 1, paras: [], fill: null };
+      (M[rr][kk].pics = M[rr][kk].pics || []).push(p); p._used = true;
+    }
+    return { M, xb, yb, nr, nc };
+  }
+  function tblMatrix(t) {
+    const nr = t.rows.length, nc = t.cols.length; const M = Array.from({ length: nr }, () => Array.from({ length: nc }, () => null));
+    const xb = [t.x]; t.cols.forEach((w) => xb.push(xb[xb.length - 1] + w)); const yb = [t.y]; t.rows.forEach((r) => yb.push(yb[yb.length - 1] + r.h));
+    t.rows.forEach((r, ri) => { let ci = 0; r.cells.forEach((c) => { while (ci < nc && M[ri][ci]) ci++; if (ci >= nc) return; if (c.hm || c.vm) { M[ri][ci] = { cover: true }; ci++; return; } M[ri][ci] = { cs: c.gs, rs: c.rs, paras: c.paras, fill: c.fill }; for (let k = 1; k < c.gs; k++) if (ci + k < nc) M[ri][ci + k] = { cover: true }; ci += c.gs; }); });
+    for (let r = 0; r < nr; r++) for (let k = 0; k < nc; k++) { const c = M[r][k]; if (c && !c.cover && c.rs > 1) for (let q = 1; q < c.rs; q++) if (r + q < nr) M[r + q][k] = { cover: true }; }
+    return { M, xb, yb, nr, nc };
+  }
+  const cellText = (c) => (c && !c.cover && c.paras ? parasMarkup(c.paras, { cell: true }) : '');
+  const isHeadCell = (c) => c && !c.cover && c.fill && /^(D9D9D9|BFBFBF|D0D0D0|E7E6E6|DDDDDD|CCCCCC|1F1F1F|333333|000000|404040)$/i.test(c.fill) && c.paras && c.paras.some((p) => p.runs.some((r) => r.b));
+  const cellAlign = (cs) => { const a = cs.filter((c) => c && !c.cover && c.paras && c.paras.length).map((c) => c.paras[0].algn); return a.filter((x) => x === 'ctr').length > a.length / 2 ? 'center' : 'left'; };
+
+  // 行列 → アプリの表（列名・幅・揃え・行）。左右2列に並べた表（同じ列名のくり返し）は1つに戻す
+  async function matrixToTable(mx, ctx) {
+    const { M, xb, nr, nc } = mx;
+    let head = 0; while (head < nr && M[head].every((c) => !c || c.cover || isHeadCell(c) || !cellText(c))) { if (!M[head].some((c) => isHeadCell(c))) break; head++; }
+    if (!head && nr > 1) { // 塗りのない見出し行：太字だけ、または文字が大きい
+      const sz = (c) => (c && !c.cover && c.paras && c.paras.length ? Math.max(...c.paras.map((p) => p.sz || 0)) : 0);
+      const r0 = M[0].filter((c) => c && !c.cover), r1 = (M[1] || []).filter((c) => c && !c.cover);
+      const allB = r0.every((c) => c.paras && c.paras.some((p) => p.runs.some((r) => r.b && r.s.trim())));
+      const big = r0.length && r1.length && Math.min(...r0.map(sz)) > Math.max(...r1.map(sz)) + 0.5;
+      if (r0.length && r0.every((c) => cellText(c)) && (allB || big) && r0.every((c) => cellText(c).length < 24)) head = 1;
+    }
+    const hdr = head ? Array.from({ length: nc }, (_, k) => { for (let r = head - 1; r >= 0; r--) { const c = M[r][k]; if (c && !c.cover) return cellText(c).replace(/\n/g, ''); } return ''; }) : null;
+    // 結合マスの見出しは左の列名にまとめる
+    let colIdx = Array.from({ length: nc }, (_, k) => k);
+    if (head) colIdx = colIdx.filter((k) => !(M[head - 1][k] && M[head - 1][k].cover) || nc === 1);
+    // 中身が1つもない列（結合のための細い列）は前の列にまとめる
+    const body = M.slice(head);
+    colIdx = colIdx.filter((k) => (hdr && hdr[k]) || body.some((r) => r[k] && !r[k].cover && (cellText(r[k]) || r[k].pics)));
+    // 2列並べ：列名が途中でくり返す
+    let halves = [colIdx];
+    if (hdr) { const names = colIdx.map((k) => hdr[k]); for (let L = 2; L <= names.length / 2; L++) if (names.length % L === 0 && names.every((nm, i) => nm === names[i % L]) && names.length / L === 2) { halves = [colIdx.slice(0, L), colIdx.slice(L)]; break; } }
+    const cols0 = halves[0];
+    const widths = cols0.map((k) => { const nk = colIdx[colIdx.indexOf(k) + 1]; const end = halves[0].includes(nk) ? xb[nk] : xb[Math.min(nc, k + ((M[head] && M[head][k] && M[head][k].cs) || 1))]; return Math.max(4, (end || xb[k + 1]) - xb[k]); });
+    const tot = widths.reduce((a, b) => a + b, 0);
+    const columns = cols0.map((k, i) => ({ name: hdr ? hdr[k] : '', w: Math.max(0.5, Math.round(widths[i] / tot * cols0.length * 10) / 10), align: cellAlign(body.map((r) => r[k])) }));
+    const rows = [];
+    for (const half of halves) {
+      for (const r of body) {
+        const vals = [];
+        for (const k of half) {
+          const c = r[k];
+          if (c && c.pics && c.pics.length) { const imgs = []; for (const p of c.pics) { const im = await ctx.img(p); if (im) imgs.push(im); } vals.push(imgs.length === 1 ? imgs[0] : imgs.length ? { ...imgs[0], items: imgs } : ''); continue; }
+          vals.push(cellText(c));
+        }
+        if (vals.every((v) => !v)) continue;
+        rows.push(vals);
+      }
+    }
+    columns.forEach((c, i) => { if (rows.some((r) => r[i] && typeof r[i] === 'object')) c.img = true; });
+    // 「No.」の列に①などが入っているときは、自動の連番にしない（元の番号のまま）
+    columns.forEach((c, i) => { if (/^(no\.?|番号|#|ｎｏ．?)$/i.test(String(c.name || '').trim()) && rows.some((r) => String(r[i] || '').trim() && !/^[0-9０-９]+$/.test(String(r[i]).trim()))) c.manual = true; });
+    const t = { columns, rows, header: !!hdr };
+    { const ts = tsizeOf(body.flat(), ctx); if (ts) t.tsize = ts; }
+    if (halves.length === 2) { t.twoCol = true; t.twoColAt = rows.length - body.filter((r) => halves[1].some((k) => cellText(r[k]))).length; }
+    return t;
+  }
+
+  // 表の文字の大きさ → 表の「文字サイズ」設定
+  function tsizeOf(cells, ctx) {
+    const sz = []; cells.forEach((c) => { if (c && !c.cover && c.paras) c.paras.forEach((p) => { if (p.sz && paraStr(p).trim()) sz.push(p.sz); }); });
+    if (!sz.length) return ''; sz.sort((a, b) => a - b); const m = sz[Math.floor(sz.length / 2)], B = ctx.base || 9;
+    if (m <= 6.7) return 'xxs'; if (m <= 7.4) return 'xs'; if (m <= 8.4 && B - 1 > 8.6) return 's'; if (m <= B - 2.4) return 'm'; return '';
+  }
+  // 縦の表（左端に項目名、1件＝1列）。配布物一覧など
+  async function verticalTable(mxs, ctx) {
+    const items = [], labels = []; let cats = [];
+    for (const mx of mxs) {
+      const { M, nr, nc } = mx;
+      const lab = M.map((r) => cellText(r[0]).replace(/\n/g, ''));
+      lab.forEach((l) => { if (l && !labels.includes(l)) labels.push(l); });
+      for (let k = 1; k < nc; k++) {
+        const it = {}; let any = false;
+        for (let r = 0; r < nr; r++) {
+          const c = M[r][k]; if (!c || c.cover) continue; const l = lab[r]; if (!l) continue;
+          if (c.pics && c.pics.length) { const im = await ctx.img(c.pics[0]); if (im) { it[l] = im; any = true; } continue; }
+          const v = cellText(c); if (v) { it[l] = v; any = true; if (c.fill && c.fill !== 'FFFFFF') it['__fill_' + l] = c.fill; }
+        }
+        if (any) items.push(it);
+      }
+    }
+    const noL = labels.find((l) => /^no\.?$/i.test(l));
+    const catL = labels.find((l) => l !== noL && items.some((it) => it['__fill_' + l]) && new Set(items.map((it) => it[l])).size < items.length);
+    const colsL = labels.filter((l) => l !== noL && l !== catL);
+    const columns = colsL.map((l) => ({ name: l, w: items.some((it) => it[l] && typeof it[l] === 'object') ? 1.6 : 3, align: 'center', ...(items.some((it) => it[l] && typeof it[l] === 'object') ? { img: true } : {}) }));
+    if (catL) { columns.unshift({ name: catL, w: 1.2, align: 'center', cat: true }); items.forEach((it) => { if (it[catL] && !cats.some((c) => c.name === it[catL])) cats.push({ name: it[catL], color: ctx.pal(it['__fill_' + catL]) }); }); }
+    const rows = items.map((it) => columns.map((c) => it[c.name] || ''));
+    const tsz = tsizeOf(mxs.flatMap((m) => m.M.flat()), ctx);
+    return { type: 'table', ...(tsz ? { tsize: tsz } : {}), header: true, vertical: true, perRow: Math.max(1, Math.min(4, (mxs[0] && mxs[0].nc - 1) || 2)), labels: true, num: !!noL, allCenter: true, columns, rows, ...(cats.length ? { cats } : {}) };
+  }
+
+  // ---------------- 1枚のスライド → ブロック ----------------
+  async function slideBlocks(sl, ch, ctx) {
+    const els = ch.els; const out = [];
+    const pics = els.filter((e) => e.t === 'pic');
+    const grids = cellGrids(els);
+    const used = new Set();
+    const items = [];
+    // マスの表
+    for (const g of grids) {
+      const mx = gridMatrix(g, pics.filter((p) => !p._used && p.x >= g.box.x - 2 && p.x + p.w <= g.box.x + g.box.w + 2 && p.y >= g.box.y - 2 && p.y + p.h <= g.box.y + g.box.h + 2));
+      g.cells.forEach((c) => used.add(c)); if (!mx) continue;
+      items.push({ y: g.box.y, x: g.box.x, kind: 'grid', mx, box: g.box });
+    }
+    for (const t of els.filter((e) => e.t === 'tbl')) items.push({ y: t.y, x: t.x, kind: 'grid', mx: tblMatrix(t), box: t, native: true });
+    // 図（矢印・角丸の箱などの集まり）は画像にする
+    const dia = els.filter((e) => !used.has(e) && ((e.t === 'sp' && e.g && !/^rect$/.test(e.g)) || (e.t === 'line' && (e.arrow || ctx.inDiagram))));
+    const dgroups = [];
+    for (const d of dia) { const b = d.t === 'line' ? { x: Math.min(d.x0, d.x1), y: Math.min(d.y0, d.y1), w: Math.abs(d.x1 - d.x0) + 1, h: Math.abs(d.y1 - d.y0) + 1 } : d; const g = dgroups.find((G) => ov(G.box, b, 14)); if (g) { g.box = un(g.box, b); g.els.push(d); } else dgroups.push({ box: { ...b }, els: [d] }); }
+    let ch2 = true; while (ch2) { ch2 = false; for (let i = 0; i < dgroups.length && !ch2; i++) for (let j = i + 1; j < dgroups.length; j++) if (ov(dgroups[i].box, dgroups[j].box, 14)) { dgroups[i].box = un(dgroups[i].box, dgroups[j].box); dgroups[i].els.push(...dgroups[j].els); dgroups.splice(j, 1); ch2 = true; break; } }
+    for (const g of dgroups) {
+      if (g.els.filter((e) => e.t === 'sp').length < 2 && !g.els.some((e) => e.t === 'line' && e.arrow)) continue;
+      // 図の中の文字・小さな箱も図に含める
+      els.forEach((e) => { if (e.t === 'sp' && !used.has(e) && inside(e, g.box, 4)) used.add(e); });
+      g.els.forEach((e) => used.add(e));
+      pics.forEach((p) => { if (!p._used && inside(p, g.box, 4)) p._used = true; });
+      items.push({ y: g.box.y, x: g.box.x, kind: 'crop', box: g.box });
+    }
+    // 写真
+    for (const p of pics) if (!p._used) items.push({ y: p.y, x: p.x, kind: 'pic', el: p });
+    // 文字
+    for (const e of els) if (e.t === 'sp' && !used.has(e) && e.text.trim()) {
+      // 枠付きの文字（赤枠）
+      const red = e.line && isRed(e.line);
+      items.push({ y: e.y, x: e.x, kind: 'text', el: e, box: red ? 1 : 0 });
+    }
+    items.sort((a, b) => (Math.abs(a.y - b.y) < 3 ? a.x - b.x : a.y - b.y));
+    // 並べる：文字は続けて1つに、写真は横に並ぶものをまとめる
+    let text = null, lastBottom = 0;
+    const flush = () => { if (text && text.lines.join('').trim()) out.push({ type: 'text', body: text.lines.join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '') }); text = null; };
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (it.kind === 'text') {
+        const e = it.el; let body = parasMarkup(e.paras);
+        if (it.box) body = '[[' + body.replace(/^\*\*(.*)\*\*$/m, '$1') + '\n]]';
+        if (!text) text = { lines: [] };
+        else if (e.y - lastBottom > 9 || /^■/.test(body)) { if (text.lines.length && text.lines[text.lines.length - 1] !== '') text.lines.push(''); }
+        text.lines.push(body); lastBottom = e.y + e.h; continue;
+      }
+      flush();
+      if (it.kind === 'grid') { out.push({ type: '_grid', mx: it.mx, box: it.box, native: it.native }); continue; }
+      if (it.kind === 'crop') { const im = await ctx.crop(it.box); if (im) out.push({ type: 'image', images: [im], width: pct(it.box.w, sl), tall: true }); continue; }
+      if (it.kind === 'pic') {
+        const row = [it]; while (items[i + 1] && items[i + 1].kind === 'pic' && Math.abs(items[i + 1].y - it.y) < 30) row.push(items[++i]);
+        const imgs = []; for (const r of row) { const im = await ctx.img(r.el); if (im) imgs.push(im); }
+        if (imgs.length) { const wsum = row.reduce((a, r) => a + r.el.w, 0) + (row.length - 1) * 8; out.push({ type: 'image', images: imgs, width: pct(wsum, sl), ...(row.length > 1 ? { perRow: row.length } : {}), ...(row.length === 1 && it.el.h > it.el.w * 0.9 ? { tall: true } : {}) }); }
+      }
+    }
+    flush();
+    return out;
+  }
+  const pct = (w, sl) => Math.max(15, Math.min(100, Math.round(w / (sl.W - 84) * 100)));
+  function ov(a, b, pad = 0) { return a.x - pad < b.x + b.w && a.x + a.w + pad > b.x && a.y - pad < b.y + b.h && a.y + a.h + pad > b.y; }
+  function un(a, b) { const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y); return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y }; }
+  function inside(e, b, pad = 0) { return e.x >= b.x - pad && e.y >= b.y - pad && e.x + e.w <= b.x + b.w + pad && e.y + e.h <= b.y + b.h + pad; }
+
+  // ---------------- 目次 ----------------
+  function readToc(sl, ch) {
+    if (!/^目次$/.test(ch.title)) return null;
+    const tx = ch.els.filter((e) => e.t === 'sp' && e.text.trim()).sort((a, b) => a.y - b.y || a.x - b.x);
+    const out = []; let group = '';
+    for (const e of tx) {
+      const s = e.text.trim();
+      const gm = /^\d+\.\s*(.+)$/.exec(s); if (gm && e.paras.some((p) => p.runs.some((r) => r.b))) { group = gm[1].trim(); continue; }
+      const pm = /^P\.(\d+)$/.exec(s); if (pm) { const last = [...out].reverse().find((o) => o.page == null && Math.abs(o.y - e.y) < 6); if (last) last.page = +pm[1]; continue; }
+      if (/^\d+$/.test(s)) continue;
+      out.push({ title: s, group, y: e.y, page: null });
+    }
+    return out.filter((o) => o.page != null);
+  }
+
+  // ---------------- 実施概要 ----------------
+  async function readOverview(chs, ctx) {
+    const rows = [], rest = [];
+    for (const ch of chs) {
+      const labs = ch.els.filter((e) => e.t === 'sp' && /^■\s*\S/.test(e.text.trim()) && e.w < 160 && e.paras.length <= 2 && e.x < 80).sort((a, b) => a.y - b.y);
+      const vals = ch.els.filter((e) => e.t === 'sp' && !labs.includes(e) && e.x > 120 && e.text.trim());
+      const pics = ch.els.filter((e) => e.t === 'pic');
+      const used = new Set();
+      // 値の欄は、縦の重なりがいちばん大きい項目名のもの
+      const owner = (v) => { let best = -1, bo = -1e9; labs.forEach((L, i) => { const o = Math.min(L.y + L.h, v.y + v.h) - Math.max(L.y, v.y) - Math.abs(L.y - v.y) * 0.01; if (o > bo) { bo = o; best = i; } }); return bo > -6 ? best : -1; };
+      for (let i = 0; i < labs.length; i++) {
+        const L = labs[i];
+        const vs = vals.filter((v) => owner(v) === i).sort((a, b) => a.y - b.y); vs.forEach((v) => used.add(v));
+        const ps = pics.filter((p) => owner(p) === i); ps.forEach((p) => used.add(p));
+        const label = L.text.trim().replace(/^■\s*/, '');
+        const value = vs.map((v) => parasMarkup(v.paras)).join('\n');
+        const r = { label, value };
+        if (ps.length) { r.images = []; for (const p of ps) { const im = await ctx.img(p); if (im) r.images.push({ slot: label, ...im }); } }
+        rows.push(r);
+      }
+      const others = ch.els.filter((e) => !labs.includes(e) && !used.has(e));
+      if (others.some((e) => (e.t === 'sp' && e.text.trim()) || e.t === 'pic' || e.t === 'tbl')) rest.push({ ...ch, els: others });
+    }
+    return { rows, rest };
+  }
+
+  // ---------------- 香盤表 ----------------
+  function readSchedule(ch, ctx, dayTitle) {
+    const sps = ch.els.filter((e) => e.t === 'sp');
+    const tm = (s) => { const m = /^(\d{1,2})[:：](\d{2})$/.exec(String(s).trim()); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+    const labels = sps.filter((e) => tm(e.text) != null && e.w < 50).map((e) => ({ m: tm(e.text), y: e.y, x: e.x })).sort((a, b) => a.y - b.y);
+    if (labels.length < 3) return null;
+    const lx = labels[0].x;
+    const L = labels.filter((l) => Math.abs(l.x - lx) < 4);
+    // y → 分（直線で合わせる）
+    const n = L.length, sx = L.reduce((a, l) => a + l.y, 0), sy = L.reduce((a, l) => a + l.m, 0), sxx = L.reduce((a, l) => a + l.y * l.y, 0), sxy = L.reduce((a, l) => a + l.y * l.m, 0);
+    const k = (n * sxy - sx * sy) / (n * sxx - sx * sx), b0 = (sy - k * sx) / n; const toMin = (y) => k * y + b0;
+    const step = Math.round((L[1].m - L[0].m) / 5) * 5 || 15;
+    const hTop = Math.min(...L.map((l) => l.y));
+    const heads = sps.filter((e) => e.y < hTop - 2 && e.fill && e.text.trim() && e.y > 50).sort((a, b) => a.x - b.x);
+    const cols = heads.filter((h) => !/^time$/i.test(h.text.trim()) && h.x > lx + 10);
+    if (!cols.length) return null;
+    const hhmm = (m) => { m = Math.round(m / 5) * 5; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+    const RANGE = /^(\d{1,2})[:：](\d{2})\s*[〜~～\-ー－]\s*(\d{1,2})[:：](\d{2})$/;
+    const blocks = [];
+    for (const e of sps) {
+      if (!e.fill || e.y < hTop - 2 || e.x < lx + 20 || !e.text.trim()) continue;
+      const hit = cols.map((c, i) => ({ c, i })).filter(({ c }) => Math.min(c.x + c.w, e.x + e.w) - Math.max(c.x, e.x) > Math.min(c.w, e.w) * 0.4);
+      if (!hit.length) continue;
+      const lines = e.paras.map((p) => ({ s: paraStr(p).trim(), b: p.runs.some((r) => r.b && r.s.trim()), p }));
+      let ti = lines.findIndex((l) => RANGE.test(l.s));
+      const titleL = [], detL = [];
+      lines.forEach((l, i) => { if (i === ti) return; if (ti < 0 ? l.b || !titleL.length : i < ti) titleL.push(l); else detL.push(l); });
+      const text = titleL.map((l) => l.s).filter(Boolean).join('\n');
+      const detail = detL.map((l) => lineMarkup(l.p)).filter((s) => s !== '').join('\n');
+      const st = toMin(e.y), en = toMin(e.y + e.h);
+      blocks.push({ col: hit[0].i, span: hit[hit.length - 1].i - hit[0].i + 1, start: hhmm(st), end: hhmm(en), text, ...(detail ? { detail } : {}), color: ctx.pal(e.fill), showTime: ti >= 0 });
+    }
+    const first = Math.min(...L.map((l) => l.m)), last = Math.max(...L.map((l) => l.m));
+    return { title: dayTitle, columns: cols.map((c) => ({ name: c.text.replace(/\n/g, '').trim() })), blocks, start: first, end: last + step, step };
+  }
+
+  // ---------------- トランシーバー（系統を横に並べた表） ----------------
+  function readRadio(mx) {
+    const { M, nr, nc } = mx; if (nr < 2) return null;
+    const out = [];
+    for (let k = 0; k < nc; k++) {
+      const h = M[0][k]; if (!h || h.cover || !h.paras) continue;
+      const hl = h.paras.map(paraStr).map((s) => s.trim()).filter(Boolean); if (!hl.length) continue;
+      let sys = hl[0], use = hl.slice(1).join(' ');
+      const mem = [], sub = [];
+      for (let r = 1; r < nr; r++) {
+        const c = M[r][k]; if (!c || c.cover || !c.paras) continue;
+        const ls = c.paras.filter((p) => paraStr(p).trim()); if (!ls.length) continue;
+        const roleP = ls[0], nameP = ls[1];
+        let role = paraStr(roleP).trim(), name = nameP ? paraStr(nameP).trim() : '';
+        if (name === '—' || name === '-' || name === '－') name = '';
+        const isSub = /（予備）$/.test(role) || roleP.runs.some((x) => x.c === '8A6D00'); role = role.replace(/（予備）$/, '');
+        const L = isSub ? sub : mem;
+        // 名前の2行目（読み・別表記）は、書き出しで別のマスに分かれている → 前の人の名前に戻す
+        if (!name && /^[（(].*[）)]$/.test(role) && L.length && /：/.test(L[L.length - 1])) { L[L.length - 1] += '\n' + role; continue; }
+        L.push(name ? role + '：' + name : role);
+      }
+      out.push({ sys, use, mem, sub });
+    }
+    return out;
+  }
+
+  // ---------------- 全体の組み立て ----------------
+  async function rebuild(JSZip, bytes, deps) {
+    const { OMTpl, crop, loadImg, fileName, fonts } = deps;
+    const doc = await readSlides(JSZip, bytes);
+    const report = { pages: 0, tables: 0, images: 0, warnings: [], slides: doc.slides.length, native: [] };
+    const W = (level, title, reason, fix) => report.warnings.push({ level, title, reason, fix });
+    const chs = doc.slides.map((sl, i) => ({ i, sl, ...chrome(sl) }));
+    // パレット（香盤表・区分の色）
+    const P = OMTpl.newProject('standard');
+    const BASE = { FFF2A8: 'yellow', FCE4C4: 'beige', DCE9F7: 'blue', E2EFD9: 'green', F9DCE8: 'pink', E8E0F3: 'purple', E7E6E6: 'gray', FFD7D7: 'red', FFFFFF: 'white' };
+    const extra = [];
+    const pal = (fill) => { if (!fill) return 'white'; fill = fill.toUpperCase(); if (BASE[fill]) return BASE[fill]; let e = extra.find((x) => x.fill === fill); if (!e) { e = { key: 'c' + fill.toLowerCase(), fill, name: '', label: '' }; extra.push(e); } return e.key; };
+    const imgCache = new Map();
+    const ctx = {
+      pal,
+      img: async (p) => { if (!p || !p.data) return null; const key = p.data.length + ':' + p.data.slice(-60) + (p.crop || ''); if (imgCache.has(key)) return imgCache.get(key); const im = await loadImg(p.data, p.crop); if (im) report.images++; imgCache.set(key, im); return im; },
+      crop: null,
+    };
+    // 表紙・目次
+    const cover = chs[0]; let toc = null;
+    for (const c of chs.slice(0, 4)) { toc = readToc(c.sl, c); if (toc && toc.length) { c.toc = true; break; } }
+    if (cover && !cover.title) {
+      const all = cover.sl.els.filter((e) => e.t === 'sp').map((e) => e.text.trim()).filter(Boolean);
+      const dv = all.find((s) => /\d{4}[.\/]\d{1,2}[.\/]\d{1,2}/.test(s));
+      if (dv) { const m = /(\d{4})[.\/](\d{1,2})[.\/](\d{1,2})/.exec(dv); P.info.docDate = `${m[1]}.${m[2].padStart(2, '0')}.${m[3].padStart(2, '0')}`; const v = /Ver\.?\s*([\d.]+)/i.exec(dv); if (v) P.info.version = 'Ver.' + v[1]; }
+      const cp = cover.sl.els.filter((e) => e.t === 'pic').sort((a, b) => b.w * b.h - a.w * a.h)[0];
+      if (cp) { const im = await ctx.img(cp); if (im) { P.images.coverLogo = im; report.images--; } }
+      cover.cover = true;
+    }
+    // 右上のロゴ（各ページ共通）
+    { const lg = chs.slice(1).map((c) => c.sl.els.find((e) => e.t === 'pic' && e.y < 50 && e.x > c.sl.W * 0.75 && e.w < 60)).filter(Boolean);
+      if (lg.length > chs.length / 2) { const im = await ctx.img(lg[0]); if (im) { P.images.headerLogo = im; report.images--; } } }
+    // 本文の文字の大きさ（いちばん多い大きさ）
+    { const cnt = {}; chs.forEach((c) => c.els.forEach((e) => { if (e.t === 'sp' && !e.fill && e.w > 300 && e.text.trim()) e.paras.forEach((p) => { const t = paraStr(p).trim(); if (t && !/^[■※]/.test(t) && p.sz) cnt[p.sz] = (cnt[p.sz] || 0) + 1; }); }));
+      const md = +Object.entries(cnt).sort((a, b) => b[1] - a[1])[0]?.[0]; if (md >= 7 && md <= 16) report.bodySize = md; ctx.base = report.bodySize || (fonts && fonts.size) || 9; }
+    // ページ番号の順に並べる（PowerPointの中の並びと違うことがある）
+    const body = chs.filter((c) => !c.cover && !c.toc);
+    if (body.every((c) => c.page != null) && new Set(body.map((c) => c.page)).size === body.length) body.sort((a, b) => a.page - b.page);
+    // 章（目次の見出し）→ ページのまとまり
+    const units = [];
+    if (toc && toc.length) {
+      const ents = toc.slice().sort((a, b) => a.page - b.page);
+      for (const c of body) {
+        let e = null; for (const t of ents) if (c.page != null && t.page <= c.page) e = t;
+        const key = e ? e.title + '|' + e.page : c.title;
+        const last = units[units.length - 1];
+        if (last && last.key === key) last.chs.push(c); else units.push({ key, title: e ? e.title : c.title, group: e ? e.group : (last ? last.group : 'その他'), chs: [c] });
+      }
+    } else {
+      for (const c of body) { const last = units[units.length - 1]; if (last && last.title === c.title) last.chs.push(c); else units.push({ key: c.title, title: c.title, group: last ? last.group : 'はじめに', chs: [c] }); }
+    }
+    // 非表示のスライド（PowerPointで「スライドを表示しない」）は、書き出さないページとして分ける
+    for (let i = 0; i < units.length; i++) {
+      const u = units[i]; const runs = []; for (const c of u.chs) { const h = !!c.sl.hidden; const last = runs[runs.length - 1]; if (last && last.h === h) last.chs.push(c); else runs.push({ h, chs: [c] }); }
+      if (runs.length > 1 || runs[0].h) { units.splice(i, 1, ...runs.map((r) => ({ ...u, chs: r.chs, hidden: r.h }))); i += runs.length - 1; }
+    }
+    // 香盤表：「スケジュール ○月○日」の章はまとめて1つの香盤表に
+    const S = []; const days = [];
+    const CAT = OMTpl.sectionCatalog();
+    const catFor = (t) => { const tt = t.replace(/\s+/g, ''); for (const [k, f] of Object.entries(CAT)) { if (!/^std|^staff$|^equipment$|^memo$/.test(k)) continue; const s = f(); if (s.title.replace(/\s+/g, '') === tt) return { key: k, sec: s }; } return null; };
+    const sec = (kind, group, title, data, extra2 = {}) => ({ id: OMTpl.uid(), kind, group, title, enabled: true, pages: kind === 'blocks' ? 'auto' : 1, data, ...extra2 });
+    let schedAdded = false;
+    let curU = null; const push = (x) => { if (curU && curU.hidden) x._hidden = true; S.push(x); };
+    for (const u of units) {
+      curU = u; report.pages++;
+      ctx.crop = null;
+      if (/^スケジュール/.test(u.title) && !/チェック/.test(u.title)) {
+        let ok = false;
+        for (const c of u.chs) { const dt = (c.title || u.title).replace(/^スケジュール[\s　]*/, '').trim() || u.title; const d = readSchedule(c, ctx, dt); if (d) { days.push(d); ok = true; } }
+        if (ok) { if (!schedAdded) { push(sec('schedule', u.group, 'スケジュール（香盤表）', {})); schedAdded = true; } report.native.push('香盤表 ' + u.title); continue; }
+      }
+      if (/^実施概要$/.test(u.title)) {
+        const ov = await readOverview(u.chs, ctx);
+        if (ov.rows.length) {
+          P.info.overview = ov.rows;
+          const extraBlocks = []; for (const c of ov.rest) { ctx.crop = (b) => crop(c.i, b); extraBlocks.push(...await slideBlocks(c.sl, c, ctx)); }
+          const fin = await finishBlocks(extraBlocks, ctx);
+          const txt = fin.filter((b) => b.type === 'text').map((b) => b.body).join('\n\n');
+          push(sec('overview', u.group, '実施概要', { body: fin.every((b) => b.type === 'text') ? txt : '' }));
+          if (!fin.every((b) => b.type === 'text')) push(sec('blocks', u.group, '実施概要（補足）', { blocks: fin }));
+          report.native.push('実施概要'); continue;
+        }
+      }
+      if (/^メモ$/.test(u.title) && u.chs.every((c) => !c.els.some((e) => (e.t === 'sp' && e.text.trim() && !/^\d+$/.test(e.text.trim())) || e.t === 'tbl'))) { push(sec('memo', u.group, 'メモ', {})); report.native.push('メモ'); continue; }
+      // 中身をブロックにする（ページごと、見出しが章と違うページは見出しを入れる）
+      let blocks = [];
+      for (const c of u.chs) {
+        ctx.crop = (b) => crop(c.i, b);
+        const bl = await slideBlocks(c.sl, c, ctx);
+        if (c.title && c.title !== u.title && u.chs.length > 1) bl.unshift({ type: 'text', body: '■ ' + c.title });
+        blocks.push(...bl);
+      }
+      // トランシーバー
+      if (/トランシーバー|インカム/.test(u.title)) {
+        const gi = blocks.findIndex((b) => b.type === '_grid');
+        const rad = gi >= 0 ? readRadio(blocks[gi].mx) : null;
+        if (rad && rad.length && rad.every((g) => /系統|インカム|トランシーバー/.test(g.sys))) {
+          const after = blocks.filter((b, i) => i > gi && b.type === 'text').map((b) => b.body).join('\n');
+          const before = blocks.filter((b, i) => i < gi && b.type === 'text').map((b) => b.body).join('\n');
+          const base = CAT.stdRadio();
+          base.data.rows = rad.map((g) => [g.sys, g.use, g.mem.join('、'), g.sub.join('、'), '']);
+          base.data.before = before; base.data.after = after; base.data.memberGrid = true; base.data.gridMode = 'cols'; base.data._radioImport = rad;
+          push({ ...base, group: u.group, title: u.title }); report.tables++; report.native.push('トランシーバー'); continue;
+        }
+      }
+      blocks = await finishBlocks(blocks, ctx, u.title);
+      // 配布物：縦の表
+      const cat = catFor(u.title) || (/配布物/.test(u.title) ? { key: 'stdDistribution', sec: CAT.stdDistribution() } : null);
+      const tables = blocks.filter((b) => b.type === 'table'), texts = blocks.filter((b) => b.type === 'text'), imgs = blocks.filter((b) => b.type === 'image');
+      report.tables += tables.length;
+      if (cat && cat.sec.kind === 'table' && tables.length === 1 && !imgs.length && !tables[0].vertical) {
+        const ti = blocks.indexOf(tables[0]);
+        const before = blocks.slice(0, ti).map((b) => b.body).join('\n\n'), after = blocks.slice(ti + 1).map((b) => b.body).join('\n\n');
+        const t = tables[0]; delete t.type;
+        push(sec('table', u.group, u.title, { ...t, before, after })); report.native.push(u.title); continue;
+      }
+      if (blocks.length && blocks.every((b) => b.type === 'text') && (!cat || cat.sec.kind === 'text' || cat.sec.kind === 'blocks')) {
+        push(sec('text', u.group, u.title, { body: texts.map((b) => b.body).join('\n\n') })); if (cat) report.native.push(u.title); continue;
+      }
+      if (!cat && tables.length === 1 && !imgs.length && !tables[0].vertical && blocks.length <= 3) {
+        const ti = blocks.indexOf(tables[0]); const t = tables[0]; delete t.type;
+        push(sec('table', u.group, u.title, { ...t, before: blocks.slice(0, ti).map((b) => b.body).join('\n\n'), after: blocks.slice(ti + 1).map((b) => b.body).join('\n\n') })); continue;
+      }
+      push(sec('blocks', u.group, u.title, { blocks: blocks.length ? blocks : [{ type: 'text', body: '' }] }));
+      if (cat) report.native.push(u.title);
+    }
+    S.forEach((x) => { if (x._hidden) { x.enabled = false; delete x._hidden; } });
+    const hidN = units.filter((u) => u.hidden).length;
+    if (hidN) W('info', `PowerPointで非表示にしていたスライドは、書き出さないページ（チェックなし）にしました（${hidN}か所）`, '非表示のスライドも中身は残しておくため。', '使う場合は、ページの一覧でチェックを入れてください。');
+    P.sections = S;
+    // 香盤表
+    if (days.length) {
+      const st = Math.min(...days.map((d) => d.start)), en = Math.max(...days.map((d) => d.end)), step = days[0].step || 15;
+      const hh = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+      P.schedule = { start: hh(st), end: hh(Math.min(en, 24 * 60 - 5)), step: step <= 15 ? 15 : 30, days: days.map((d) => ({ ...OMTpl.newDay(d.title, d.columns), blocks: d.blocks })) };
+    }
+    if (extra.length) P.palette = [...Object.entries({ yellow: 'FFF2A8', beige: 'FCE4C4', blue: 'DCE9F7', green: 'E2EFD9', pink: 'F9DCE8', purple: 'E8E0F3', gray: 'E7E6E6', red: 'FFD7D7', white: 'FFFFFF' }).map(([key, fill]) => ({ key, fill, name: { yellow: '黄', beige: 'ベージュ', blue: '水色', green: '緑', pink: 'ピンク', purple: '紫', gray: 'グレー', red: '赤', white: '白' }[key], label: '' })), ...extra.map((e, i) => ({ ...e, name: '追加色' + (i + 1) }))];
+    // 共通項目（主催・会場など）を実施概要から
+    const ovv = (re) => (P.info.overview.find((r) => re.test(r.label)) || {}).value || '';
+    const strip = (s) => String(s || '').replace(/\*\*|!!|\[#[0-9A-Fa-f]{6}\]|\[\/\]/g, '');
+    const name = strip(ovv(/^名称/)).split('\n').map((s) => s.trim()).filter(Boolean);
+    if (name.length) { const pm = /^【(.+)】$/.exec(name[0]); if (pm && name[1]) { P.info.promoName = pm[1].trim(); P.info.eventName = name[1].trim(); } else P.info.eventName = name.slice(0, 2).join('').replace(/\s+/g, ' ').trim(); }
+    const setVar = (k, v) => { const x = P.info.vars.find((y) => y.key === k); if (x && v) x.value = v; };
+    const venue = strip(ovv(/^会場/)).split('\n').map((s) => s.trim()).filter(Boolean);
+    setVar('主催', strip(ovv(/^主催/)).trim()); setVar('開催日', strip(ovv(/^(日程|会期|開催日)/)).trim());
+    if (venue[0]) setVar('会場名', venue[0]); if (venue[1]) setVar('会場住所', venue[1].replace(/^〒\s*[\d\-]+\s*[　 ]*/, '').trim());
+    P.info.importedFrom = fileName || '';
+    if (fonts) P.fonts = { ...fonts };
+    if (report.bodySize) P.fonts.size = report.bodySize;
+    // お知らせ
+    const imgSecs = S.filter((s) => s.kind === 'blocks' && s.data.blocks.some((b) => b.type === 'image' && b.tall));
+    if (imgSecs.length) W('warn', '図形（矢印や囲みでできた図）は、その範囲を画像として取り込みました', 'PowerPointの図形の組み合わせは、アプリで編集できる部品に戻せないため、見た目を保つために画像にしています。', '図を直したい場合は、元のファイルで修正した図をスクリーンショットして、該当ページに貼り付けてください（⌘V で貼り付けできます）。');
+    if (S.some((s) => /体制図/.test(s.title) && s.kind === 'blocks' && s.data.blocks.some((b) => b.type === 'image'))) W('info', '運営体制図は、図として取り込みました', 'PowerPointでは運営体制図が1枚の画像になっていて、役割と名前の箱に戻せないため。', '体制図を作り直す場合は、ページに「運営体制図」のブロックを追加してください。');
+    if (days.length) W('info', `香盤表 ${days.length} 日分を、香盤表の編集画面に戻しました`, '時間の目盛りとブロックの位置から、開始・終了時刻と列を読み取っています。', '「香盤表」タブで、時刻と内容を確認してください。');
+    return { project: P, report };
+  }
+
+  // 表のブロックを仕上げる：続きのページの同じ表は1つにつなげる。縦の表（配布物など）は縦の表に
+  async function finishBlocks(blocks, ctx, title) {
+    const out = [];
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      if (b.type !== '_grid') { out.push(b); continue; }
+      const M = b.mx.M; const firstCol = M.map((r) => r[0]);
+      const vertical = !b.native && M.length >= 3 && firstCol.every((c) => !c || c.cover || isHeadCell(c)) && !M[0].slice(1).every((c) => !c || c.cover || isHeadCell(c) && !/^no\.?\d/i.test(cellText(c)));
+      if (vertical) {
+        const grp = [b.mx]; while (blocks[i + 1] && blocks[i + 1].type === '_grid' && !blocks[i + 1].native && blocks[i + 1].mx.M.map((r) => r[0]).every((c) => !c || c.cover || isHeadCell(c))) grp.push(blocks[++i].mx);
+        // 次のページの縦の表ともつなげる
+        const prev = out[out.length - 1];
+        const vt = await verticalTable(grp, ctx);
+        if (prev && prev.type === 'table' && prev.vertical && prev.columns.map((c) => c.name).join('|') === vt.columns.map((c) => c.name).join('|')) { prev.rows.push(...vt.rows); (vt.cats || []).forEach((c) => { prev.cats = prev.cats || []; if (!prev.cats.some((x) => x.name === c.name)) prev.cats.push(c); }); }
+        else out.push(vt);
+        continue;
+      }
+      const t = await matrixToTable(b.mx, ctx);
+      const prev = out[out.length - 1];
+      // 同じページで左右に並んだ同じ表 → 2列に並べた1つの表
+      if (prev && prev.type === 'table' && !prev.vertical && prev._box && b.box && Math.abs(prev._box.y - b.box.y) < 6 && b.box.x > prev._box.x + prev._box.w - 4 && prev.columns.map((c) => c.name).join('|') === t.columns.map((c) => c.name).join('|')) {
+        prev.twoCol = true; prev.twoColAt = prev.rows.length; prev.rows.push(...t.rows); prev._box = null; continue;
+      }
+      if (prev && prev.type === 'table' && !prev.vertical && prev.columns.map((c) => c.name).join('|') === t.columns.map((c) => c.name).join('|') && t.columns.some((c) => c.name)) {
+        prev.rows.push(...t.rows); if (t.twoCol) { prev.twoCol = true; } continue;
+      }
+      out.push({ type: 'table', ...t, _box: b.box });
+    }
+    out.forEach((b) => { delete b._box; });
+    return out;
+  }
+
+  root.OMPptxTool = { readSlides, rebuild, isToolMade: (creator) => /A&L\s*運営マニュアル\s*Maker/i.test(creator || '') };
+})(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script type="text/plain" id="pdfWorkerSrc">/**
  * @licstart The following is the entire license notice for the
@@ -36509,12 +37170,13 @@ function renderSecEd(){
 }
 let lastTA=null;
 // ---------- 文章の入力欄：**太字** を記号なしの太字で見せる ----------
-function rtaHtml(v){return esc(v).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/!!(.+?)!!/g,'<b class="rd">$1</b>')+'<br data-end="1">'}
+function rtaHtml(v){return esc(v).replace(/\[#([0-9A-Fa-f]{6})\]([\s\S]*?)\[\/\]/g,(m,c,t)=>`<span data-c="${c.toUpperCase()}" style="color:#${c}">${t}</span>`).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/!!(.+?)!!/g,'<b class="rd">$1</b>')+'<br data-end="1">'}
 function rtaVal(el){
   const walk=(n)=>{let o='';n.childNodes.forEach(c=>{
     if(c.nodeType===3)o+=c.nodeValue;
     else if(c.nodeName==='BR'){if(!c.dataset.end)o+='\n'}
     else if(c.nodeName==='B'||c.nodeName==='STRONG'){const m=c.classList.contains('rd')?'!!':'**';const t=walk(c);o+=t.split('\n').map(x=>x.trim()?m+x+m:x).join('\n')}
+    else if(c.nodeName==='SPAN'&&c.dataset&&c.dataset.c){const t=walk(c);o+=t.trim()?'[#'+c.dataset.c+']'+t+'[/]':t}
     else if(c.nodeName==='DIV'||c.nodeName==='P'){if(o&&!o.endsWith('\n'))o+='\n';o+=walk(c)}
     else o+=walk(c)});return o};
   return walk(el).replace(/\u00a0/g,' ').replace(/\*\*\*\*/g,'').replace(/!!!!/g,'');
@@ -36528,7 +37190,7 @@ function rtaBind(el){
     if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='b'){e.preventDefault();rtaBold(el)}
   });
   el.addEventListener('paste',e=>{const t=(e.clipboardData||{}).getData&&e.clipboardData.getData('text/plain');if(t==null)return;e.preventDefault();ins(t.replace(/\r\n?/g,'\n'))});
-  el.addEventListener('blur',()=>{const v=rtaVal(el);if(/\*\*.+?\*\*|!!.+?!!/.test(el.textContent))el.innerHTML=rtaHtml(v)});
+  el.addEventListener('blur',()=>{const v=rtaVal(el);if(/\*\*.+?\*\*|!!.+?!!|\[#[0-9A-Fa-f]{6}\][\s\S]*?\[\/\]/.test(el.textContent))el.innerHTML=rtaHtml(v);el.dispatchEvent(new Event('change',{bubbles:true}))});
 }
 function rtaBold(el){const sl=getSelection();if(!sl.rangeCount)return;const r=sl.getRangeAt(0);if(!el.contains(r.commonAncestorContainer))return;
   const inB=(n)=>{while(n&&n!==el){if(n.nodeName==='B')return n;n=n.parentNode}return null};
@@ -36577,7 +37239,7 @@ function tableEditor(d,bi=null){
     <button class="ghost sm" ${k===0?'disabled':''} onclick="tblCol(${k},'left',${bi})" title="この列を左へ">◀</button><button class="ghost sm" ${k===cols.length-1?'disabled':''} onclick="tblCol(${k},'right',${bi})" title="この列を右へ">▶</button><button class="ghost sm" onclick="tblCol(${k},'del',${bi})">×</button></div>${c.cat?'<span class="imgcol hint">色分けの区分</span>':`<label class="imgcol" title="この列のマスに画像を入れる"><input type="checkbox" ${c.img?'checked':''} onchange="${T}.columns[${k}].img=this.checked;save();renderSecEd()"> 画像の列</label>`}</div>`).join('')}<div class="colcard"><button class="sm" onclick="tblCol(0,'add',${bi})">＋列</button></div></div>
   <hr style="border:none;border-top:1px solid #eee;margin:10px 0">
   <table class="ed edfix">${edCols(d,d.num?4:0,7)}<tr>${d.num?'<th class="ednum">No.</th>':''}${cols.map(c=>`<th>${esc(c.name)}</th>`).join('')}<th></th></tr>
-  ${rows.map((r,ri)=>`<tr data-dnd="tbl" data-i="${ri}" data-a="${bi}">${d.num?`<td class="ednum">${numHtml(NUMS[ri])}</td>`:''}${cols.map((c,k)=>k===SEQ?`<td class="ednum" title="自動で連番が入ります">${r[k]?esc(r[k]):numHtml(SQP[ri])}</td>`:c.cat?catCell(d,r[k],T,ri,k):c.img?`<td>${tcImg(r[k],T,ri,k,bi)}</td>`:LINKCOL(d,bi).includes(k)?`<td><div class="linked" title="関係者・スタッフリストと連動しています。上の表で入れる人を選んでください">${esc(r[k]||'')||'<span class="hint">（なし）</span>'}</div></td>`:`<td><textarea oninput="${T}.rows[${ri}][${k}]=this.value;save()">${esc(r[k]||'')}</textarea></td>`).join('')}
+  ${rows.map((r,ri)=>`<tr data-dnd="tbl" data-i="${ri}" data-a="${bi}">${d.num?`<td class="ednum">${numHtml(NUMS[ri])}</td>`:''}${cols.map((c,k)=>k===SEQ?`<td class="ednum" title="自動で連番が入ります">${r[k]?esc(r[k]):numHtml(SQP[ri])}</td>`:c.cat?catCell(d,r[k],T,ri,k):c.img?`<td>${tcImg(r[k],T,ri,k,bi)}</td>`:LINKCOL(d,bi).includes(k)?`<td><div class="linked" title="関係者・スタッフリストと連動しています。上の表で入れる人を選んでください">${esc(r[k]||'')||'<span class="hint">（なし）</span>'}</div></td>`:`<td><div class="rta cell" contenteditable="plaintext-only" spellcheck="false" oninput="${T}.rows[${ri}][${k}]=this.value;save()">${rtaHtml(r[k]||'')}</div></td>`).join('')}
     <td class="rowops"><span class="dh" draggable="true" title="ドラッグで並べ替え">⠿</span><button class="ghost sm" title="上へ" onclick="tblRow(${ri},-1,${bi})">↑</button><button class="ghost sm" title="下へ" onclick="tblRow(${ri},1,${bi})">↓</button><button class="ghost sm" title="この行を削除" onclick="${T}.rows.splice(${ri},1);save();renderSecEd()">×</button></td></tr>`).join('')}
   </table>
   <div style="display:flex;gap:6px;margin-top:6px"><button class="sm" onclick="${T}.rows.push([]);save();renderSecEd()">＋ 行を追加</button><button class="sm" onclick="PASTE_BI=${bi};openModal('pasteModal');$('#pasteArea').value=''">Excelから貼り付け</button></div>
@@ -37126,12 +37788,34 @@ async function importDocxFile(inp){
     $('#impActs').innerHTML=`<button onclick="closeModal('impModal')">キャンセル</button><button class="primary" onclick="applyImport()">読み込んだ内容で開く</button>`;
   }catch(e){console.error(e);showProblem('impModal','#impBody','#impActs',readError(e,f.name))}
 }
+// ---------- このアプリで書き出したPowerPoint：アプリの編集画面の形に戻す ----------
+function loadImgCrop(src,crop){return new Promise(res=>{const im=new Image();im.onload=()=>{try{let sx=0,sy=0,sw=im.naturalWidth,sh=im.naturalHeight;
+  if(crop){const [l,t,r,b]=crop;sx=Math.round(sw*l);sy=Math.round(sh*t);const w2=Math.round(sw*(1-l-r)),h2=Math.round(sh*(1-t-b));sw=Math.max(1,w2);sh=Math.max(1,h2);
+    const c=document.createElement('canvas');c.width=sw;c.height=sh;c.getContext('2d').drawImage(im,sx,sy,sw,sh,0,0,sw,sh);res({dataUrl:sw*sh>350000?c.toDataURL('image/jpeg',0.9):c.toDataURL('image/png'),w:sw,h:sh});return}
+  res({dataUrl:src,w:sw,h:sh})}catch(e){res(null)}};im.onerror=()=>res(null);im.src=src})}
+async function importToolPptx(f,buf,pages){
+  const cr=OMPptxRead.cropper(pages);
+  const {project,report}=await OMPptxTool.rebuild(JSZip,buf,{OMTpl,crop:(i,b)=>cr(i,b),loadImg:loadImgCrop,fileName:f.name,fonts:{...P.fonts}});
+  // トランシーバーの使用者を、スタッフリストの人とつなぐ（全員見つかったときだけ）
+  try{const R=radioSec(project);if(R&&R.data._radioImport){const rad=R.data._radioImport;delete R.data._radioImport;const ppl=staffPeople(project);const asg={};let miss=0;
+    const nz=s=>String(s||'').replace(/\s+/g,'');const find=(x)=>{const m=/^(.*?)：([\s\S]*)$/.exec(x);const role=m?m[1]:x,name=m?m[2]:'';return ppl.find(p=>name&&nz(p.name)===nz(name))||ppl.find(p=>name&&nz(p.name).startsWith(nz(name.split('\n')[0])))||ppl.find(p=>!name&&p.label===role)};
+    rad.forEach(g=>{g.mem.forEach(x=>{const p=find(x);if(!p){miss++;return}const a=asg[p.key]=asg[p.key]||{main:[],sub:''};if(!a.main.includes(g.sys))a.main.push(g.sys)});g.sub.forEach(x=>{const p=find(x);if(!p){miss++;return}const a=asg[p.key]=asg[p.key]||{main:[],sub:''};a.sub=g.sys})});
+    if(ppl.length&&!miss){R.data.radioAsg=asg;R.data.link=true}else{R.data.link=false;window.__radMiss=miss}}}catch(e){console.warn(e)}
+  project.meta=Object.assign({},project.meta,{distCat:1,distCenter:1,distImg:1,distNum:1,distVert:1,distVert2:1,radioCols:1,refImg:1,refImg2:1,schedDetail:1,stageVar:1,tblCompact:1});
+  IMP=project;IMPW=report.warnings||[];
+  $('#impBody').innerHTML=warnHtml(IMPW)+`<p><b>${esc(f.name)}</b> を読み込みました。このアプリで作ったPowerPointなので、各ページを元の編集画面の形に戻しています。</p>
+    <table class="help"><tr><td>ページ（章）</td><td><b>${report.pages}</b>（スライド ${report.slides}枚）</td></tr><tr><td>元の編集画面に戻したページ</td><td>${report.native.length}</td></tr><tr><td>香盤表</td><td>${(project.schedule.days||[]).length}日分</td></tr><tr><td>表</td><td>${report.tables}</td></tr><tr><td>画像</td><td>${report.images}</td></tr><tr><td>イベント名</td><td>${esc(project.info.eventName)}</td></tr><tr><td>発行日・版数</td><td>${esc(project.info.docDate||'')}　${esc(project.info.version||'')}</td></tr></table>`;
+  $('#impActs').innerHTML=`<button onclick="closeModal('impModal')">キャンセル</button><button class="primary" onclick="applyImport()">読み込んだ内容で開く</button>`;
+}
 // ---------- PowerPointの運営マニュアルを読み込む（スライドを1ページとして、PDFと同じ組み立て方で章・表・画像に） ----------
 async function importManualPptx(f){
   try{
     $('#impBody').innerHTML='<p>PowerPointを読み込んでいます…</p>';
-    const pages=await OMPptxRead.readPptx(JSZip,await f.arrayBuffer());
+    const buf=await f.arrayBuffer();
+    const pages=await OMPptxRead.readPptx(JSZip,buf);
     if(!pages.length)throw new Error('スライドがありません');
+    {const z=await JSZip.loadAsync(buf);const cf=z.file('docProps/core.xml');const cx=cf?await cf.async('string'):'';const cr=(/<dc:creator>([^<]*)<\/dc:creator>/.exec(cx)||[])[1]||'';
+     if(OMPptxTool.isToolMade(cr.replace(/&amp;/g,'&')))return importToolPptx(f,buf,pages)}
     if(!pages.some(p=>p.texts.some(t=>t.str.trim())))throw Object.assign(new Error('文字がありません'),{code:'scan'});
     const {project,report}=await OMPdfManual.build(pages,{crop:OMPptxRead.cropper(pages),fileName:f.name,fonts:{...P.fonts}});
     IMP=project;const ws=(report.warnings||[]).map(w=>{const o={...w};['title','why','fix','msg','reason','todo'].forEach(k=>{if(typeof o[k]==='string')o[k]=o[k].replace(/PDF/g,'PowerPoint')});return o});IMPW=ws;
