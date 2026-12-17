@@ -53,6 +53,8 @@ div.f{margin-bottom:10px}.f .fl{display:flex;align-items:center;gap:10px;font-si
 input[type=text],input[type=time],input[type=number],select,textarea{font:inherit;border:1px solid #c8c8c8;border-radius:6px;padding:6px 8px;width:100%;background:#fff}
 textarea{min-height:120px;line-height:1.6;font-size:12.5px}
 textarea.tall{min-height:340px}
+.rta{font:inherit;font-size:12.5px;line-height:1.6;border:1px solid #c8c8c8;border-radius:6px;padding:6px 8px;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;max-height:520px;overflow:auto;resize:vertical;outline:none}.rta:focus{border-color:#7a9cc6;box-shadow:0 0 0 2px rgba(45,95,158,.15)}.rta.tall{min-height:340px;max-height:none}.rta b{font-weight:700}.rta b.rd{color:var(--red)}
+
 .row{display:flex;gap:10px;align-items:flex-start}
 .row>*{flex:1}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -478,7 +480,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.17-175</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.17-176</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -36496,21 +36498,55 @@ function renderSecEd(){
   $('#secGroup').onchange=e=>{s.group=e.target.value;save();renderManual()};
   if($('#secPages'))$('#secPages').oninput=e=>{s.pages=Math.max(1,Number(e.target.value)||1);save()};
   if($('#secAuto'))$('#secAuto').onchange=e=>{s.pages=e.target.checked?'auto':1;save();renderSecEd()};
-  $$('#secEd textarea[data-b]').forEach(t=>{t.oninput=()=>{d.blocks[+t.dataset.b][t.dataset.f]=t.value;save()};t.onfocus=()=>lastTA=t});
-  $$('#secEd textarea[data-f]:not([data-b])').forEach(t=>{t.oninput=()=>{d[t.dataset.f]=t.value;save()};t.onfocus=()=>lastTA=t});
+  $$('#secEd .rta').forEach(rtaBind);
+  $$('#secEd textarea[data-b],#secEd .rta[data-b]').forEach(t=>{t.oninput=()=>{d.blocks[+t.dataset.b][t.dataset.f]=t.value;save()};t.onfocus=()=>lastTA=t});
+  $$('#secEd textarea[data-f]:not([data-b]),#secEd .rta[data-f]:not([data-b])').forEach(t=>{t.oninput=()=>{d[t.dataset.f]=t.value;save()};t.onfocus=()=>lastTA=t});
   setTimeout(secCrops,0);
 }
 let lastTA=null;
+// ---------- 文章の入力欄：**太字** を記号なしの太字で見せる ----------
+function rtaHtml(v){return esc(v).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/!!(.+?)!!/g,'<b class="rd">$1</b>')+'<br data-end="1">'}
+function rtaVal(el){
+  const walk=(n)=>{let o='';n.childNodes.forEach(c=>{
+    if(c.nodeType===3)o+=c.nodeValue;
+    else if(c.nodeName==='BR'){if(!c.dataset.end)o+='\n'}
+    else if(c.nodeName==='B'||c.nodeName==='STRONG'){const m=c.classList.contains('rd')?'!!':'**';const t=walk(c);o+=t.split('\n').map(x=>x.trim()?m+x+m:x).join('\n')}
+    else if(c.nodeName==='DIV'||c.nodeName==='P'){if(o&&!o.endsWith('\n'))o+='\n';o+=walk(c)}
+    else o+=walk(c)});return o};
+  return walk(el).replace(/\u00a0/g,' ').replace(/\*\*\*\*/g,'').replace(/!!!!/g,'');
+}
+function rtaBind(el){
+  if(el._rta)return;el._rta=1;
+  Object.defineProperty(el,'value',{get(){return rtaVal(el)},set(v){el.innerHTML=rtaHtml(v)},configurable:true});
+  const ins=(txt)=>{const sl=getSelection();if(!sl.rangeCount)return;const r=sl.getRangeAt(0);r.deleteContents();const n=document.createTextNode(txt);r.insertNode(n);const c=document.createRange();c.setStartAfter(n);c.collapse(true);sl.removeAllRanges();sl.addRange(c);el.dispatchEvent(new Event('input',{bubbles:true}))};
+  el.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&!e.isComposing){e.preventDefault();ins('\n');return}
+    if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='b'){e.preventDefault();rtaBold(el)}
+  });
+  el.addEventListener('paste',e=>{const t=(e.clipboardData||{}).getData&&e.clipboardData.getData('text/plain');if(t==null)return;e.preventDefault();ins(t.replace(/\r\n?/g,'\n'))});
+  el.addEventListener('blur',()=>{const v=rtaVal(el);if(/\*\*.+?\*\*|!!.+?!!/.test(el.textContent))el.innerHTML=rtaHtml(v)});
+}
+function rtaBold(el){const sl=getSelection();if(!sl.rangeCount)return;const r=sl.getRangeAt(0);if(!el.contains(r.commonAncestorContainer))return;
+  const inB=(n)=>{while(n&&n!==el){if(n.nodeName==='B')return n;n=n.parentNode}return null};
+  const b=inB(r.startContainer);
+  if(b&&b===inB(r.endContainer)){const p=b.parentNode;while(b.firstChild)p.insertBefore(b.firstChild,b);p.removeChild(b)}
+  else if(!r.collapsed){const f=r.extractContents();f.querySelectorAll('b').forEach(x=>{while(x.firstChild)x.parentNode.insertBefore(x.firstChild,x);x.remove()});const nb=document.createElement('b');nb.appendChild(f);r.insertNode(nb);sl.selectAllChildren(nb)}
+  el.dispatchEvent(new Event('input',{bubbles:true}))}
+
 function textField(f,v,tall,bi){
   const sel=bi==null?`[data-f="${f}"]:not([data-b])`:`[data-f="${f}"][data-b="${bi}"]`;
   return `<div class="snips">${OMTpl.SNIPPETS.map((x,i)=>`<button onmousedown="event.preventDefault()" onclick="insSnip(${i},'${esc(sel)}')">＋${esc(x.label)}</button>`).join('')}</div>
-  <textarea data-f="${f}" ${bi!=null?`data-b="${bi}"`:''} class="${tall?'tall':''}" style="${bi!=null?`height:${Math.min(520,Math.max(90,(String(v||'').split('\n').length+1)*21))}px`:''}">${esc(v||'')}</textarea><div class="varline">${varLine(v)}</div>`;
+  <div class="rta ${tall?'tall':''}" contenteditable="plaintext-only" spellcheck="false" data-f="${f}" ${bi!=null?`data-b="${bi}"`:''}>${rtaHtml(v||'')}</div><div class="varline">${varLine(v)}</div>`;
 }
 // 文章の {{名前}} に何が入るかを、入力欄のすぐ下に表示
 function varLine(t){const ks=[...new Set((String(t||'').match(/\{\{([^}]+)\}\}/g)||[]).map(x=>x.slice(2,-2)))];if(!ks.length)return '';const V=OMGen.vars(P);
   return '差し込み：'+ks.map(k=>k in V&&V[k]!==''?`<span class="vok">{{${esc(k)}}} → <b>${esc(V[k])}</b></span>`:`<span class="vng" title="基本情報の「共通項目」に同じ名前の項目がありません">{{${esc(k)}}} → ${k in V?'内容が空です':'共通項目にありません'}</span>`).join('')}
-document.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('textarea[data-f]')){const n=t.nextElementSibling;if(n&&n.classList.contains('varline'))n.innerHTML=varLine(t.value)}});
-function insSnip(i,sel){const t=$('#secEd textarea'+sel);const txt=OMTpl.SNIPPETS[i].text;
+document.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('textarea[data-f],.rta[data-f]')){const n=t.nextElementSibling;if(n&&n.classList.contains('varline'))n.innerHTML=varLine(t.value)}});
+function insSnip(i,sel){const t=$('#secEd .rta'+sel)||$('#secEd textarea'+sel);const txt=OMTpl.SNIPPETS[i].text;
+  if(t&&t.classList.contains('rta')){t.focus();const sl=getSelection();let r=sl.rangeCount&&t.contains(sl.getRangeAt(0).startContainer)?sl.getRangeAt(0):null;if(!r){r=document.createRange();const e=t.querySelector('br[data-end]');if(e)r.setStartBefore(e);else{r.selectNodeContents(t);r.collapse(false)}}
+    const pr=document.createRange();pr.selectNodeContents(t);pr.setEnd(r.startContainer,r.startOffset);const pre=pr.toString();const po=document.createRange();po.selectNodeContents(t);po.setStart(r.endContainer,r.endOffset);const post=po.toString();
+    r.deleteContents();{let n=r.startContainer;while(n&&n!==t){if(n.nodeName==='B'){r.setStartAfter(n);r.collapse(true);break}n=n.parentNode}}const tmp=document.createElement('span');tmp.innerHTML=rtaHtml((pre&&!pre.endsWith('\n')?'\n':'')+txt+(post&&!post.startsWith('\n')?'\n':'')).replace(/<br data-end="1">$/,'');const fr=document.createDocumentFragment();let last=null;while(tmp.firstChild){last=tmp.firstChild;fr.appendChild(last)}r.insertNode(fr);
+    if(last){const c=document.createRange();c.setStartAfter(last);c.collapse(true);sl.removeAllRanges();sl.addRange(c)}t.dispatchEvent(new Event('input',{bubbles:true}));return}
   const a=t.selectionStart??t.value.length,b=t.selectionEnd??a;const pre=t.value.slice(0,a),post=t.value.slice(b);
   const add=(pre&&!pre.endsWith('\n')?'\n':'')+txt+(post&&!post.startsWith('\n')?'\n':'');t.value=pre+add+post;t.selectionStart=t.selectionEnd=(pre+add).length;t.focus();t.dispatchEvent(new Event('input'))}
 function tableEditor(d,bi=null){
@@ -36890,7 +36926,7 @@ function renderHelp(){
   <tr><td><code>□ 確認項目</code></td><td>チェックボックス付き（チェックリスト用）</td></tr>
   <tr><td><code>※ 注記</code></td><td>小さめ・グレーの注記</td></tr>
   <tr><td><code>!行全体を赤字</code></td><td>行頭に「!」で、その行を赤字・太字（禁止事項など）</td></tr>
-  <tr><td><code>**太字**</code></td><td>文中の一部を太字</td></tr>
+  <tr><td><code>**太字**</code></td><td>文中の一部を太字</td></tr><tr><td><code>⌘B</code></td><td>入力欄で文字を選んで押すと太字・もう一度で解除</td></tr>
   <tr><td><code>!!赤字!!</code></td><td>文中の一部を赤字・太字</td></tr>
   <tr><td><code>%行全体を小さくグレー</code></td><td>行頭に「%」で、補足・翻訳文などを小さめのグレーに</td></tr>
   <tr><td><code>[#1F4E79]色付き[/]</code></td><td>文中の一部を指定色に（会場状態・スクリーン表示などの指示行）</td></tr>
