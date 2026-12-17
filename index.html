@@ -53,6 +53,7 @@ div.f{margin-bottom:10px}.f .fl{display:flex;align-items:center;gap:10px;font-si
 input[type=text],input[type=time],input[type=number],select,textarea{font:inherit;border:1px solid #c8c8c8;border-radius:6px;padding:6px 8px;width:100%;background:#fff}
 textarea{min-height:120px;line-height:1.6;font-size:12.5px}
 textarea.tall{min-height:340px}
+.numprov{color:#9a9a9a}
 .rta{font:inherit;font-size:12.5px;line-height:1.6;border:1px solid #c8c8c8;border-radius:6px;padding:6px 8px;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;max-height:520px;overflow:auto;resize:vertical;outline:none}.rta:focus{border-color:#7a9cc6;box-shadow:0 0 0 2px rgba(45,95,158,.15)}.rta.tall{min-height:340px;max-height:none}.rta b{font-weight:700}.rta b.rd{color:var(--red)}
 
 .row{display:flex;gap:10px;align-items:flex-start}
@@ -480,7 +481,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.17-177</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.17-178</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -36566,7 +36567,7 @@ function tableEditor(d,bi=null){
   if(SEQ>=0){let n=0,ch=false;(d.rows||[]).forEach(r=>{const has=r.some((v,i)=>i!==SEQ&&!(d.columns[i]||{}).cat&&v&&(typeof v==='object'?v.dataUrl:String(v).trim()));const nv=has?String(++n):'';if((r[SEQ]||'')!==nv){r[SEQ]=nv;ch=true}});if(ch)setTimeout(save,0)}
   if((d.columns||[])[0]&&d.columns[0].manual&&d.columns[0].name==='No.'&&(d.rows||[]).every(r=>/^[①-⑳\d]*$/.test(String(r[0]||'')))){d.columns.shift();(d.rows||[]).forEach(r=>r.shift());d.num=true;setTimeout(save,0)}
   if(d.listStyle==null&&(d.columns||[]).length>=2&&d.columns[0].name==='エリア'&&d.columns[d.columns.length-1].name==='内容'){d.listStyle=true;setTimeout(save,0)}
-  const NUMS=d.num?edNums(d):[];
+  const NUMS=d.num?edNums(d):[];const SQP=SEQ>=0?seqProv(d,SEQ):[];
   const core=`${opts}${vopt}
   <div class="impbar"><button class="sm" onclick="openImp(${bi})">📥 Excel・スプレッドシートから取り込む</button><span class="hint">すでに作ってあるリストを読み込んで、この表を埋めます</span></div>
   <div class="hint" style="margin-bottom:6px">${d.vertical?'列名（縦の表では各列の幅は自動でそろいます。写真は上の「写真の大きさ」で変えられます）':'列名・幅の比率・揃え（下の入力欄は、書き出しと同じ幅の比率で並びます）'}</div>
@@ -36576,7 +36577,7 @@ function tableEditor(d,bi=null){
     <button class="ghost sm" ${k===0?'disabled':''} onclick="tblCol(${k},'left',${bi})" title="この列を左へ">◀</button><button class="ghost sm" ${k===cols.length-1?'disabled':''} onclick="tblCol(${k},'right',${bi})" title="この列を右へ">▶</button><button class="ghost sm" onclick="tblCol(${k},'del',${bi})">×</button></div>${c.cat?'<span class="imgcol hint">色分けの区分</span>':`<label class="imgcol" title="この列のマスに画像を入れる"><input type="checkbox" ${c.img?'checked':''} onchange="${T}.columns[${k}].img=this.checked;save();renderSecEd()"> 画像の列</label>`}</div>`).join('')}<div class="colcard"><button class="sm" onclick="tblCol(0,'add',${bi})">＋列</button></div></div>
   <hr style="border:none;border-top:1px solid #eee;margin:10px 0">
   <table class="ed edfix">${edCols(d,d.num?4:0,7)}<tr>${d.num?'<th class="ednum">No.</th>':''}${cols.map(c=>`<th>${esc(c.name)}</th>`).join('')}<th></th></tr>
-  ${rows.map((r,ri)=>`<tr data-dnd="tbl" data-i="${ri}" data-a="${bi}">${d.num?`<td class="ednum">${NUMS[ri]}</td>`:''}${cols.map((c,k)=>k===SEQ?`<td class="ednum" title="自動で連番が入ります">${esc(r[k]||'')}</td>`:c.cat?catCell(d,r[k],T,ri,k):c.img?`<td>${tcImg(r[k],T,ri,k,bi)}</td>`:LINKCOL(d,bi).includes(k)?`<td><div class="linked" title="関係者・スタッフリストと連動しています。上の表で入れる人を選んでください">${esc(r[k]||'')||'<span class="hint">（なし）</span>'}</div></td>`:`<td><textarea oninput="${T}.rows[${ri}][${k}]=this.value;save()">${esc(r[k]||'')}</textarea></td>`).join('')}
+  ${rows.map((r,ri)=>`<tr data-dnd="tbl" data-i="${ri}" data-a="${bi}">${d.num?`<td class="ednum">${numHtml(NUMS[ri])}</td>`:''}${cols.map((c,k)=>k===SEQ?`<td class="ednum" title="自動で連番が入ります">${r[k]?esc(r[k]):numHtml(SQP[ri])}</td>`:c.cat?catCell(d,r[k],T,ri,k):c.img?`<td>${tcImg(r[k],T,ri,k,bi)}</td>`:LINKCOL(d,bi).includes(k)?`<td><div class="linked" title="関係者・スタッフリストと連動しています。上の表で入れる人を選んでください">${esc(r[k]||'')||'<span class="hint">（なし）</span>'}</div></td>`:`<td><textarea oninput="${T}.rows[${ri}][${k}]=this.value;save()">${esc(r[k]||'')}</textarea></td>`).join('')}
     <td class="rowops"><span class="dh" draggable="true" title="ドラッグで並べ替え">⠿</span><button class="ghost sm" title="上へ" onclick="tblRow(${ri},-1,${bi})">↑</button><button class="ghost sm" title="下へ" onclick="tblRow(${ri},1,${bi})">↓</button><button class="ghost sm" title="この行を削除" onclick="${T}.rows.splice(${ri},1);save();renderSecEd()">×</button></td></tr>`).join('')}
   </table>
   <div style="display:flex;gap:6px;margin-top:6px"><button class="sm" onclick="${T}.rows.push([]);save();renderSecEd()">＋ 行を追加</button><button class="sm" onclick="PASTE_BI=${bi};openModal('pasteModal');$('#pasteArea').value=''">Excelから貼り付け</button></div>
@@ -36796,15 +36797,21 @@ function edCols(d,lead,tail){const cols=d.columns||[];if(d.vertical)return '';co
 function edFr(tb){const cg=tb.querySelector('colgroup[data-tp]');if(!cg)return;const W=tb.clientWidth,TP=Number(cg.dataset.tp)||0;if(!W)return;cg.querySelectorAll('col[data-fr]').forEach(c=>{c.style.width=Math.floor((W-TP)*Number(c.dataset.fr))+'px'})}
 const EDFR_RO=new ResizeObserver(es=>es.forEach(e=>edFr(e.target)));
 new MutationObserver(()=>{document.querySelectorAll('table.edfix:not([data-fro])').forEach(tb=>{tb.dataset.fro=1;edFr(tb);EDFR_RO.observe(tb)})}).observe(document.documentElement,{childList:true,subtree:true});
-function edNums(d){const cols=d.columns||[],ci=cols.findIndex(c=>c.cat),cnt={};return (d.rows||[]).map(r=>{if(!r.some((v,i)=>!(cols[i]||{}).cat&&v&&(typeof v==='object'?v.dataUrl:String(v).trim())))return '';const k=ci>=0?String(r[ci]||''):'';cnt[k]=(cnt[k]||0)+1;return cnt[k]})}
+function edNums(d){const cols=d.columns||[],ci=cols.findIndex(c=>c.cat),cnt={};const rows=d.rows||[];
+  const filled=r=>r.some((v,i)=>!(cols[i]||{}).cat&&v&&(typeof v==='object'?v.dataUrl:String(v).trim()));
+  let lastF=-1;rows.forEach((r,i)=>{if(filled(r))lastF=i});
+  return rows.map((r,i)=>{const k=ci>=0?String(r[ci]||''):'';if(!filled(r)){if(i<lastF)return '';return '~'+((cnt[k]||0)+1+rows.slice(lastF+1,i).filter(x=>(ci>=0?String(x[ci]||''):'')===k).length)}cnt[k]=(cnt[k]||0)+1;return cnt[k]})}
+// 番号の表示（まだ空の、最後の行には次の番号をうすく出す）
+function numHtml(v){v=String(v==null?'':v);return v.startsWith('~')?`<span class="numprov">${esc(v.slice(1))}</span>`:esc(v)}
+function seqProv(d,SEQ){const rows=d.rows||[];let last=-1,n=0;rows.forEach((r,i)=>{if(String(r[SEQ]||'').trim()){last=i;n=Math.max(n,+r[SEQ]||0)}});return rows.map((r,i)=>i>last&&!String(r[SEQ]||'').trim()?'~'+(n+(i-last)):'')}
 // 入力した時点で番号を振り直す（空の行には番号なし）
 document.addEventListener('change',e=>{const tr=e.target.closest&&e.target.closest('tr[data-dnd="tbl"]');if(!tr)return;const tb=tr.closest('table');if(!tb||!tb.querySelector('.ednum'))return;
   const a=tr.dataset.a;let d;try{d=a===''||a==null||a==='null'?curSec().data:curSec().data.blocks[+a]}catch(x){return}if(!d)return;
   const SQ=(d.columns||[]).findIndex(c=>/^(no\.?|番号|#|ｎｏ．?)$/i.test(String(c.name||'').trim())&&!c.manual);
   if(SQ>=0){let n=0;(d.rows||[]).forEach(r=>{const has=r.some((v,i)=>i!==SQ&&!(d.columns[i]||{}).cat&&v&&(typeof v==='object'?v.dataUrl:String(v).trim()));r[SQ]=has?String(++n):''});save();
-    tb.querySelectorAll('tr[data-dnd="tbl"]').forEach(r=>{const c=r.children[SQ+(d.num?1:0)];if(c&&c.classList.contains('ednum'))c.textContent=d.rows[+r.dataset.i][SQ]||''})}
+    tb.querySelectorAll('tr[data-dnd="tbl"]').forEach(r=>{const c=r.children[SQ+(d.num?1:0)];const P2=seqProv(d,SQ);if(c&&c.classList.contains('ednum'))c.innerHTML=d.rows[+r.dataset.i][SQ]?esc(d.rows[+r.dataset.i][SQ]):numHtml(P2[+r.dataset.i])})}
   if(!d.num)return;const N=edNums(d);
-  tb.querySelectorAll('tr[data-dnd="tbl"]').forEach(r=>{const c=r.querySelector('td.ednum');if(c)c.textContent=N[+r.dataset.i]||''})});
+  tb.querySelectorAll('tr[data-dnd="tbl"]').forEach(r=>{const c=r.querySelector('td.ednum');if(c)c.innerHTML=numHtml(N[+r.dataset.i])})});
 // ---------- 画像の簡易編集（トリミング・文字入れ・回転） ----------
 let IE=null;
 function ieLoad(url){return new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ng;i.src=url})}
