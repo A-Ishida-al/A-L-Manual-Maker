@@ -474,7 +474,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.17-172</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.17-173</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -37558,7 +37558,7 @@ let REUSE_ID=null;
 async function projLock(id,on){if(!CLOUD||!isOwner())return;const x=CLIB.find(e=>e.id===id);if(!x)return;
   if(!confirm(on?`「${x.name}」をロックしますか？\nロック中は誰も編集内容を保存できなくなります。`:`「${x.name}」のロックを解除しますか？`))return;
   try{await fdb.collection('lib').doc(id).update(on?{locked:true,lockedBy:me.name||'',lockedAt:firebase.firestore.FieldValue.serverTimestamp()}:{locked:false,lockedBy:'',lockedAt:null});toast(on?'ロックしました':'ロックを解除しました')}catch(e){console.error(e);alert('変更できませんでした：'+e.message)}}
-const LK_ON='<svg viewBox="0 0 100 100" width="30" height="30"><defs><linearGradient id="lkg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2e08e"/><stop offset="1" stop-color="#a39a4e"/></linearGradient><linearGradient id="lkg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfc99c"/><stop offset="1" stop-color="#a39a4e"/></linearGradient></defs><path d="M34 46V33a16 16 0 0 1 32 0v13" fill="none" stroke="url(#lkg2)" stroke-width="8"/><rect x="17" y="44" width="66" height="44" fill="url(#lkg)"/><circle cx="50" cy="62" r="7.5" fill="#4a4b50"/><rect x="46.8" y="64" width="6.4" height="13" fill="#4a4b50"/></svg>';
+const LK_ON='<svg viewBox="0 0 100 100" width="30" height="30"><path d="M34 46V32a16 16 0 0 1 32 0v14" fill="none" stroke="#111" stroke-width="7"/><rect x="18" y="44" width="64" height="44" rx="11" fill="#111"/><circle cx="50" cy="61" r="6.5" fill="#fff"/><path d="M47.2 64 L44 76 Q43.8 77.5 45.3 77.5 H54.7 Q56.2 77.5 56 76 L52.8 64Z" fill="#fff"/></svg>';
 const LK_OFF='<svg viewBox="0 0 100 100" width="30" height="30"><path d="M64 46V21a13 13 0 0 0-26 0v1" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round"/><rect x="18" y="46" width="64" height="42" rx="11" fill="#fff" stroke="#111" stroke-width="7"/><circle cx="50" cy="61" r="6.5" fill="#111"/><path d="M47.2 64 L44 76 Q43.8 77.5 45.3 77.5 H54.7 Q56.2 77.5 56 76 L52.8 64Z" fill="#111"/></svg>';
 function dataName(p){return (p&&p.meta&&p.meta.dataName)||(p&&p.info&&p.info.eventName)||'（無題）'}
 async function libDuplicate(id){
