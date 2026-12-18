@@ -488,7 +488,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-190</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-191</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -37537,9 +37537,9 @@ document.addEventListener('change',e=>{const tr=e.target.closest&&e.target.close
 // ---------- 画像の簡易編集（トリミング・文字入れ・回転） ----------
 let IE=null;
 function ieLoad(url){return new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ng;i.src=url})}
-async function imgEdit(im,done){if(!im||!im.dataUrl)return;const base=im.orig||(im.src&&im.src.dataUrl?im.src:{dataUrl:im.dataUrl,w:im.w,h:im.h});
+async function imgEdit(im,done,mode){if(!im||!im.dataUrl)return;const base=im.orig||(im.src&&im.src.dataUrl?im.src:{dataUrl:im.dataUrl,w:im.w,h:im.h});
   const el=await ieLoad(im.dataUrl);const cv=document.createElement('canvas'),k=Math.min(1,2400/Math.max(el.naturalWidth,el.naturalHeight));cv.width=Math.round(el.naturalWidth*k);cv.height=Math.round(el.naturalHeight*k);cv.getContext('2d').drawImage(el,0,0,cv.width,cv.height);
-  IE={cv,hist:[],done,orig:{dataUrl:base.dataUrl,w:base.w,h:base.h},png:/^data:image\/png/.test(im.dataUrl),sel:null,mode:'crop'};$('#ieModal').classList.add('on');ieMode('crop');ieDraw()}
+  IE={cv,hist:[],done,orig:{dataUrl:base.dataUrl,w:base.w,h:base.h},png:/^data:image\/png/.test(im.dataUrl),sel:null,mode:mode||'crop'};$('#ieModal').classList.add('on');ieMode(mode||'crop');ieDraw()}
 function ieMode(m){IE.mode=m;$$('[data-iem]').forEach(b=>b.classList.toggle('on',b.dataset.iem===m));$('#ieOptCrop').hidden=m!=='crop';$('#ieOptText').hidden=m!=='text';IE.sel=null;$('#ieSel').hidden=true;$('#ieCv').style.cursor=m==='crop'?'crosshair':'text';if(m==='text')setTimeout(()=>$('#ieTxt').focus(),0)}
 function ieDraw(){const c=$('#ieCv'),s=IE.cv;const k=Math.min(1,1040/s.width,Math.min(innerHeight*0.62,640)/s.height);c.width=s.width;c.height=s.height;c.style.width=Math.round(s.width*k)+'px';c.style.height=Math.round(s.height*k)+'px';c.getContext('2d').drawImage(s,0,0);$('#ieUndo').disabled=!IE.hist.length}
 function iePush(){const c=document.createElement('canvas');c.width=IE.cv.width;c.height=IE.cv.height;c.getContext('2d').drawImage(IE.cv,0,0);IE.hist.push(c);if(IE.hist.length>30)IE.hist.shift()}
@@ -37571,7 +37571,12 @@ function ieCropApply(){const s=IE.sel;if(!s){toast('画像の上をドラッグ�
 function ieSave(){const c=IE.cv,url=c.toDataURL(IE.png&&c.width*c.height<1500000?'image/png':'image/jpeg',0.92);IE.done({dataUrl:url,w:c.width,h:c.height,orig:IE.orig});$('#ieModal').classList.remove('on');IE=null;toast('画像を保存しました')}
 // 表のマス／画像ブロックから開く
 function tcEdit(at,j=0){const v=tcCell(at),its=tcItems(v).slice();if(!its[j])return;imgEdit(its[j],n=>{its[j]=n;tcSetItems(at,its)})}
-function blkImgEdit(bi,k){const arr=curSec().data.blocks[bi].images,im=arr[k];imgEdit(im,n=>{const keep={};['slot','cap','solo','lay'].forEach(x=>{if(im[x]!=null)keep[x]=im[x]});arr[k]={...n,...keep};save();renderSecEd()})}
+function blkImgEdit(bi,k,mode){const b=curSec().data.blocks[bi],arr=b.images,im=arr[k];imgEdit(im,n=>{const keep={};['slot','cap','solo'].forEach(x=>{if(im[x]!=null)keep[x]=im[x]});
+  // 切り抜いて形が変わったら、その段の枠を新しい形に合わせて組み直す
+  const ch=Math.abs((n.w/n.h)-(im.w/im.h))>0.01;
+  if(!ch&&im.lay)keep.lay=im.lay;
+  if(ch){try{OMGen.imgLayout(b).forEach(({idx})=>{if(idx.includes(k)&&arr[idx[0]])delete arr[idx[0]].lay})}catch(e){}}
+  arr[k]={...n,...keep};save();renderSecEd()},mode)}
 // 表の色分け（区分の列：配布物／物販など）
 const CAT_DEF=()=>[{name:'配布物',color:'blue'},{name:'物販',color:'pink'}];
 function catOn(T,on){const cols=T.columns=T.columns||[];const ci=cols.findIndex(c=>c.cat);
@@ -38751,7 +38756,7 @@ function imgTile(im,key,k,a,arr){
   if(im.slot&&!im.dataUrl)return `<div class="im slotTile" draggable="true" data-dnd="${key}" data-i="${k}" data-axis="x" ${a!==''?`data-a="${a}"`:''} data-slotarr="${arr}" data-k="${k}" title="クリックしてから ⌘V でスクリーンショットを貼り付け／画像ファイルをドラッグ">
     <div class="slotBox"><b>〔画像：${esc(im.slot===true?'差し替え':im.slot)}〕</b><small>クリックして ⌘V で貼り付け<br>または画像・PDFをここにドラッグ</small></div>
     <div class="imops"><label class="btnl">画像を選ぶ<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="imgReplace(${arr},${k},this)"></label><button class="sm" onclick="if(confirm('この画像枠を削除しますか？')){${arr}.splice(${k},1);save();reImgs()}">枠を削除</button></div></div>`;
-  return `<div class="im" draggable="true" data-dnd="${key}" data-i="${k}" data-axis="x" ${a!==''?`data-a="${a}"`:''}><img src="${im.dataUrl}" draggable="false">${im.slot?`<div class="slotCap">${esc(im.slot===true?'':im.slot)}</div>`:''}<div class="imops">${key==='bimg'?`<button class="sm" onclick="openCrop(${a},${k})">トリミング</button>`:''}<label class="sm btnl">差し替え<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="imgReplace(${arr},${k},this)"></label><button class="sm" onclick="if(confirm('この画像を削除しますか？')){${arr}.splice(${k},1);save();reImgs()}">削除</button>${key==='bimg'?`<span class="mv"><button class="ghost sm" ${k===0?'disabled':''} onclick="imgMv(${a},${k},-1)" title="前へ">◀</button><button class="ghost sm" onclick="imgMv(${a},${k},1)" title="後ろへ">▶</button></span>`:''}</div></div>`}
+  return `<div class="im" draggable="true" data-dnd="${key}" data-i="${k}" data-axis="x" ${a!==''?`data-a="${a}"`:''}><img src="${im.dataUrl}" draggable="false">${im.slot?`<div class="slotCap">${esc(im.slot===true?'':im.slot)}</div>`:''}<div class="imops">${key==='bimg'?`<button class="sm" onclick="blkImgEdit(${a},${k},'crop')" title="画像の一部を囲んで切り抜く">トリミング</button><button class="sm" onclick="openCrop(${a},${k})" title="枠の中で画像の位置と大きさを調整">位置調整</button>`:''}<label class="sm btnl">差し替え<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="imgReplace(${arr},${k},this)"></label><button class="sm" onclick="if(confirm('この画像を削除しますか？')){${arr}.splice(${k},1);save();reImgs()}">削除</button>${key==='bimg'?`<span class="mv"><button class="ghost sm" ${k===0?'disabled':''} onclick="imgMv(${a},${k},-1)" title="前へ">◀</button><button class="ghost sm" onclick="imgMv(${a},${k},1)" title="後ろへ">▶</button></span>`:''}</div></div>`}
 function ovImgOK(r){return /集合/.test(r.label||'')||(r.images||[]).length>0}
 async function ovAddImgs(i,inp){const r=P.info.overview[i];r.images=r.images||[];for(const f of inp.files){try{r.images.push(...await readImages(f))}catch(e){console.error('[OMG img]',e);toast(readErrMsg(e,''))}}save();render();toast('画像を追加しました')}
 function reImgs(){if(TAB==='manual')renderSecEd();else render()}
@@ -39083,7 +39088,7 @@ function layCell(b,bi,k,w,n){const im=b.images[k],arr=`curSec().data.blocks[${bi
   const body=im.slot&&!im.dataUrl?`<div class="slotBox"><b>〔画像：${esc(im.slot===true?'差し替え':im.slot)}〕</b><small>クリックして ⌘V で貼り付け<br>または画像・PDFをここにドラッグ</small></div>`:`<img src="${im.dataUrl}" draggable="false">`;
   return `<div class="im lcell ${im.slot&&!im.dataUrl?'slotTile':''}" style="width:${w}px" draggable="true" data-dnd="bimg" data-i="${k}" data-axis="x" data-a="${bi}" ${im.slot&&!im.dataUrl?`data-slotarr="${arr}" data-k="${k}"`:''}>${body}
     ${im.slot&&im.dataUrl&&im.slot!==true?`<div class="slotCap">${esc(im.slot)}</div>`:''}
-    <div class="lops">${im.dataUrl?`<button class="sm" onclick="openCrop(${bi},${k})">トリミング</button>`:''}${im.dataUrl?`<button class="sm" onclick="blkImgEdit(${bi},${k})" title="文字を入れる・切り抜く">編集</button><button class="sm" onclick="blkTrim(${bi},${k})" title="図面のまわりの白い余白を自動で切り取る">余白カット</button>`:''}${im.dataUrl?`<button class="sm" onclick="imgRot(${bi},${k})" title="横長の図を縦向きにすると、縦長のページいっぱいに大きく入ります">↻ 90°回転</button>`:''}<label class="sm btnl">${im.dataUrl?'差し替え':'画像を選ぶ'}<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="imgReplace(${arr},${k},this)"></label><button class="sm" onclick="if(confirm('この画像を削除しますか？')){${arr}.splice(${k},1);save();reImgs()}">削除</button>
+    <div class="lops">${im.dataUrl?`<button class="sm" onclick="blkImgEdit(${bi},${k},'crop')" title="画像の一部を囲んで切り抜く">トリミング</button><button class="sm" onclick="openCrop(${bi},${k})" title="枠の中で画像の位置と大きさを調整">位置調整</button>`:''}${im.dataUrl?`<button class="sm" onclick="blkImgEdit(${bi},${k},'text')" title="画像に文字を入れる">文字入れ</button><button class="sm" onclick="blkTrim(${bi},${k})" title="図面のまわりの白い余白を自動で切り取る">余白カット</button>`:''}${im.dataUrl?`<button class="sm" onclick="imgRot(${bi},${k})" title="横長の図を縦向きにすると、縦長のページいっぱいに大きく入ります">↻ 90°回転</button>`:''}<label class="sm btnl">${im.dataUrl?'差し替え':'画像を選ぶ'}<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="imgReplace(${arr},${k},this)"></label><button class="sm" onclick="if(confirm('この画像を削除しますか？')){${arr}.splice(${k},1);save();reImgs()}">削除</button>
     ${b.stack?'':`<button class="sm" onclick="laySolo(${bi},${k})">${n===2?'1段に1枚にする':'横に並べる'}</button>`}<button class="sm" ${k===0?'disabled':''} onclick="imgMv(${bi},${k},-1)" title="前へ">◀</button><button class="sm" ${k===b.images.length-1?'disabled':''} onclick="imgMv(${bi},${k},1)" title="後ろへ">▶</button></div></div>`}
 // 画像を90°回転（横長の平面図を縦にして大きく入れる）
 async function imgRot(bi,k){const arr=curSec().data.blocks[bi].images,im=arr[k],src=imgSrc(im);
