@@ -55,7 +55,7 @@ textarea{min-height:120px;line-height:1.6;font-size:12.5px}
 textarea.tall{min-height:340px}
 .numprov{color:#9a9a9a}
 .rta.cell{min-height:30px;max-height:none;resize:none;padding:4px 6px;font-size:12px;line-height:1.45;border-radius:4px}
-.rta{font:inherit;font-size:12.5px;line-height:1.6;border:1px solid #c8c8c8;border-radius:6px;padding:6px 8px;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;max-height:520px;overflow:auto;resize:vertical;outline:none}.rta:focus{border-color:#7a9cc6;box-shadow:0 0 0 2px rgba(45,95,158,.15)}.rta.tall{min-height:340px;max-height:none}.rta b{font-weight:700}.rta b.rd{color:var(--red)}
+.rta{font:inherit;font-family:var(--docfont,inherit);font-size:12.5px;line-height:1.6;border:1px solid #c8c8c8;border-radius:6px;padding:6px 8px;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;max-height:520px;overflow:auto;resize:vertical;outline:none}.rta:focus{border-color:#7a9cc6;box-shadow:0 0 0 2px rgba(45,95,158,.15)}.rta.tall{min-height:340px;max-height:none}.rta b{font-weight:700}.rta b.rd{color:var(--red)}
 
 .row{display:flex;gap:10px;align-items:flex-start}
 .row>*{flex:1}
@@ -374,7 +374,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 .ovAdded>td{background:#FFF8DC}.ovwarn{margin-top:6px;padding:6px 8px;border:1px solid #E8C96A;background:#FFF3C4;border-radius:6px;font-size:12px;line-height:1.6;color:#6b5200;display:flex;gap:8px;align-items:flex-start}.ovwarn button{flex:none}
 .fixnote{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 14px;padding:10px 14px;border:1px solid #c9d6ea;background:#eef3fa;border-radius:10px;font-size:13px}.fixnote span{color:#555}.fixnote button{margin-left:auto}
 #main .card input:disabled,#main .card textarea:disabled{background:#f4f4f4;color:#555}
-.rpal{display:inline-flex;align-items:center;gap:3px;margin-left:14px;padding:3px 8px;border:1px solid #e3e3e3;border-radius:8px;background:#fafafa;font-weight:400;vertical-align:middle}.rpal .rpl{font-size:11px;color:#777;margin:0 2px 0 6px}.rpal .rpl:first-child{margin-left:0}.rpal .sw{width:22px;height:22px;padding:0;border:1px solid #d0d0d0;border-radius:5px;background:#fff;font-weight:700;font-size:13px;line-height:20px;cursor:pointer}.rpal .sw:hover{border-color:#555}.rpal .sw.x{color:#999;font-weight:400}.rpal .sw.dp{display:inline-flex;align-items:center;justify-content:center;color:#555}
+.rpal{display:inline-flex;align-items:center;gap:3px;margin-left:14px;padding:3px 8px;border:1px solid #e3e3e3;border-radius:8px;background:#fafafa;font-weight:400;vertical-align:middle}.rpal .rpl{font-size:11px;color:#777;margin:0 2px 0 6px}.rpal .rpl:first-child{margin-left:0}.rpal .sw{width:22px;height:22px;padding:0;border:1px solid #d0d0d0;border-radius:5px;background:#fff;font-weight:700;font-size:13px;line-height:20px;cursor:pointer}.rpal .sw:hover{border-color:#555}.rpal .sw.x{color:#999;font-weight:400}.rpal .sw.sz{display:inline-flex;align-items:center;justify-content:center;font-weight:700}.rpal .sw.dp{display:inline-flex;align-items:center;justify-content:center;color:#555}
 .bdg.lockb{display:inline-flex;align-items:center;gap:4px;background:#222;color:#fff;margin-left:10px;vertical-align:middle;font-size:11px}
 .pgrp{margin-top:10px}.pgrp>b{font-size:12px;color:var(--sub)}.pall{float:right;font-size:12px}.pall a{color:var(--c-blu);cursor:pointer}
 .plist{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:6px;max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
@@ -489,7 +489,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-196</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-197</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31705,21 +31705,21 @@ MAX: 9026 };
 
     // ---------- 基本部品 ----------
     function R(text, o = {}) {
-      return new TextRun({
+      return Object.assign(new TextRun({
         text: String(text), font: FONT, size: Math.round((o.size || BASE) * 2),
         bold: !!o.bold, color: o.color || undefined, break: o.br ? 1 : undefined,
         highlight: o.hl ? 'yellow' : undefined, shading: o.bg ? { type: ShadingType.CLEAR, color: 'auto', fill: o.bg } : undefined, underline: o.ul ? { type: 'single' } : undefined,
         characterSpacing: o.spacing || undefined,
-      });
+      }), { __sz: o.size || BASE });
     }
     function inlineRuns(text, o = {}) {
       const out = [];
       // [#文字色]…[/]・[bg#背景色]…[/]・[#文字色 bg#背景色]…[/]
-      String(text).split(/(\[(?=#|bg#)(?:#[0-9A-Fa-f]{6})?\s?(?:bg#[0-9A-Fa-f]{6})?\][\s\S]*?\[\/\])/).forEach((part) => {
+      String(text).split(/(\[(?=#|bg#|sz\d)(?:#[0-9A-Fa-f]{6})?\s?(?:bg#[0-9A-Fa-f]{6})?\s?(?:sz\d{2,3})?\][\s\S]*?\[\/\])/).forEach((part) => {
         if (!part) return;
-        const cm = /^\[(?=#|bg#)(?:#([0-9A-Fa-f]{6}))?\s?(?:bg#([0-9A-Fa-f]{6}))?\]([\s\S]*?)\[\/\]$/.exec(part);
-        const oo = cm ? { ...o, ...(cm[1] ? { color: cm[1].toUpperCase() } : {}), ...(cm[2] ? { bg: cm[2].toUpperCase() } : {}) } : o;
-        const body = cm ? cm[3] : part;
+        const cm = /^\[(?=#|bg#|sz\d)(?:#([0-9A-Fa-f]{6}))?\s?(?:bg#([0-9A-Fa-f]{6}))?\s?(?:sz(\d{2,3}))?\]([\s\S]*?)\[\/\]$/.exec(part);
+        const oo = cm ? { ...o, ...(cm[1] ? { color: cm[1].toUpperCase() } : {}), ...(cm[2] ? { bg: cm[2].toUpperCase() } : {}), ...(cm[3] ? { size: Math.round((o.size || BASE) * (+cm[3]) / 50) / 2 } : {}) } : o;
+        const body = cm ? cm[4] : part;
         body.split(/(\*\*[^*]+\*\*|!![^!]+!!|〔[^〕\n]*〕)/).forEach((tok) => {
           if (!tok) return;
           if (tok.startsWith('〔') && tok.endsWith('〕')) { out.push(R(tok, { ...oo, hl: true })); return; }
@@ -31733,10 +31733,14 @@ MAX: 9026 };
     }
     function P(children, o = {}) {
       const size = o.size || BASE;
+      const kids = Array.isArray(children) ? children : [children];
+      // 部分的に大きくした文字があれば、その行の高さも広げる
+      const mx = Math.max(0, ...kids.map((k) => (k && k.__sz) || 0));
+      let line = o.line || lineOf(size); if (mx > size + 0.1) line = Math.round(line * mx / size);
       return new Paragraph({
-        children: Array.isArray(children) ? children : [children],
+        children: kids,
         alignment: o.align || AlignmentType.LEFT,
-        spacing: { before: o.before || 0, after: o.after || 0, line: o.line || lineOf(size), lineRule: 'exact' },
+        spacing: { before: o.before || 0, after: o.after || 0, line, lineRule: 'exact' },
         indent: o.indent,
         keepNext: o.keepNext,
         border: o.border,
@@ -31808,9 +31812,9 @@ MAX: 9026 };
       if (/^[0-9０-９]{1,2}[\.．)）]\s?/.test(t) || /^[アイウエオカキクケコ]\.\s/.test(t)) return [P(inlineRuns(t, { size }), { size, indent: { left: 280, hanging: 280 } })];
       if (/^[①-⑳○×◯]/.test(t)) return [P(inlineRuns(t, { size }), { size, indent: { left: 240, hanging: 240 } })];
       if (/^※/.test(t)) return [P(inlineRuns(t, { size: size - 0.5, color: GRAY }), { size: size - 0.5, indent: { left: 200, hanging: 200 } })];
-      // 先頭の全角スペースはインデントとして扱う
-      const ind = (line.match(/^[　 ]+/) || [''])[0].length;
-      return [P(inlineRuns(t, { size }), { size, indent: ind ? { left: ind * 100 } : undefined })];
+      // 先頭の空白は、入力したとおりの空白のまま出す（編集画面と同じ位置にそろう）
+      const lead = (line.match(/^[　 ]+/) || [''])[0];
+      return [P(inlineRuns(lead + t, { size }), { size })];
     }
     function redBox(title, lines, size) {
       const kids = [];
@@ -32503,7 +32507,7 @@ MAX: 9026 };
     function textH(body, size = BASE) {
       const per = Math.max(10, Math.floor(CW / (size * 20)));
       return String(body || '').split('\n').reduce((h, l) => {
-        const t = l.replace(/\[(?=#|bg#)(?:#[0-9A-Fa-f]{6})?\s?(?:bg#[0-9A-Fa-f]{6})?\]|\[\/\]|\*\*|!!/g, '');
+        const t = l.replace(/\[(?=#|bg#|sz\d)(?:#[0-9A-Fa-f]{6})?\s?(?:bg#[0-9A-Fa-f]{6})?\s?(?:sz\d{2,3})?\]|\[\/\]|\*\*|!!/g, '');
         if (!t.trim()) return h + lineOf(size) * 0.5;
         if (/^■/.test(t.trim())) return h + lineOf(size + 1.5) + 190;
         return h + Math.ceil(t.length / per) * lineOf(size);
@@ -34096,7 +34100,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   const toMin = (t) => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
   const toHM = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
   const argb = (hex) => 'FF' + String(hex || 'FFFFFF').replace('#', '').toUpperCase();
-  const plain = (s) => String(s || '').replace(/\[(?=#|bg#)(?:#[0-9A-Fa-f]{6})?\s?(?:bg#[0-9A-Fa-f]{6})?\]|\[\/\]|\*\*|!!/g, '').replace(/^[!%]/gm, '');
+  const plain = (s) => String(s || '').replace(/\[(?=#|bg#|sz\d)(?:#[0-9A-Fa-f]{6})?\s?(?:bg#[0-9A-Fa-f]{6})?\s?(?:sz\d{2,3})?\]|\[\/\]|\*\*|!!/g, '').replace(/^[!%]/gm, '');
 
   function build(ExcelJS, project, opts = {}) {
     const PALETTE_DEF = { yellow: 'FFF2A8', beige: 'FCE4C4', blue: 'DCE9F7', green: 'E2EFD9', pink: 'F9DCE8', purple: 'E8E0F3', gray: 'E7E6E6', red: 'FFD7D7', white: 'FFFFFF' };
@@ -36044,7 +36048,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if (extra.length) P.palette = [...Object.entries({ yellow: 'FFF2A8', beige: 'FCE4C4', blue: 'DCE9F7', green: 'E2EFD9', pink: 'F9DCE8', purple: 'E8E0F3', gray: 'E7E6E6', red: 'FFD7D7', white: 'FFFFFF' }).map(([key, fill]) => ({ key, fill, name: { yellow: '黄', beige: 'ベージュ', blue: '水色', green: '緑', pink: 'ピンク', purple: '紫', gray: 'グレー', red: '赤', white: '白' }[key], label: '' })), ...extra.map((e, i) => ({ ...e, name: '追加色' + (i + 1) }))];
     // 共通項目（主催・会場など）を実施概要から
     const ovv = (re) => (P.info.overview.find((r) => re.test(r.label)) || {}).value || '';
-    const strip = (s) => String(s || '').replace(/\*\*|!!|\[(?=#|bg#)(?:#[0-9A-Fa-f]{6})?\s?(?:bg#[0-9A-Fa-f]{6})?\]|\[\/\]/g, '');
+    const strip = (s) => String(s || '').replace(/\*\*|!!|\[(?=#|bg#|sz\d)(?:#[0-9A-Fa-f]{6})?\s?(?:bg#[0-9A-Fa-f]{6})?\s?(?:sz\d{2,3})?\]|\[\/\]/g, '');
     const name = strip(ovv(/^名称/)).split('\n').map((s) => s.trim()).filter(Boolean);
     if (name.length) { const pm = /^【(.+)】$/.exec(name[0]); if (pm && name[1]) { P.info.promoName = pm[1].trim(); P.info.eventName = name[1].trim(); } else P.info.eventName = name.slice(0, 2).join('').replace(/\s+/g, ' ').trim(); }
     const setVar = (k, v) => { const x = P.info.vars.find((y) => y.key === k); if (x && v) x.value = v; };
@@ -37198,7 +37202,9 @@ function renderManual(){
   const li=$('.seclist .items');if(li)li.scrollTop=_ls;
 }
 function curSec(){return P.sections.find(s=>s.id===SEL)}
-function renderSecEd(){
+// 文章の入力欄は、書き出しと同じ書体で表示する（空白の幅・字の並びがプレビューと同じになる）
+function docFontVar(){try{const ja=(P.fonts&&P.fonts.ja)||'',en=(P.fonts&&P.fonts.en)||'';const fam=[en&&en!=='same'?en:ja,ja].filter(Boolean).map(f=>`"${f}"`).join(',');document.documentElement.style.setProperty('--docfont',fam?fam+',"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif':'inherit')}catch(e){}}
+function renderSecEd(){docFontVar();
   const s=curSec();if(!s){$('#secEd').innerHTML='';return}
   const i=P.sections.indexOf(s);const groups=[...new Set(P.sections.map(x=>x.group).filter(Boolean))];
   let h=`<div class="card"><div class="row" style="align-items:flex-end">
@@ -37234,8 +37240,8 @@ function renderSecEd(){
 }
 let lastTA=null;
 // ---------- 文章の入力欄：**太字** を記号なしの太字で見せる ----------
-const RTA_TAG=/\[(?=#|bg#)(?:#([0-9A-Fa-f]{6}))?\s?(?:bg#([0-9A-Fa-f]{6}))?\]([\s\S]*?)\[\/\]/g;
-function rtaHtml(v){return esc(v).replace(RTA_TAG,(m,c,b,t)=>`<span${c?` data-c="${c.toUpperCase()}"`:''}${b?` data-b="${b.toUpperCase()}"`:''} style="${c?`color:#${c};`:''}${b?`background:#${b};`:''}">${t}</span>`).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/!!(.+?)!!/g,'<b class="rd">$1</b>')+'<br data-end="1">'}
+const RTA_TAG=/\[(?=#|bg#|sz\d)(?:#([0-9A-Fa-f]{6}))?\s?(?:bg#([0-9A-Fa-f]{6}))?\s?(?:sz(\d{2,3}))?\]([\s\S]*?)\[\/\]/g;
+function rtaHtml(v){return esc(v).replace(RTA_TAG,(m,c,b,z,t)=>`<span${c?` data-c="${c.toUpperCase()}"`:''}${b?` data-b="${b.toUpperCase()}"`:''}${z?` data-s="${z}"`:''} style="${c?`color:#${c};`:''}${b?`background:#${b};`:''}${z?`font-size:${z/100}em;`:''}">${t}</span>`).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/!!(.+?)!!/g,'<b class="rd">$1</b>')+'<br data-end="1">'}
 // 入力欄の見た目 → 書き方ルールの文字（太字 **・赤 !!・文字色/背景色 [#色 bg#色]…[/]）
 function rtaVal(el){
   const segs=[];
@@ -37244,13 +37250,13 @@ function rtaVal(el){
     const nm=c.nodeName;
     if(nm==='BR'){if(!c.dataset.end)segs.push({t:'\n'});return}
     if(nm==='B'||nm==='STRONG'){walk(c,{...st,b:c.classList.contains('rd')?'!!':'**'});return}
-    if(nm==='SPAN'&&c.dataset&&(c.dataset.c||c.dataset.b)){walk(c,{...st,...(c.dataset.c?{c:c.dataset.c}:{}),...(c.dataset.b?{bg:c.dataset.b}:{})});return}
+    if(nm==='SPAN'&&c.dataset&&(c.dataset.c||c.dataset.b||c.dataset.s)){walk(c,{...st,...(c.dataset.c?{c:c.dataset.c}:{}),...(c.dataset.b?{bg:c.dataset.b}:{}),...(c.dataset.s?{sz:c.dataset.s}:{})});return}
     if(nm==='DIV'||nm==='P'){if(segs.length&&!segs[segs.length-1].t.endsWith('\n'))segs.push({t:'\n'});walk(c,st);return}
     walk(c,st)})};
   walk(el,{});
-  const m=[];segs.forEach(x=>{const l=m[m.length-1];if(l&&l.b==x.b&&l.c==x.c&&l.bg==x.bg)l.t+=x.t;else m.push({...x})});
-  let o='';m.forEach(x=>{o+=x.t.split('\n').map(line=>{if(!line.trim()||(!x.b&&!x.c&&!x.bg))return line;const lead=line.match(/^\s*/)[0],trail=line.match(/\s*$/)[0];let v=line.trim();
-    if(x.b)v=x.b+v+x.b;if(x.c||x.bg)v='['+(x.c?'#'+x.c:'')+(x.c&&x.bg?' ':'')+(x.bg?'bg#'+x.bg:'')+']'+v+'[/]';return lead+v+trail}).join('\n')});
+  const m=[];segs.forEach(x=>{const l=m[m.length-1];if(l&&l.b==x.b&&l.c==x.c&&l.bg==x.bg&&l.sz==x.sz)l.t+=x.t;else m.push({...x})});
+  let o='';m.forEach(x=>{o+=x.t.split('\n').map(line=>{if(!line.trim()||(!x.b&&!x.c&&!x.bg&&!x.sz))return line;const lead=line.match(/^\s*/)[0],trail=line.match(/\s*$/)[0];let v=line.trim();
+    if(x.b)v=x.b+v+x.b;if(x.c||x.bg||x.sz)v='['+[x.c?'#'+x.c:'',x.bg?'bg#'+x.bg:'',x.sz?'sz'+x.sz:''].filter(Boolean).join(' ')+']'+v+'[/]';return lead+v+trail}).join('\n')});
   return o.replace(/\u00a0/g,' ').replace(/\*\*\*\*/g,'').replace(/!!!!/g,'');
 }
 // 文字色・背景色のパレット（選んだ文字に色を付ける）
@@ -37260,7 +37266,7 @@ const PAL_FG=[['C00000','赤'],['E36C09','オレンジ'],['1F4E9E','青'],['2E7D
 const PAL_BG=[['FFF2A8','黄'],['FCE4C4','オレンジ'],['FFD7D7','赤'],['DCE9F7','青'],['E2EFD9','緑'],['E7E6E6','グレー']];
 const DROP_IC='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5l5 5"/><path d="M17 2.5a2.1 2.1 0 0 1 3 3l-2 2-3-3z"/><path d="M15 7.5L6 16.5l-1 3.5 3.5-1 9-9"/></svg>';
 function palCustom(k){P.style=P.style||{};const a=P.style[k==='c'?'palFg':'palBg'];return Array.isArray(a)?a:[]}
-function palHtml(){const cf=palCustom('c'),cb=palCustom('b');return `<span class="rpal" onmousedown="event.preventDefault()" title="文字を選んでから色を押します"><span class="rpl">文字色</span>${PAL_FG.map(([h,n])=>`<button class="sw" title="${n}" style="color:#${h}" onclick="rtaPaint('c','${h}')">A</button>`).join('')}${cf.map(h=>`<button class="sw" title="#${h}" style="color:#${h}" onclick="rtaPaint('c','${h}')" oncontextmenu="event.preventDefault();palDel('c','${h}')">A</button>`).join('')}<button class="sw dp" title="スポイトで色を取って追加" onclick="palPick('c')">${DROP_IC}</button><button class="sw x" title="文字色を消す" onclick="rtaPaint('c',null)">×</button><span class="rpl">背景色</span>${PAL_BG.map(([h,n])=>`<button class="sw" title="${n}" style="background:#${h}" onclick="rtaPaint('b','${h}')"></button>`).join('')}${cb.map(h=>`<button class="sw" title="#${h}" style="background:#${h}" onclick="rtaPaint('b','${h}')" oncontextmenu="event.preventDefault();palDel('b','${h}')"></button>`).join('')}<button class="sw dp" title="スポイトで色を取って追加" onclick="palPick('b')">${DROP_IC}</button><button class="sw x" title="背景色を消す" onclick="rtaPaint('b',null)">×</button></span>`}
+function palHtml(){const cf=palCustom('c'),cb=palCustom('b');return `<span class="rpal" onmousedown="event.preventDefault()" title="文字を選んでから色を押します"><span class="rpl">文字色</span>${PAL_FG.map(([h,n])=>`<button class="sw" title="${n}" style="color:#${h}" onclick="rtaPaint('c','${h}')">A</button>`).join('')}${cf.map(h=>`<button class="sw" title="#${h}" style="color:#${h}" onclick="rtaPaint('c','${h}')" oncontextmenu="event.preventDefault();palDel('c','${h}')">A</button>`).join('')}<button class="sw dp" title="スポイトで色を取って追加" onclick="palPick('c')">${DROP_IC}</button><button class="sw x" title="文字色を消す" onclick="rtaPaint('c',null)">×</button><span class="rpl">背景色</span>${PAL_BG.map(([h,n])=>`<button class="sw" title="${n}" style="background:#${h}" onclick="rtaPaint('b','${h}')"></button>`).join('')}${cb.map(h=>`<button class="sw" title="#${h}" style="background:#${h}" onclick="rtaPaint('b','${h}')" oncontextmenu="event.preventDefault();palDel('b','${h}')"></button>`).join('')}<button class="sw dp" title="スポイトで色を取って追加" onclick="palPick('b')">${DROP_IC}</button><button class="sw x" title="背景色を消す" onclick="rtaPaint('b',null)">×</button><span class="rpl">サイズ</span>${[['80','小'],['120','大'],['150','特大']].map(([z,n])=>`<button class="sw sz" title="${n}" onclick="rtaPaint('s','${z}')"><span style="font-size:${z==='80'?10:z==='120'?14:17}px">A</span></button>`).join('')}<button class="sw x" title="サイズを戻す" onclick="rtaPaint('s',null)">×</button></span>`}
 // スポイト：画面の好きな場所の色を取って、選んだ文字に付け、パレットに追加する（右クリックでパレットから外す）
 async function palPick(k){
   const keepSel=RTASEL&&RTASEL.cloneRange(),keepEl=LASTRTA;let hex=null;
@@ -37275,12 +37281,12 @@ function rtaPaint(kind,hex){
   const sl=getSelection();let r=sl.rangeCount?sl.getRangeAt(0):null;let el=r&&(()=>{const n=r.startContainer;const e=(n.nodeType===3?n.parentNode:n);return e.closest&&e.closest('.rta')})();
   if(!el){r=RTASEL;el=LASTRTA}
   if(!el||!r||r.collapsed||!document.body.contains(el)||!el.contains(r.commonAncestorContainer)){toast('色を付けたい文字を、先にドラッグで選んでください');return}
-  const restyle=x=>{x.style.color=x.dataset.c?'#'+x.dataset.c:'';x.style.background=x.dataset.b?'#'+x.dataset.b:''};
+  const restyle=x=>{x.style.color=x.dataset.c?'#'+x.dataset.c:'';x.style.background=x.dataset.b?'#'+x.dataset.b:'';x.style.fontSize=x.dataset.s?(x.dataset.s/100)+'em':''};
   const unwrap=x=>{const p=x.parentNode;while(x.firstChild)p.insertBefore(x.firstChild,x);p.removeChild(x)};
-  const setA=x=>{if(hex)x.dataset[kind]=hex;else delete x.dataset[kind];restyle(x);if(!x.dataset.c&&!x.dataset.b)unwrap(x)};
+  const setA=x=>{if(hex)x.dataset[kind]=hex;else delete x.dataset[kind];restyle(x);if(!x.dataset.c&&!x.dataset.b&&!x.dataset.s)unwrap(x)};
   let n=r.commonAncestorContainer;if(n.nodeType===3)n=n.parentNode;
-  if(n.nodeName==='SPAN'&&n!==el&&(n.dataset.c||n.dataset.b)&&r.toString()===n.textContent)setA(n);
-  else{const f=r.extractContents();f.querySelectorAll('span').forEach(x=>{if(!x.dataset)return;delete x.dataset[kind];restyle(x);if(!x.dataset.c&&!x.dataset.b)unwrap(x)});
+  if(n.nodeName==='SPAN'&&n!==el&&(n.dataset.c||n.dataset.b||n.dataset.s)&&r.toString()===n.textContent)setA(n);
+  else{const f=r.extractContents();f.querySelectorAll('span').forEach(x=>{if(!x.dataset)return;delete x.dataset[kind];restyle(x);if(!x.dataset.c&&!x.dataset.b&&!x.dataset.s)unwrap(x)});
     const sp=document.createElement('span');sp.appendChild(f);r.insertNode(sp);if(hex){sp.dataset[kind]=hex;restyle(sp);sl.selectAllChildren(sp)}else unwrap(sp)}
   el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
 function rtaBind(el){
@@ -37292,7 +37298,7 @@ function rtaBind(el){
     if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='b'){e.preventDefault();rtaBold(el)}
   });
   el.addEventListener('paste',e=>{const t=(e.clipboardData||{}).getData&&e.clipboardData.getData('text/plain');if(t==null)return;e.preventDefault();ins(t.replace(/\r\n?/g,'\n'))});
-  el.addEventListener('blur',()=>{const v=rtaVal(el);if(/\*\*.+?\*\*|!!.+?!!|\[(?:#|bg#)[0-9A-Fa-f]{6}/.test(el.textContent))el.innerHTML=rtaHtml(v);el.dispatchEvent(new Event('change',{bubbles:true}))});
+  el.addEventListener('blur',()=>{const v=rtaVal(el);if(/\*\*.+?\*\*|!!.+?!!|\[(?:#|bg#)[0-9A-Fa-f]{6}|\[sz\d/.test(el.textContent))el.innerHTML=rtaHtml(v);el.dispatchEvent(new Event('change',{bubbles:true}))});
 }
 function rtaBold(el){const sl=getSelection();if(!sl.rangeCount)return;const r=sl.getRangeAt(0);if(!el.contains(r.commonAncestorContainer))return;
   const inB=(n)=>{while(n&&n!==el){if(n.nodeName==='B')return n;n=n.parentNode}return null};
