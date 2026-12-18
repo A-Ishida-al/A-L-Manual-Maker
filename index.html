@@ -482,7 +482,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-181</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-182</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31892,7 +31892,7 @@ MAX: 9026 };
       const step = Number(sch.step) || 30;
       const cols = day.columns && day.columns.length ? day.columns : [{ name: '運営' }];
       const n = slots.length;
-      const timeW = 720;
+      const timeW = 540;
       const colW = Math.floor((CW - timeW) / cols.length);
       const widths = [timeW, ...cols.map((_, i) => (i === cols.length - 1 ? CW - timeW - colW * (cols.length - 1) : colW))];
 
