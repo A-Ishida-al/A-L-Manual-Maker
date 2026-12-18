@@ -485,7 +485,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-187</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-188</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -36121,7 +36121,19 @@ const FB_CONFIG = {apiKey:"AIzaSyDO_Vk4HOKDCjqh_-v9jzYLrf03NOcC4-s",authDomain:"
 const NOTIFY_URL = ''; // 招待リスト外ログインのメール通知（Apps Script）を使う場合にURLを入れる
 const OWNER0 = 'airi_ishida@alonzo.jp', FIXED_OWNERS = ['airi_ishida@alonzo.jp', 'info@alonzo.jp'], DOMAIN = 'alonzo.jp';
 const CLOUD = !!FB_CONFIG && location.protocol === 'https:' && (() => { try { return window.self === window.top } catch (e) { return false } })();
-const SID = Math.random().toString(36).slice(2) + Date.now().toString(36); // この画面の識別（自分の保存で再読込しないため）
+// この画面の識別（自分の保存で再読込しないため・編集中の印）。同じタブで再読み込みしても同じ識別のまま（再読み込み前の自分の印で止められないため）
+let SID = (() => { try { const s = sessionStorage.getItem('omg.sid'); if (s) return s } catch (e) { } return Math.random().toString(36).slice(2) + Date.now().toString(36) })();
+try { sessionStorage.setItem('omg.sid', SID) } catch (e) { }
+// 同じブラウザのほかのタブ：識別がかぶっていないか（タブの複製）と、印を持つタブが今も開いているかを確かめる
+const SIDBC = (() => { try { return new BroadcastChannel('omg-sid') } catch (e) { return null } })();
+if (SIDBC) {
+  SIDBC.onmessage = (ev) => { const d = ev.data || {}; if (d.ask && d.ask === SID) SIDBC.postMessage({ have: SID, n: d.n }) };
+  const n0 = Math.random(); let dup = false;
+  const h = (ev) => { const d = ev.data || {}; if (d.have === SID && d.n === n0) dup = true };
+  SIDBC.addEventListener('message', h); SIDBC.postMessage({ ask: SID, n: n0 });
+  setTimeout(() => { SIDBC.removeEventListener('message', h); if (dup) { SID = Math.random().toString(36).slice(2) + Date.now().toString(36); try { sessionStorage.setItem('omg.sid', SID) } catch (e) { } } }, 400);
+}
+function sidAlive(sid) { return new Promise((res) => { if (!SIDBC || !sid) return res(false); const n = Math.random(); let ok = false; const h = (ev) => { const d = ev.data || {}; if (d.have === sid && d.n === n) ok = true }; SIDBC.addEventListener('message', h); SIDBC.postMessage({ ask: sid, n }); setTimeout(() => { SIDBC.removeEventListener('message', h); res(ok) }, 350) }) }
 let CLOUD_ERR = null, me = null, roles = { owners: [...FIXED_OWNERS], editors: [], viewers: [] }, rolesReady = false, libUnsub = null, fdb = null, CLIB = [], cloudReady = false, cloudNotified = false;
 // 権限：'owner'（全権）／'edit'（閲覧・編集）／'view'（閲覧のみ）／''（メンバー外）
 function roleOf(e) { e = String(e || '').toLowerCase(); if (FIXED_OWNERS.includes(e) || (roles.owners || []).includes(e)) return 'owner'; if ((roles.editors || []).includes(e)) return 'edit'; if ((roles.viewers || []).includes(e)) return 'view'; return '' }
@@ -36270,13 +36282,15 @@ function lockOf(ent) {
   if (!ent || !ent.lockBy || ent.lockSid === SID) return null;
   const t = ent.lockAt && ent.lockAt.toDate ? ent.lockAt.toDate().getTime() : 0;
   if (t && Date.now() - t > LOCK_TTL) return null; // 3分以上更新のない印は無効（画面を閉じた・通信が切れた）
-  return { name: ent.lockBy === (me && me.email) ? 'あなた（別の画面）' : (ent.lockName || ent.lockBy) + 'さん' };
+  const self = ent.lockBy === (me && me.email);
+  if (self && t && Date.now() - t > 90 * 1000) return null; // 自分の印は、1分半更新がなければ無効（閉じた画面・再読み込み前の画面）
+  return { name: self ? 'あなた（別の画面）' : (ent.lockName || ent.lockBy) + 'さん', self, sid: ent.lockSid, age: t ? Date.now() - t : 0 };
 }
-async function lockAcquire(id) {
+async function lockAcquire(id, takeSelf) {
   const ref = fdb.collection('lib').doc(id); let other = null;
   await fdb.runTransaction(async (tx) => {
     const s = await tx.get(ref); if (!s.exists) return; // まだ共有にないデータ（新規）は印なしでよい
-    other = lockOf({ ...s.data() }); if (other) return;
+    other = lockOf({ ...s.data() }); if (other && other.self && takeSelf) other = null; if (other) return;
     tx.update(ref, { lockBy: me.email, lockName: me.name || '', lockSid: SID, lockAt: firebase.firestore.FieldValue.serverTimestamp() });
   });
   return other;
@@ -36301,7 +36315,12 @@ function editGuard() {
   const id = curEntryId(); if (!id) return false;
   if (LOCK.mine === id) { LOCK.last = Date.now(); return false }
   if (LOCK.mine && LOCK.mine !== id) lockRelease();
-  if (LOCK.blocked === id) return false; // すでに「保存されない」状態（保存するときに案内する）
+  if (LOCK.blocked === id) { // すでに「保存されない」状態。相手が編集をやめた（印が消えた・古くなった）ら、この画面で編集を続けられるようにする
+    const e0 = CLIB.find((x) => x.id === id);
+    const o0 = e0 && lockOf(e0);
+    if (!e0 || e0.locked || (o0 && !(o0.self && o0.age >= 65 * 1000))) return false; // 自分の別の画面の印が古くなっていれば、下で引き継げるか確かめる
+    LOCK.blocked = null; LOCK.blockedName = ''; cloudStatus('未保存の変更あり');
+  }
   const prev = UNDO.st[UNDO.i]; if (!prev) return false;
   // 中身が変わっていない保存（開いただけ・表示の切り替えなど）は編集に数えない
   const pick = (x) => JSON.stringify({ i: x.info, s: x.sections, c: x.schedule, f: x.fonts, g: x.images });
@@ -36310,10 +36329,12 @@ function editGuard() {
   const ent = CLIB.find((x) => x.id === id);
   if (!ent) return false; // まだ共有にない新しいプロジェクト（共有に入った後の編集で印を取る）
   if (ent.locked) { if (LOCK.blocked !== id) toast('このプロジェクトはロック中のため、変更は保存されません'); LOCK.blocked = id; LOCK.blockedName = ''; cloudStatus('ロック中・あなたの変更は保存されません', true); return false }
-  const o = lockOf(ent); if (o) { lockBlock(id, o); return false }
+  const o = lockOf(ent);
+  if (o && !o.self) { lockBlock(id, o); return false }
   if (LOCK.pending !== id) {
     LOCK.pending = id;
-    lockAcquire(id).then((other) => {
+    // 自分の別の画面の印：このブラウザで開いていない（閉じた・再読み込み前）なら、この画面で引き継ぐ
+    (o && o.self ? sidAlive(o.sid).then((alive) => alive || o.age < 65 * 1000 ? 'busy' : null) : Promise.resolve(null)).then((st) => st === 'busy' ? { name: o.name } : lockAcquire(id, !!(o && o.self))).then((other) => {
       LOCK.pending = null;
       if (other) lockBlock(id, other); else { LOCK.mine = id; LOCK.last = Date.now(); lockBeat(); }
     }).catch((e) => { LOCK.pending = null; console.warn('編集中の印を付けられませんでした', e) });
