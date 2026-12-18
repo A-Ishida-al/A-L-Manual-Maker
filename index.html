@@ -375,7 +375,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 .fixnote{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 14px;padding:10px 14px;border:1px solid #c9d6ea;background:#eef3fa;border-radius:10px;font-size:13px}.fixnote span{color:#555}.fixnote button{margin-left:auto}
 #main .card input:disabled,#main .card textarea:disabled{background:#f4f4f4;color:#555}
 .rpal{display:inline-flex;align-items:center;gap:3px;margin-left:14px;padding:3px 8px;border:1px solid #e3e3e3;border-radius:8px;background:#fafafa;font-weight:400;vertical-align:middle}.rpal .rpl{font-size:11px;color:#777;margin:0 2px 0 6px}.rpal .rpl:first-child{margin-left:0}.rpal .sw{width:22px;height:22px;padding:0;border:1px solid #d0d0d0;border-radius:5px;background:#fff;font-weight:700;font-size:13px;line-height:20px;cursor:pointer}.rpal .sw:hover{border-color:#555}.rpal .sw.x{color:#999;font-weight:400}.rpal .szin{width:54px;height:22px;padding:0 4px;border:1px solid #d0d0d0;border-radius:5px;font-size:12px}.rpal .sw.sz{display:inline-flex;align-items:center;justify-content:center;font-weight:700}.rpal .sw.dp{display:inline-flex;align-items:center;justify-content:center;color:#555}
-.flowsteps{display:flex;flex-direction:column;gap:6px;margin:8px 0}.flowstep{display:flex;gap:6px;align-items:center}.flowstep .fsn{width:22px;text-align:center;color:#888;font-weight:700}.flowstep textarea{flex:1;min-height:40px;font-size:13px}.flowstep select{width:96px}
+.flowsteps{display:flex;flex-direction:column;gap:6px;margin:8px 0}.flowstep{display:flex;gap:6px;align-items:center}.flowstep .fsn{width:22px;text-align:center;color:#888;font-weight:700}.flowstep textarea{flex:0 0 240px;width:240px;min-height:0;font-size:13px;line-height:1.45;padding:4px 8px;resize:none;overflow:hidden}.flowstep select{width:96px}
 .flowopts{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:6px 0 10px}.flowopts label{display:flex;gap:6px;align-items:center;font-size:12px;color:#555;white-space:nowrap}.flowpv{border:1px dashed #ccc;border-radius:8px;padding:10px;background:#fff}.flowpv img{display:block;max-width:100%}
 .bdg.lockb{display:inline-flex;align-items:center;gap:4px;background:#222;color:#fff;margin-left:10px;vertical-align:middle;font-size:11px}
 .pgrp{margin-top:10px}.pgrp>b{font-size:12px;color:var(--sub)}.pall{float:right;font-size:12px}.pall a{color:var(--c-blu);cursor:pointer}
@@ -491,7 +491,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-200</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-201</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -39092,7 +39092,7 @@ function orgPreview(bi){const b=(curSec()&&curSec().data.blocks||[])[bi],img=$('
 const FLOW_COLORS=[['E7E6E6','グレー'],['FFFFFF','白'],['FFF2A8','黄'],['DCE9F7','水色'],['E2EFD9','緑'],['FCE4C4','ベージュ'],['F9DCE8','ピンク']];
 function flowEditor(b,bi){const B=`curSec().data.blocks[${bi}]`;const st=b.steps||[];setTimeout(()=>flowPreview(bi),0);
   return `<label class="f"><span>見出し</span><input type="text" value="${esc(b.title||'')}" placeholder="見出しなしでも可" oninput="${B}.title=this.value;save()"></label>
-  <div class="flowsteps">${st.map((x,i)=>`<div class="flowstep"><span class="fsn">${i+1}</span><textarea rows="2" oninput="${B}.steps[${i}].text=this.value;save();flowPreview(${bi})">${esc(x.text||'')}</textarea>
+  <div class="flowsteps">${st.map((x,i)=>`<div class="flowstep"><span class="fsn">${i+1}</span><textarea rows="${Math.max(1,String(x.text||'').split('\n').length)}" oninput="this.rows=Math.max(1,this.value.split('\n').length);${B}.steps[${i}].text=this.value;save();flowPreview(${bi})">${esc(x.text||'')}</textarea>
     <select title="この箱の色" onchange="${B}.steps[${i}].color=this.value||undefined;save();flowPreview(${bi})"><option value="">${'全体の色'}</option>${FLOW_COLORS.map(([h,n])=>`<option value="${h}" ${x.color===h?'selected':''}>${n}</option>`).join('')}</select>
     <button class="ghost sm" ${i?'':'disabled'} onclick="flowOp(${bi},${i},-1)">↑</button><button class="ghost sm" ${i<st.length-1?'':'disabled'} onclick="flowOp(${bi},${i},1)">↓</button><button class="ghost sm" onclick="flowOp(${bi},${i},0)">×</button></div>`).join('')}</div>
   <div class="flowopts"><button class="sm" onclick="${B}.steps.push({text:''});save();renderSecEd()">＋ 手順を追加</button>
