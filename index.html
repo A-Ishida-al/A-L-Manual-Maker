@@ -368,6 +368,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 .secitem .cmk,.secnote .cmk{display:inline-flex;flex:none;cursor:pointer;margin-left:4px}.cmk.info{color:var(--c-blu)}.cmk.warn{color:var(--c-org)}.cmk.error{color:var(--red)}
 .secnote{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid #eee;font-size:12px;color:#555;background:#fafafa}.secnote .cmk{margin-left:0}
 #notePop{position:fixed;z-index:300;display:none;max-height:70vh;overflow:auto;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18)}#notePop .alertbox{margin:0;border-radius:12px}#notePop .npa{display:flex;justify-content:flex-end;padding-top:10px}
+.tocsw{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;padding:6px 0}.tocsw input{width:16px;height:16px;margin:0}
 .bdg.lockb{display:inline-flex;align-items:center;gap:4px;background:#222;color:#fff;margin-left:10px;vertical-align:middle;font-size:11px}
 .pgrp{margin-top:10px}.pgrp>b{font-size:12px;color:var(--sub)}.pall{float:right;font-size:12px}.pall a{color:var(--c-blu);cursor:pointer}
 .plist{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:6px;max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
@@ -482,7 +483,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-182</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-183</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -32573,8 +32574,9 @@ MAX: 9026 };
       if (!sections.length) sections.push(pageSection('香盤表', [P([R('香盤表の日程がありません')])]));
     } else {
       const secs = (project.sections || []).filter((s) => s.enabled !== false);
-      // ページ番号を見積もり（目次=1）
-      let page = 2;
+      // ページ番号を見積もり（目次=1）。目次を入れないときは、最初のページが1
+      const useToc = opts.toc !== false && project.info.showToc !== false;
+      let page = useToc ? 2 : 1;
       const entries = [];
       const plan = [];
       secs.forEach((s) => {
@@ -32586,7 +32588,8 @@ MAX: 9026 };
         }
       });
       if (opts.cover !== false) sections.push(cover('運営マニュアル'));
-      if (opts.toc !== false) sections.push(pageSection('目次', toc(entries), { pageNumbers: { start: 1 } }));
+      if (useToc) sections.push(pageSection('目次', toc(entries), { pageNumbers: { start: 1 } }));
+      let firstBody = !useToc;
       plan.forEach(({ s, day }) => {
         let kids;
         let title = s.title;
@@ -32599,7 +32602,7 @@ MAX: 9026 };
           case 'schedule': kids = dayBody(day, true); title = day.type === 'list' ? (day.title || 'スケジュール') : `スケジュール　${day.title || ''}`; break;
           default: kids = renderText(s);
         }
-        sections.push(pageSection(title, kids));
+        sections.push(pageSection(title, kids, firstBody ? { pageNumbers: { start: 1 } } : undefined)); firstBody = false;
       });
     }
 
@@ -36876,6 +36879,7 @@ function renderInfo(){
       </div>
       <label class="f"><span>表紙のタイトル</span><input type="text" data-k="coverTitle" value="${esc(I.coverTitle||'運営マニュアル')}"></label>
       <label class="f"><span>表紙のサブタイトル（1行ずつ）</span><textarea data-k="coverLines" style="min-height:60px">${esc((I.coverLines||[]).join('\n'))}</textarea></label>
+      <div class="f"><label class="tocsw"><input type="checkbox" ${I.showToc!==false?'checked':''} onchange="P.info.showToc=this.checked;save();0">目次を入れる</label></div>
       <div class="grid2">
         <div class="logoBox"><span class="hint">表紙ロゴ（作品ロゴなど）</span>${P.images.coverLogo?`<img src="${P.images.coverLogo.dataUrl}">`:''}
           <input type="file" accept="image/*,application/pdf,.pdf" onchange="setLogo('coverLogo',this)"> ${P.images.coverLogo?'<button class="sm" onclick="setLogo(\'coverLogo\')">削除</button>':''}</div>
@@ -37127,7 +37131,7 @@ function renderManual(){
     <div class="seclist"><div style="padding:10px;border-bottom:1px solid #eee;display:flex;gap:6px">
       <select id="addSel" style="flex:1"><option value="">＋ ページを追加…</option>${Object.entries(cat).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><button class="sm" onclick="pullDlg('manual')" title="ほかのプロジェクトや過去の保存から、ページを持ってくる">過去データから反映</button></div>
       <div class="items">${noteGeneral()}${list}</div>
-      <div style="padding:8px 10px;border-top:1px solid #eee" class="hint">チェックを外したページは書き出されません。目次は自動で作られます。</div>${varPanel()}</div>
+      <div style="padding:8px 10px;border-top:1px solid #eee" class="hint">チェックを外したページは書き出されません。${P.info.showToc===false?'目次は入れない設定です。':'目次は自動で作られます。'}</div>${varPanel()}</div>
     <div id="secEd"></div></div>`;
   $('#addSel').onchange=e=>{const k=e.target.value;if(!k)return;const s=OMTpl.sectionCatalog()[k]();const idx=P.sections.findIndex(x=>x.id===SEL);
     if(idx>=0){s.group=P.sections[idx].group;P.sections.splice(idx+1,0,s)}else P.sections.push(s);SEL=s.id;save();renderManual()};
