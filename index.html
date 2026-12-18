@@ -55,7 +55,7 @@ textarea{min-height:120px;line-height:1.6;font-size:12.5px}
 textarea.tall{min-height:340px}
 .numprov{color:#9a9a9a}
 .rta.cell{min-height:30px;max-height:none;resize:none;padding:4px 6px;font-size:12px;line-height:1.45;border-radius:4px}
-.rta{font:inherit;font-family:var(--docfont,inherit);font-size:12.5px;line-height:1.6;border:1px solid #c8c8c8;border-radius:6px;padding:6px 8px;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;max-height:520px;overflow:auto;resize:vertical;outline:none}.rta:focus{border-color:#7a9cc6;box-shadow:0 0 0 2px rgba(45,95,158,.15)}.rta.tall{min-height:340px;max-height:none}.rta b{font-weight:700}.rta b.rd{color:var(--red)}
+.rta{font:inherit;font-family:var(--docfont,inherit);font-size:12.5px;line-height:1.6;border:1px solid #c8c8c8;border-radius:6px;padding:6px 8px;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;max-height:520px;overflow:auto;resize:vertical;outline:none}.rta:focus{border-color:#7a9cc6;box-shadow:0 0 0 2px rgba(45,95,158,.15)}.rta.tall{min-height:340px;max-height:none}.rta b{font-weight:700}.rta span[data-p]{text-decoration:underline dotted #9A9A9A;text-underline-offset:3px}.rta b.rd{color:var(--red)}
 
 .row{display:flex;gap:10px;align-items:flex-start}
 .row>*{flex:1}
@@ -491,7 +491,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-203</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-204</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -37268,7 +37268,7 @@ let lastTA=null;
 const RTA_TAG=/\[(?=#|bg#|sz\d|pt\d)(?:#([0-9A-Fa-f]{6}))?\s?(?:bg#([0-9A-Fa-f]{6}))?\s?(?:sz(\d{2,3}))?\s?(?:pt(\d{1,2}(?:\.\d)?))?\]([\s\S]*?)\[\/\]/g;
 const basePt=()=>+((P.fonts&&P.fonts.size)||9);
 const ptEm=pt=>(pt/basePt()).toFixed(3)+'em';
-function rtaHtml(v){return esc(v).replace(RTA_TAG,(m,c,b,z,pt,t)=>{if(z&&!pt)pt=String(Math.round(basePt()*z/50)/2);return `<span${c?` data-c="${c.toUpperCase()}"`:''}${b?` data-b="${b.toUpperCase()}"`:''}${pt?` data-p="${pt}"`:''} style="${c?`color:#${c};`:''}${b?`background:#${b};`:''}${pt?`font-size:${ptEm(pt)};`:''}">${t}</span>`}).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/!!(.+?)!!/g,'<b class="rd">$1</b>')+'<br data-end="1">'}
+function rtaHtml(v){return esc(v).replace(RTA_TAG,(m,c,b,z,pt,t)=>{if(z&&!pt)pt=String(Math.round(basePt()*z/50)/2);return `<span${c?` data-c="${c.toUpperCase()}"`:''}${b?` data-b="${b.toUpperCase()}"`:''}${pt?` data-p="${pt}" title="${pt}pt"`:''} style="${c?`color:#${c};`:''}${b?`background:#${b};`:''}">${t}</span>`}).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/!!(.+?)!!/g,'<b class="rd">$1</b>')+'<br data-end="1">'}
 // 入力欄の見た目 → 書き方ルールの文字（太字 **・赤 !!・文字色/背景色 [#色 bg#色]…[/]）
 function rtaVal(el){
   const segs=[];
@@ -37309,7 +37309,7 @@ function rtaPaint(kind,hex){
   const sl=getSelection();let r=sl.rangeCount?sl.getRangeAt(0):null;let el=r&&(()=>{const n=r.startContainer;const e=(n.nodeType===3?n.parentNode:n);return e.closest&&e.closest('.rta')})();
   if(!el){r=RTASEL;el=LASTRTA}
   if(!el||!r||r.collapsed||!document.body.contains(el)||!el.contains(r.commonAncestorContainer)){toast('色を付けたい文字を、先にドラッグで選んでください');return}
-  const restyle=x=>{x.style.color=x.dataset.c?'#'+x.dataset.c:'';x.style.background=x.dataset.b?'#'+x.dataset.b:'';x.style.fontSize=x.dataset.p?ptEm(x.dataset.p):''};
+  const restyle=x=>{x.style.color=x.dataset.c?'#'+x.dataset.c:'';x.style.background=x.dataset.b?'#'+x.dataset.b:'';x.style.fontSize='';if(x.dataset.p)x.title=x.dataset.p+'pt';else x.removeAttribute('title')};
   const unwrap=x=>{const p=x.parentNode;while(x.firstChild)p.insertBefore(x.firstChild,x);p.removeChild(x)};
   const setA=x=>{if(hex)x.dataset[kind]=hex;else delete x.dataset[kind];restyle(x);if(!x.dataset.c&&!x.dataset.b&&!x.dataset.p)unwrap(x)};
   let n=r.commonAncestorContainer;if(n.nodeType===3)n=n.parentNode;
