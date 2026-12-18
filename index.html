@@ -482,7 +482,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-180</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-181</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31984,10 +31984,10 @@ MAX: 9026 };
       const lw = 2000;
       const rows = (project.info.overview || []).filter((r) => r.label || r.value).map((r) => new TableRow({
         children: [
-          cell([P([R('■ ' + r.label, { bold: true })])], { w: lw, valign: VerticalAlign.TOP, ml: 0, mt: 30, mb: 30 }),
+          cell([P([R('■ ' + r.label, { bold: true })])], { w: lw, valign: VerticalAlign.TOP, ml: 0, mt: 70, mb: 70 }),
           cell([...sub(r.value, V).split('\n').map((t) => P(inlineRuns(t))),
             ...(r.images || []).filter((x) => x && (x.dataUrl || x.slot)).flatMap((im) => { const p = image(im, Math.round((CW - lw) * 0.72), Math.round(CH * 0.24), AlignmentType.LEFT); return p ? [spacer(60), p] : []; })],
-            { w: CW - lw, valign: VerticalAlign.TOP, mt: 30, mb: 30 }),
+            { w: CW - lw, valign: VerticalAlign.TOP, mt: 70, mb: 70 }),
         ],
       }));
       // 下の本文の「■ 見出し」も、上の項目と同じ「左に見出し・右に内容」の形で並べる
@@ -32000,14 +32000,16 @@ MAX: 9026 };
           groups.forEach((gp) => {
             const txt = gp.body.join('\n').replace(/^\s*\n|\n\s*$/g, '');
             rows.push(new TableRow({ children: [
-              cell([P([R('■ ' + gp.label, { bold: true })])], { w: lw, valign: VerticalAlign.TOP, ml: 0, mt: 30, mb: 30 }),
-              cell(txt.trim() ? markup(txt) : [P([R('')])], { w: CW - lw, valign: VerticalAlign.TOP, mt: 30, mb: 30 }) ] }));
+              cell([P([R('■ ' + gp.label, { bold: true })])], { w: lw, valign: VerticalAlign.TOP, ml: 0, mt: 70, mb: 70 }),
+              cell(txt.trim() ? markup(txt) : [P([R('')])], { w: CW - lw, valign: VerticalAlign.TOP, mt: 70, mb: 70 }) ] }));
           });
           rest = head;
         }
       }
       const out = [];
-      if (rows.length) out.push(fixedTable([lw, CW - lw], rows, { borders: allBorders(NONE) }));
+      // 項目の区切りに、うすいグレーの罫線（最後の項目の下まで）
+      const SEP = { style: BorderStyle.SINGLE, size: 4, color: 'CCCCCC' };
+      if (rows.length) out.push(fixedTable([lw, CW - lw], rows, { borders: { ...allBorders(NONE), insideHorizontal: SEP, bottom: SEP } }));
       if (rest) { out.push(spacer(160)); out.push(...markup(rest)); }
       return out;
     }
@@ -32542,7 +32544,7 @@ MAX: 9026 };
     function estimatePages(s) {
       const d = s.data || {};
       const fit = (h) => Math.max(1, Math.ceil((h * 0.9) / CH));
-      if (s.kind === 'text' || s.kind === 'overview') return fit(textH(d.body) + (s.kind === 'overview' ? (project.info.overview || []).length * lineOf(BASE) * 1.4 : 0));
+      if (s.kind === 'text' || s.kind === 'overview') return fit(textH(d.body) + (s.kind === 'overview' ? (project.info.overview || []).length * lineOf(BASE) * 1.7 : 0));
       if (s.kind === 'table') return fit(textH(d.before) + tableH(d) + textH(d.after));
       if (s.kind === 'image') return fit(textH(d.before) + (d.images || []).reduce((a, im) => a + imageH({ images: [im] }), 0) + textH(d.after));
       if (s.kind === 'blocks') {
