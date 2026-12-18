@@ -491,7 +491,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-207</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-208</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31804,20 +31804,22 @@ MAX: 9026 };
     function lineToParas(line, size) {
       const t = line.trim();
       if (!t) return [spacer(Math.round(lineOf(size) * 0.5))];
+      // 先頭の空白は、入力したとおりの幅だけ字下げする（編集画面と同じ位置にそろう）
+      const lead = (line.match(/^[　 ]+/) || [''])[0];
+      const LW = [...lead].reduce((a, c) => a + (c === '　' ? size * 20 : size * 10), 0);
+      const ind = (left, hanging) => (LW || left ? { left: Math.round(left + LW), hanging: hanging || undefined } : undefined);
       if (/^■/.test(t)) {
         return [P(inlineRuns(t.replace(/^■\s*/, '■ '), { size: size + 1.5, bold: true }),
-          { size: size + 1.5, before: 140, after: 50, keepNext: true })];
+          { size: size + 1.5, before: 140, after: 50, keepNext: true, indent: ind(0) })];
       }
-      if (/^%/.test(t)) return [P(inlineRuns(t.slice(1).trim(), { size: size - 0.5, color: GRAY }), { size: size - 0.5 })];
-      if (/^!(?!!)/.test(t)) return [P(inlineRuns(t.slice(1).trim(), { size, bold: true, color: RED }), { size })];
-      if (/^【[^】]*】/.test(t) && t.length < 60) return [P(inlineRuns(t, { size, bold: true }), { size, before: 60 })];
-      if (/^□/.test(t)) return [P(inlineRuns('☐ ' + t.replace(/^□\s*/, ''), { size }), { size, indent: { left: 300, hanging: 300 } })];
-      if (/^[・•]/.test(t)) return [P(inlineRuns('・' + t.replace(/^[・•]\s*/, ''), { size }), { size, indent: { left: 200, hanging: 200 } })];
-      if (/^[0-9０-９]{1,2}[\.．)）]\s?/.test(t) || /^[アイウエオカキクケコ]\.\s/.test(t)) return [P(inlineRuns(t, { size }), { size, indent: { left: 280, hanging: 280 } })];
-      if (/^[①-⑳○×◯]/.test(t)) return [P(inlineRuns(t, { size }), { size, indent: { left: 240, hanging: 240 } })];
-      if (/^※/.test(t)) return [P(inlineRuns(t, { size: size - 0.5, color: GRAY }), { size: size - 0.5, indent: { left: 200, hanging: 200 } })];
-      // 先頭の空白は、入力したとおりの空白のまま出す（編集画面と同じ位置にそろう）
-      const lead = (line.match(/^[　 ]+/) || [''])[0];
+      if (/^%/.test(t)) return [P(inlineRuns(t.slice(1).trim(), { size: size - 0.5, color: GRAY }), { size: size - 0.5, indent: ind(0) })];
+      if (/^!(?!!)/.test(t)) return [P(inlineRuns(t.slice(1).trim(), { size, bold: true, color: RED }), { size, indent: ind(0) })];
+      if (/^【[^】]*】/.test(t) && t.length < 60) return [P(inlineRuns(t, { size, bold: true }), { size, before: 60, indent: ind(0) })];
+      if (/^□/.test(t)) return [P(inlineRuns('☐ ' + t.replace(/^□\s*/, ''), { size }), { size, indent: ind(300, 300) })];
+      if (/^[・•]/.test(t)) return [P(inlineRuns('・' + t.replace(/^[・•]\s*/, ''), { size }), { size, indent: ind(200, 200) })];
+      if (/^[0-9０-９]{1,2}[\.．)）]\s?/.test(t) || /^[アイウエオカキクケコ]\.\s/.test(t)) return [P(inlineRuns(t, { size }), { size, indent: ind(280, 280) })];
+      if (/^[①-⑳○×◯]/.test(t)) return [P(inlineRuns(t, { size }), { size, indent: ind(240, 240) })];
+      if (/^※/.test(t)) return [P(inlineRuns(t, { size }), { size, indent: ind(200, 200) })];
       return [P(inlineRuns(lead + t, { size }), { size })];
     }
     function redBox(title, lines, size) {
