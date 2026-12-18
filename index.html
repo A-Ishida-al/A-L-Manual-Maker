@@ -488,7 +488,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-191</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-192</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -664,7 +664,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
     <button class="sm" id="ieUndo" onclick="ieUndo()">↶ 1つ戻す</button>
     <button class="ghost sm" onclick="ieOrig()">元の画像に戻す</button>
   </div>
-  <div class="ieopt" id="ieOptCrop">画像の上をドラッグして残す範囲を囲み、<button class="sm primary" onclick="ieCropApply()">この範囲で切り抜く</button></div>
+  <div class="ieopt" id="ieOptCrop">画像の上をドラッグして囲むと、その範囲で切り抜きます。終わったら「保存」を押してください。</div>
   <div class="ieopt" id="ieOptText" hidden><input id="ieTxt" type="text" placeholder="入れる文字（例：サイズ W380×H360）" style="flex:1;min-width:220px">
     <label>大きさ<select id="ieSize"><option value="0.025">小</option><option value="0.04" selected>中</option><option value="0.06">大</option><option value="0.09">特大</option></select></label>
     <label>色<select id="ieColor"><option value="#000000">黒</option><option value="#ffffff">白</option><option value="#d32f2f">赤</option><option value="#1565c0">青</option></select></label>
@@ -37566,9 +37566,9 @@ document.addEventListener('pointerdown',e=>{if(!IE||e.target.id!=='ieCv')return;
     g.fillStyle=$('#ieColor').value;lines.forEach((l,i)=>g.fillText(l,p0.x,p0.y+i*lh));ieDraw();return}
   const sel=$('#ieSel'),wrap=sel.parentElement.getBoundingClientRect();const show=(a,b)=>{const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(a.x-b.x),h=Math.abs(a.y-b.y);IE.sel={x,y,w,h};
     sel.hidden=false;sel.style.left=(p0.r.left-wrap.left+x*p0.k)+'px';sel.style.top=(p0.r.top-wrap.top+y*p0.k)+'px';sel.style.width=w*p0.k+'px';sel.style.height=h*p0.k+'px'};
-  const mv=ev=>show(p0,iePt(ev)),up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(IE.sel&&(IE.sel.w<8||IE.sel.h<8)){IE.sel=null;sel.hidden=true}};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
+  const mv=ev=>show(p0,iePt(ev)),up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(IE.sel&&(IE.sel.w<8||IE.sel.h<8)){IE.sel=null;sel.hidden=true;return}if(IE.sel){ieCropApply();toast('囲んだ範囲で切り抜きました（戻すときは「1つ戻す」）')}};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
 function ieCropApply(){const s=IE.sel;if(!s){toast('画像の上をドラッグして範囲を囲んでください');return}iePush();const c=document.createElement('canvas');c.width=Math.round(s.w);c.height=Math.round(s.h);c.getContext('2d').drawImage(IE.cv,s.x,s.y,s.w,s.h,0,0,c.width,c.height);ieSet(c)}
-function ieSave(){const c=IE.cv,url=c.toDataURL(IE.png&&c.width*c.height<1500000?'image/png':'image/jpeg',0.92);IE.done({dataUrl:url,w:c.width,h:c.height,orig:IE.orig});$('#ieModal').classList.remove('on');IE=null;toast('画像を保存しました')}
+function ieSave(){if(IE.mode==='crop'&&IE.sel)ieCropApply();const c=IE.cv,url=c.toDataURL(IE.png&&c.width*c.height<1500000?'image/png':'image/jpeg',0.92);IE.done({dataUrl:url,w:c.width,h:c.height,orig:IE.orig});$('#ieModal').classList.remove('on');IE=null;toast('画像を保存しました')}
 // 表のマス／画像ブロックから開く
 function tcEdit(at,j=0){const v=tcCell(at),its=tcItems(v).slice();if(!its[j])return;imgEdit(its[j],n=>{its[j]=n;tcSetItems(at,its)})}
 function blkImgEdit(bi,k,mode){const b=curSec().data.blocks[bi],arr=b.images,im=arr[k];imgEdit(im,n=>{const keep={};['slot','cap','solo'].forEach(x=>{if(im[x]!=null)keep[x]=im[x]});
