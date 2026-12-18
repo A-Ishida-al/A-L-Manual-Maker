@@ -374,6 +374,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 .ovAdded>td{background:#FFF8DC}.ovwarn{margin-top:6px;padding:6px 8px;border:1px solid #E8C96A;background:#FFF3C4;border-radius:6px;font-size:12px;line-height:1.6;color:#6b5200;display:flex;gap:8px;align-items:flex-start}.ovwarn button{flex:none}
 .fixnote{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 14px;padding:10px 14px;border:1px solid #c9d6ea;background:#eef3fa;border-radius:10px;font-size:13px}.fixnote span{color:#555}.fixnote button{margin-left:auto}
 #main .card input:disabled,#main .card textarea:disabled{background:#f4f4f4;color:#555}
+.rpal{display:inline-flex;align-items:center;gap:3px;margin-left:14px;padding:3px 8px;border:1px solid #e3e3e3;border-radius:8px;background:#fafafa;font-weight:400;vertical-align:middle}.rpal .rpl{font-size:11px;color:#777;margin:0 2px 0 6px}.rpal .rpl:first-child{margin-left:0}.rpal .sw{width:22px;height:22px;padding:0;border:1px solid #d0d0d0;border-radius:5px;background:#fff;font-weight:700;font-size:13px;line-height:20px;cursor:pointer}.rpal .sw:hover{border-color:#555}.rpal .sw.x{color:#999;font-weight:400}
 .bdg.lockb{display:inline-flex;align-items:center;gap:4px;background:#222;color:#fff;margin-left:10px;vertical-align:middle;font-size:11px}
 .pgrp{margin-top:10px}.pgrp>b{font-size:12px;color:var(--sub)}.pall{float:right;font-size:12px}.pall a{color:var(--c-blu);cursor:pointer}
 .plist{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:6px;max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
@@ -488,7 +489,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-193</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-194</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31707,17 +31708,18 @@ MAX: 9026 };
       return new TextRun({
         text: String(text), font: FONT, size: Math.round((o.size || BASE) * 2),
         bold: !!o.bold, color: o.color || undefined, break: o.br ? 1 : undefined,
-        highlight: o.hl ? 'yellow' : undefined, underline: o.ul ? { type: 'single' } : undefined,
+        highlight: o.hl ? 'yellow' : undefined, shading: o.bg ? { type: ShadingType.CLEAR, color: 'auto', fill: o.bg } : undefined, underline: o.ul ? { type: 'single' } : undefined,
         characterSpacing: o.spacing || undefined,
       });
     }
     function inlineRuns(text, o = {}) {
       const out = [];
-      String(text).split(/(\[#[0-9A-Fa-f]{6}\][\s\S]*?\[\/\])/).forEach((part) => {
+      // [#文字色]…[/]・[bg#背景色]…[/]・[#文字色 bg#背景色]…[/]
+      String(text).split(/(\[(?=#|bg#)(?:#[0-9A-Fa-f]{6})?\s?(?:bg#[0-9A-Fa-f]{6})?\][\s\S]*?\[\/\])/).forEach((part) => {
         if (!part) return;
-        const cm = /^\[#([0-9A-Fa-f]{6})\]([\s\S]*?)\[\/\]$/.exec(part);
-        const oo = cm ? { ...o, color: cm[1].toUpperCase() } : o;
-        const body = cm ? cm[2] : part;
+        const cm = /^\[(?=#|bg#)(?:#([0-9A-Fa-f]{6}))?\s?(?:bg#([0-9A-Fa-f]{6}))?\]([\s\S]*?)\[\/\]$/.exec(part);
+        const oo = cm ? { ...o, ...(cm[1] ? { color: cm[1].toUpperCase() } : {}), ...(cm[2] ? { bg: cm[2].toUpperCase() } : {}) } : o;
+        const body = cm ? cm[3] : part;
         body.split(/(\*\*[^*]+\*\*|!![^!]+!!|〔[^〕\n]*〕)/).forEach((tok) => {
           if (!tok) return;
           if (tok.startsWith('〔') && tok.endsWith('〕')) { out.push(R(tok, { ...oo, hl: true })); return; }
@@ -32501,7 +32503,7 @@ MAX: 9026 };
     function textH(body, size = BASE) {
       const per = Math.max(10, Math.floor(CW / (size * 20)));
       return String(body || '').split('\n').reduce((h, l) => {
-        const t = l.replace(/\[#[0-9A-Fa-f]{6}\]|\[\/\]|\*\*|!!/g, '');
+        const t = l.replace(/\[(?=#|bg#)(?:#[0-9A-Fa-f]{6})?\s?(?:bg#[0-9A-Fa-f]{6})?\]|\[\/\]|\*\*|!!/g, '');
         if (!t.trim()) return h + lineOf(size) * 0.5;
         if (/^■/.test(t.trim())) return h + lineOf(size + 1.5) + 190;
         return h + Math.ceil(t.length / per) * lineOf(size);
@@ -33788,6 +33790,7 @@ MAX: 9026 };
     if (o.color) css += `color:#${o.color};`;
     if (o.characterSpacing) css += `letter-spacing:${o.characterSpacing / 20}pt;`;
     if (o.highlight) css += 'background:#FFF200;';
+    if (o.shading && o.shading.fill && o.shading.fill !== 'auto') css += `background:#${o.shading.fill};`;
     if (o.underline) css += 'text-decoration:underline;text-underline-offset:0.18em;text-decoration-thickness:1px;';
     span.style.cssText = css;
     if (o.break) span.appendChild(document.createElement('br'));
@@ -34092,7 +34095,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   const toMin = (t) => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
   const toHM = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
   const argb = (hex) => 'FF' + String(hex || 'FFFFFF').replace('#', '').toUpperCase();
-  const plain = (s) => String(s || '').replace(/\[#[0-9A-Fa-f]{6}\]|\[\/\]|\*\*|!!/g, '').replace(/^[!%]/gm, '');
+  const plain = (s) => String(s || '').replace(/\[(?=#|bg#)(?:#[0-9A-Fa-f]{6})?\s?(?:bg#[0-9A-Fa-f]{6})?\]|\[\/\]|\*\*|!!/g, '').replace(/^[!%]/gm, '');
 
   function build(ExcelJS, project, opts = {}) {
     const PALETTE_DEF = { yellow: 'FFF2A8', beige: 'FCE4C4', blue: 'DCE9F7', green: 'E2EFD9', pink: 'F9DCE8', purple: 'E8E0F3', gray: 'E7E6E6', red: 'FFD7D7', white: 'FFFFFF' };
@@ -36040,7 +36043,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if (extra.length) P.palette = [...Object.entries({ yellow: 'FFF2A8', beige: 'FCE4C4', blue: 'DCE9F7', green: 'E2EFD9', pink: 'F9DCE8', purple: 'E8E0F3', gray: 'E7E6E6', red: 'FFD7D7', white: 'FFFFFF' }).map(([key, fill]) => ({ key, fill, name: { yellow: '黄', beige: 'ベージュ', blue: '水色', green: '緑', pink: 'ピンク', purple: '紫', gray: 'グレー', red: '赤', white: '白' }[key], label: '' })), ...extra.map((e, i) => ({ ...e, name: '追加色' + (i + 1) }))];
     // 共通項目（主催・会場など）を実施概要から
     const ovv = (re) => (P.info.overview.find((r) => re.test(r.label)) || {}).value || '';
-    const strip = (s) => String(s || '').replace(/\*\*|!!|\[#[0-9A-Fa-f]{6}\]|\[\/\]/g, '');
+    const strip = (s) => String(s || '').replace(/\*\*|!!|\[(?=#|bg#)(?:#[0-9A-Fa-f]{6})?\s?(?:bg#[0-9A-Fa-f]{6})?\]|\[\/\]/g, '');
     const name = strip(ovv(/^名称/)).split('\n').map((s) => s.trim()).filter(Boolean);
     if (name.length) { const pm = /^【(.+)】$/.exec(name[0]); if (pm && name[1]) { P.info.promoName = pm[1].trim(); P.info.eventName = name[1].trim(); } else P.info.eventName = name.slice(0, 2).join('').replace(/\s+/g, ' ').trim(); }
     const setVar = (k, v) => { const x = P.info.vars.find((y) => y.key === k); if (x && v) x.value = v; };
@@ -37206,8 +37209,8 @@ function renderSecEd(){
     <div style="flex:1"></div><button class="sm" onclick="delSec()">このページを削除</button></div></div>`;
   const d=s.data||(s.data={});
   h+=todoCard(s);
-  if(s.kind==='overview')h+=`<div class="card"><h2>実施概要</h2><p class="hint">「■ 名称」などの項目は「基本情報」タブで編集します。下は項目の後に続く注意事項です。</p>${textField('body',d.body,true)}<label class="stk" style="margin-top:6px"><input type="checkbox" ${d.bodyPlain!==true?'checked':''} onchange="curSec().data.bodyPlain=!this.checked;save()"> 「■ 見出し」の部分も、上の項目（服装など）と同じ「左に見出し・右に内容」の形で並べる</label></div>`;
-  else if(s.kind==='text')h+=`<div class="card"><h2>本文</h2>${textField('body',d.body,true)}<div style="margin-top:10px;display:flex;gap:10px;align-items:center"><button class="sm" onclick="toBlocks()">＋ 画像・表も入れられるようにする</button><span class="hint">本文はそのまま残り、下に画像（地図・図面など）や表を足せるようになります</span></div></div>`;
+  if(s.kind==='overview')h+=`<div class="card"><h2>実施概要${palHtml()}</h2><p class="hint">「■ 名称」などの項目は「基本情報」タブで編集します。下は項目の後に続く注意事項です。</p>${textField('body',d.body,true)}<label class="stk" style="margin-top:6px"><input type="checkbox" ${d.bodyPlain!==true?'checked':''} onchange="curSec().data.bodyPlain=!this.checked;save()"> 「■ 見出し」の部分も、上の項目（服装など）と同じ「左に見出し・右に内容」の形で並べる</label></div>`;
+  else if(s.kind==='text')h+=`<div class="card"><h2>本文${palHtml()}</h2>${textField('body',d.body,true)}<div style="margin-top:10px;display:flex;gap:10px;align-items:center"><button class="sm" onclick="toBlocks()">＋ 画像・表も入れられるようにする</button><span class="hint">本文はそのまま残り、下に画像（地図・図面など）や表を足せるようになります</span></div></div>`;
   else if(s.kind==='table'){if(s===radioSec(P)){h+=radioEditor(s);if(d.memberGrid&&d.gridMode!=='cols')h+=radioLayoutEditor(s)}h+=tableEditor(d)}
   else if(s.kind==='image')h+=`<div class="card"><h2>画像の上の文章（任意）</h2>${textField('before',d.before)}</div>
     <div class="card"><h2>画像（図面・地図など。ページ幅に合わせて自動縮小）</h2><div class="imgs">${(d.images||[]).map((im,k)=>imgTile(im,'simg',k,'',`curSec().data.images`)).join('')}</div>
@@ -37230,17 +37233,43 @@ function renderSecEd(){
 }
 let lastTA=null;
 // ---------- 文章の入力欄：**太字** を記号なしの太字で見せる ----------
-function rtaHtml(v){return esc(v).replace(/\[#([0-9A-Fa-f]{6})\]([\s\S]*?)\[\/\]/g,(m,c,t)=>`<span data-c="${c.toUpperCase()}" style="color:#${c}">${t}</span>`).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/!!(.+?)!!/g,'<b class="rd">$1</b>')+'<br data-end="1">'}
+const RTA_TAG=/\[(?=#|bg#)(?:#([0-9A-Fa-f]{6}))?\s?(?:bg#([0-9A-Fa-f]{6}))?\]([\s\S]*?)\[\/\]/g;
+function rtaHtml(v){return esc(v).replace(RTA_TAG,(m,c,b,t)=>`<span${c?` data-c="${c.toUpperCase()}"`:''}${b?` data-b="${b.toUpperCase()}"`:''} style="${c?`color:#${c};`:''}${b?`background:#${b};`:''}">${t}</span>`).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/!!(.+?)!!/g,'<b class="rd">$1</b>')+'<br data-end="1">'}
+// 入力欄の見た目 → 書き方ルールの文字（太字 **・赤 !!・文字色/背景色 [#色 bg#色]…[/]）
 function rtaVal(el){
-  const walk=(n)=>{let o='';n.childNodes.forEach(c=>{
-    if(c.nodeType===3)o+=c.nodeValue;
-    else if(c.nodeName==='BR'){if(!c.dataset.end)o+='\n'}
-    else if(c.nodeName==='B'||c.nodeName==='STRONG'){const m=c.classList.contains('rd')?'!!':'**';const t=walk(c);o+=t.split('\n').map(x=>x.trim()?m+x+m:x).join('\n')}
-    else if(c.nodeName==='SPAN'&&c.dataset&&c.dataset.c){const t=walk(c);o+=t.trim()?'[#'+c.dataset.c+']'+t+'[/]':t}
-    else if(c.nodeName==='DIV'||c.nodeName==='P'){if(o&&!o.endsWith('\n'))o+='\n';o+=walk(c)}
-    else o+=walk(c)});return o};
-  return walk(el).replace(/\u00a0/g,' ').replace(/\*\*\*\*/g,'').replace(/!!!!/g,'');
+  const segs=[];
+  const walk=(n,st)=>{n.childNodes.forEach(c=>{
+    if(c.nodeType===3){segs.push({t:c.nodeValue,...st});return}
+    const nm=c.nodeName;
+    if(nm==='BR'){if(!c.dataset.end)segs.push({t:'\n'});return}
+    if(nm==='B'||nm==='STRONG'){walk(c,{...st,b:c.classList.contains('rd')?'!!':'**'});return}
+    if(nm==='SPAN'&&c.dataset&&(c.dataset.c||c.dataset.b)){walk(c,{...st,...(c.dataset.c?{c:c.dataset.c}:{}),...(c.dataset.b?{bg:c.dataset.b}:{})});return}
+    if(nm==='DIV'||nm==='P'){if(segs.length&&!segs[segs.length-1].t.endsWith('\n'))segs.push({t:'\n'});walk(c,st);return}
+    walk(c,st)})};
+  walk(el,{});
+  const m=[];segs.forEach(x=>{const l=m[m.length-1];if(l&&l.b==x.b&&l.c==x.c&&l.bg==x.bg)l.t+=x.t;else m.push({...x})});
+  let o='';m.forEach(x=>{o+=x.t.split('\n').map(line=>{if(!line.trim()||(!x.b&&!x.c&&!x.bg))return line;const lead=line.match(/^\s*/)[0],trail=line.match(/\s*$/)[0];let v=line.trim();
+    if(x.b)v=x.b+v+x.b;if(x.c||x.bg)v='['+(x.c?'#'+x.c:'')+(x.c&&x.bg?' ':'')+(x.bg?'bg#'+x.bg:'')+']'+v+'[/]';return lead+v+trail}).join('\n')});
+  return o.replace(/\u00a0/g,' ').replace(/\*\*\*\*/g,'').replace(/!!!!/g,'');
 }
+// 文字色・背景色のパレット（選んだ文字に色を付ける）
+let LASTRTA=null,RTASEL=null;
+document.addEventListener('selectionchange',()=>{const sl=getSelection();if(!sl.rangeCount)return;const r=sl.getRangeAt(0);const n=r.startContainer;const el=(n.nodeType===3?n.parentNode:n).closest&&(n.nodeType===3?n.parentNode:n).closest('.rta');if(el){LASTRTA=el;RTASEL=r.cloneRange()}});
+const PAL_FG=[['C00000','赤'],['E36C09','オレンジ'],['1F4E9E','青'],['2E7D32','緑'],['7F7F7F','グレー']];
+const PAL_BG=[['FFF2A8','黄'],['FCE4C4','オレンジ'],['FFD7D7','赤'],['DCE9F7','青'],['E2EFD9','緑'],['E7E6E6','グレー']];
+function palHtml(){return `<span class="rpal" onmousedown="event.preventDefault()" title="文字を選んでから色を押します"><span class="rpl">文字色</span>${PAL_FG.map(([h,n])=>`<button class="sw" title="${n}" style="color:#${h}" onclick="rtaPaint('c','${h}')">A</button>`).join('')}<button class="sw x" title="文字色を消す" onclick="rtaPaint('c',null)">×</button><span class="rpl">背景色</span>${PAL_BG.map(([h,n])=>`<button class="sw" title="${n}" style="background:#${h}" onclick="rtaPaint('b','${h}')"></button>`).join('')}<button class="sw x" title="背景色を消す" onclick="rtaPaint('b',null)">×</button></span>`}
+function rtaPaint(kind,hex){
+  const sl=getSelection();let r=sl.rangeCount?sl.getRangeAt(0):null;let el=r&&(()=>{const n=r.startContainer;const e=(n.nodeType===3?n.parentNode:n);return e.closest&&e.closest('.rta')})();
+  if(!el){r=RTASEL;el=LASTRTA}
+  if(!el||!r||r.collapsed||!document.body.contains(el)||!el.contains(r.commonAncestorContainer)){toast('色を付けたい文字を、先にドラッグで選んでください');return}
+  const restyle=x=>{x.style.color=x.dataset.c?'#'+x.dataset.c:'';x.style.background=x.dataset.b?'#'+x.dataset.b:''};
+  const unwrap=x=>{const p=x.parentNode;while(x.firstChild)p.insertBefore(x.firstChild,x);p.removeChild(x)};
+  const setA=x=>{if(hex)x.dataset[kind]=hex;else delete x.dataset[kind];restyle(x);if(!x.dataset.c&&!x.dataset.b)unwrap(x)};
+  let n=r.commonAncestorContainer;if(n.nodeType===3)n=n.parentNode;
+  if(n.nodeName==='SPAN'&&n!==el&&(n.dataset.c||n.dataset.b)&&r.toString()===n.textContent)setA(n);
+  else{const f=r.extractContents();f.querySelectorAll('span').forEach(x=>{if(!x.dataset)return;delete x.dataset[kind];restyle(x);if(!x.dataset.c&&!x.dataset.b)unwrap(x)});
+    const sp=document.createElement('span');sp.appendChild(f);r.insertNode(sp);if(hex){sp.dataset[kind]=hex;restyle(sp);sl.selectAllChildren(sp)}else unwrap(sp)}
+  el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
 function rtaBind(el){
   if(el._rta)return;el._rta=1;
   Object.defineProperty(el,'value',{get(){return rtaVal(el)},set(v){el.innerHTML=rtaHtml(v)},configurable:true});
@@ -37250,7 +37279,7 @@ function rtaBind(el){
     if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='b'){e.preventDefault();rtaBold(el)}
   });
   el.addEventListener('paste',e=>{const t=(e.clipboardData||{}).getData&&e.clipboardData.getData('text/plain');if(t==null)return;e.preventDefault();ins(t.replace(/\r\n?/g,'\n'))});
-  el.addEventListener('blur',()=>{const v=rtaVal(el);if(/\*\*.+?\*\*|!!.+?!!|\[#[0-9A-Fa-f]{6}\][\s\S]*?\[\/\]/.test(el.textContent))el.innerHTML=rtaHtml(v);el.dispatchEvent(new Event('change',{bubbles:true}))});
+  el.addEventListener('blur',()=>{const v=rtaVal(el);if(/\*\*.+?\*\*|!!.+?!!|\[(?:#|bg#)[0-9A-Fa-f]{6}/.test(el.textContent))el.innerHTML=rtaHtml(v);el.dispatchEvent(new Event('change',{bubbles:true}))});
 }
 function rtaBold(el){const sl=getSelection();if(!sl.rangeCount)return;const r=sl.getRangeAt(0);if(!el.contains(r.commonAncestorContainer))return;
   const inB=(n)=>{while(n&&n!==el){if(n.nodeName==='B')return n;n=n.parentNode}return null};
@@ -37305,9 +37334,9 @@ function tableEditor(d,bi=null){
   <div style="display:flex;gap:6px;margin-top:6px"><button class="sm" onclick="${T}.rows.push([]);save();renderSecEd()">＋ 行を追加</button><button class="sm" onclick="PASTE_BI=${bi};openModal('pasteModal');$('#pasteArea').value=''">Excelから貼り付け</button></div>
 `;
   if(bi!=null)return core;
-  return `<div class="card"><h2>表の上の文章（任意）</h2>${textField('before',d.before)}</div>
-  <div class="card"><h2>表</h2>${core}<p class="hint">表が長くて1ページに収まらない場合は自動で次ページに続き、見出し行も繰り返されます。</p></div>
-  <div class="card"><h2>表の下の文章（任意）</h2>${textField('after',d.after)}</div>`;
+  return `<div class="card"><h2>表の上の文章（任意）${palHtml()}</h2>${textField('before',d.before)}</div>
+  <div class="card"><h2>表${palHtml()}</h2>${core}<p class="hint">表が長くて1ページに収まらない場合は自動で次ページに続き、見出し行も繰り返されます。</p></div>
+  <div class="card"><h2>表の下の文章（任意）${palHtml()}</h2>${textField('after',d.after)}</div>`;
 }
 let PASTE_BI=null;
 const tblObj=(bi)=>bi==null?curSec().data:curSec().data.blocks[bi];
@@ -37317,7 +37346,7 @@ function blocksEditor(d){
   const days=P.schedule.days;
   let h=`<p class="hint" style="margin:0 0 10px">文章・表・画像・香盤表を上から順に並べたページです。各ブロックは左上の ⠿ をドラッグするか、右上のボタンで並べ替え・削除できます。スクリーンショットは、ブロックをクリックしてから ⌘V で、その下に画像として入ります。</p>`;
   bl.forEach((b,bi)=>{
-    h+=`<div class="card" data-dnd="mblk" data-i="${bi}"><h2><span class="dh" draggable="true" title="ドラッグで並べ替え">⠿</span>${BLK_LABEL[b.type]||b.type}<span style="flex:1"></span>
+    h+=`<div class="card" data-dnd="mblk" data-i="${bi}"><h2><span class="dh" draggable="true" title="ドラッグで並べ替え">⠿</span>${BLK_LABEL[b.type]||b.type}${b.type==='text'||b.type==='table'?palHtml():''}<span style="flex:1"></span>
       <button class="ghost sm" onclick="blkMv(${bi},-1)">↑</button><button class="ghost sm" onclick="blkMv(${bi},1)">↓</button><button class="ghost sm" onclick="blkDel(${bi})">削除</button></h2>`;
     if(b.type==='text'){h+=textField('body',b.body,false,bi);if(listLines(b.body).length>=2)h+=`<div class="l2t"><button class="sm" onclick="listToTable(${bi})">▦ ①②…の箇条書きを表にする</button><span class="hint">「① 名前：説明」の行を、名前と説明の列に分けた表に変えて見やすくします</span></div>`}
     else if(b.type==='table')h+=tableEditor(b,bi);
