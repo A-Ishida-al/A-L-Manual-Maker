@@ -482,7 +482,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-179</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-180</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -38229,7 +38229,7 @@ async function renderLib(){
       <button class="ghost sm" onclick="libRemove('${x.id}')">削除</button></div></div>`};
   $('#main').innerHTML=`
   <div class="card"><h2>作業中</h2>
-    <div class="libgrid"><div class="libcard cur"><div class="nm">${esc(P.info.eventName||'（無題）')}<span class="inf">${organizerOf(P)?`主催：${esc(organizerOf(P))}<i>｜</i>`:''}${venueOf(P)?`会場：${esc(venueOf(P))}<i>｜</i>`:''}${P.meta&&P.meta.updated?`最終更新：${fmtDate(P.meta.updated)}`:''}${P.info.docDate?`<i>｜</i>発行日 ${esc(P.info.docDate)}${issueTime(P)?' '+issueTime(P):''}`:''}${P.meta&&P.meta.templateId?'<b>テンプレートを編集中</b>':''}${P.meta&&P.meta.basedOn?`<i>｜</i>元：${esc(P.meta.basedOn)}`:''}</span></div>
+    <div class="libgrid"><div class="libcard cur"><div class="nm">${esc(dataName(P)||'（無題）')}<span class="inf">${organizerOf(P)?`主催：${esc(organizerOf(P))}<i>｜</i>`:''}${venueOf(P)?`会場：${esc(venueOf(P))}<i>｜</i>`:''}${P.meta&&P.meta.updated?`最終更新：${fmtDate(P.meta.updated)}`:''}${P.info.docDate?`<i>｜</i>発行日 ${esc(P.info.docDate)}${issueTime(P)?' '+issueTime(P):''}`:''}${P.meta&&P.meta.templateId?'<b>テンプレートを編集中</b>':''}${P.meta&&P.meta.basedOn?`<i>｜</i>元：${esc(P.meta.basedOn)}`:''}</span></div>
       <div class="acts"><button class="sm" onclick="saveNow()">保存</button><button class="sm primary" onclick="saveAsTemplate()">テンプレートとして保存</button></div></div></div>
     <p class="hint" style="margin:8px 0 0">作業内容は自動でこの一覧に保存されます（「保存」ボタンでその場で保存）。この一覧はこのパソコンのこのブラウザ内に保存されます。会社のみんなと共有する場合は、公開URL版（https://a-ishida-al.github.io/A-L-Manual-Maker/）を使ってください。</p></div>
   <div class="card"><h2>テンプレート（${tpls.length}）</h2>${tpls.length?`<div class="libgrid">${tpls.map(card).join('')}</div>`:'<p class="hint">まだありません。よく使う案件を開いて「テンプレートとして保存」すると、ここに並びます。</p>'}</div>
@@ -38266,7 +38266,7 @@ function renderCloudLib(){
   const curE=curEntry();
   $('#main').innerHTML=`
   <div class="card lib-cur"><h2>作業中</h2>
-    <div class="libgrid"><div class="libcard cur"><div class="nm">${esc(P.info.eventName||'（無題）')}<span class="inf"><span class="lb">作成：</span><span class="vv">${esc(curE?byName(curE):'自分')}</span>${organizerOf(P)?`<i>｜</i><span class="lb">主催：</span><span class="vv">${esc(organizerOf(P))}</span>`:''}${venueOf(P)?`<i>｜</i><span class="lb">会場：</span><span class="vv">${esc(venueOf(P))}</span>`:''}${curE?`<i>｜</i><span class="lb">最終更新：</span>${fmtDate(curE.date)}`:''}${P.info.docDate?`<i>｜</i><span class="lb">発行日</span> ${esc(P.info.docDate)}`:''}${P.meta&&P.meta.templateId?'<b class="org">テンプレートを編集中</b>':''}${!canEdit()?'<b class="yel">閲覧のみ</b>':''}</span></div>
+    <div class="libgrid"><div class="libcard cur"><div class="nm">${esc((curE&&curE.name)||dataName(P)||'（無題）')}<span class="inf"><span class="lb">作成：</span><span class="vv">${esc(curE?byName(curE):'自分')}</span>${organizerOf(P)?`<i>｜</i><span class="lb">主催：</span><span class="vv">${esc(organizerOf(P))}</span>`:''}${venueOf(P)?`<i>｜</i><span class="lb">会場：</span><span class="vv">${esc(venueOf(P))}</span>`:''}${curE?`<i>｜</i><span class="lb">最終更新：</span>${fmtDate(curE.date)}`:''}${P.info.docDate?`<i>｜</i><span class="lb">発行日</span> ${esc(P.info.docDate)}`:''}${P.meta&&P.meta.templateId?'<b class="org">テンプレートを編集中</b>':''}${!canEdit()?'<b class="yel">閲覧のみ</b>':''}</span></div>
       ${canEdit()?`<div class="acts"><button class="sm" onclick="saveNow()">保存</button><button class="sm primary" onclick="saveAsTemplate()">テンプレートとして保存</button></div>`:''}</div></div>
     <p class="libnote">${canEdit()?'プロジェクトは自動で共有に保存され、メンバー全員がこの一覧から見られます。メンバーはどのデータも開いて編集できます。削除とメンバー管理はオーナーだけができます。':'閲覧のみの権限です。データを開いて見ること、ファイルに保存することができます。'}</p></div>
   <div class="card"><div class="libtools"><input type="text" id="libQ" placeholder="案件名・作成者で検索" value="${esc(LIBF.q)}" oninput="LIBF.q=this.value;clearTimeout(window._lq);window._lq=setTimeout(()=>{renderCloudLib();const i=$('#libQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)">
