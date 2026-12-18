@@ -374,7 +374,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 .ovAdded>td{background:#FFF8DC}.ovwarn{margin-top:6px;padding:6px 8px;border:1px solid #E8C96A;background:#FFF3C4;border-radius:6px;font-size:12px;line-height:1.6;color:#6b5200;display:flex;gap:8px;align-items:flex-start}.ovwarn button{flex:none}
 .fixnote{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 14px;padding:10px 14px;border:1px solid #c9d6ea;background:#eef3fa;border-radius:10px;font-size:13px}.fixnote span{color:#555}.fixnote button{margin-left:auto}
 #main .card input:disabled,#main .card textarea:disabled{background:#f4f4f4;color:#555}
-.rpal{display:inline-flex;align-items:center;gap:3px;margin-left:14px;padding:3px 8px;border:1px solid #e3e3e3;border-radius:8px;background:#fafafa;font-weight:400;vertical-align:middle}.rpal .rpl{font-size:11px;color:#777;margin:0 2px 0 6px}.rpal .rpl:first-child{margin-left:0}.rpal .sw{width:22px;height:22px;padding:0;border:1px solid #d0d0d0;border-radius:5px;background:#fff;font-weight:700;font-size:13px;line-height:20px;cursor:pointer}.rpal .sw:hover{border-color:#555}.rpal .sw.x{color:#999;font-weight:400}
+.rpal{display:inline-flex;align-items:center;gap:3px;margin-left:14px;padding:3px 8px;border:1px solid #e3e3e3;border-radius:8px;background:#fafafa;font-weight:400;vertical-align:middle}.rpal .rpl{font-size:11px;color:#777;margin:0 2px 0 6px}.rpal .rpl:first-child{margin-left:0}.rpal .sw{width:22px;height:22px;padding:0;border:1px solid #d0d0d0;border-radius:5px;background:#fff;font-weight:700;font-size:13px;line-height:20px;cursor:pointer}.rpal .sw:hover{border-color:#555}.rpal .sw.x{color:#999;font-weight:400}.rpal .sw.dp{display:inline-flex;align-items:center;justify-content:center;color:#555}
 .bdg.lockb{display:inline-flex;align-items:center;gap:4px;background:#222;color:#fff;margin-left:10px;vertical-align:middle;font-size:11px}
 .pgrp{margin-top:10px}.pgrp>b{font-size:12px;color:var(--sub)}.pall{float:right;font-size:12px}.pall a{color:var(--c-blu);cursor:pointer}
 .plist{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:6px;max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
@@ -489,7 +489,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-194</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-195</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -37257,7 +37257,19 @@ let LASTRTA=null,RTASEL=null;
 document.addEventListener('selectionchange',()=>{const sl=getSelection();if(!sl.rangeCount)return;const r=sl.getRangeAt(0);const n=r.startContainer;const el=(n.nodeType===3?n.parentNode:n).closest&&(n.nodeType===3?n.parentNode:n).closest('.rta');if(el){LASTRTA=el;RTASEL=r.cloneRange()}});
 const PAL_FG=[['C00000','赤'],['E36C09','オレンジ'],['1F4E9E','青'],['2E7D32','緑'],['7F7F7F','グレー']];
 const PAL_BG=[['FFF2A8','黄'],['FCE4C4','オレンジ'],['FFD7D7','赤'],['DCE9F7','青'],['E2EFD9','緑'],['E7E6E6','グレー']];
-function palHtml(){return `<span class="rpal" onmousedown="event.preventDefault()" title="文字を選んでから色を押します"><span class="rpl">文字色</span>${PAL_FG.map(([h,n])=>`<button class="sw" title="${n}" style="color:#${h}" onclick="rtaPaint('c','${h}')">A</button>`).join('')}<button class="sw x" title="文字色を消す" onclick="rtaPaint('c',null)">×</button><span class="rpl">背景色</span>${PAL_BG.map(([h,n])=>`<button class="sw" title="${n}" style="background:#${h}" onclick="rtaPaint('b','${h}')"></button>`).join('')}<button class="sw x" title="背景色を消す" onclick="rtaPaint('b',null)">×</button></span>`}
+const DROP_IC='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5l5 5"/><path d="M17 2.5a2.1 2.1 0 0 1 3 3l-2 2-3-3z"/><path d="M15 7.5L6 16.5l-1 3.5 3.5-1 9-9"/></svg>';
+function palCustom(k){P.style=P.style||{};const a=P.style[k==='c'?'palFg':'palBg'];return Array.isArray(a)?a:[]}
+function palHtml(){const cf=palCustom('c'),cb=palCustom('b');return `<span class="rpal" onmousedown="event.preventDefault()" title="文字を選んでから色を押します"><span class="rpl">文字色</span>${PAL_FG.map(([h,n])=>`<button class="sw" title="${n}" style="color:#${h}" onclick="rtaPaint('c','${h}')">A</button>`).join('')}${cf.map(h=>`<button class="sw" title="#${h}" style="color:#${h}" onclick="rtaPaint('c','${h}')" oncontextmenu="event.preventDefault();palDel('c','${h}')">A</button>`).join('')}<button class="sw dp" title="スポイトで色を取って追加" onclick="palPick('c')">${DROP_IC}</button><button class="sw x" title="文字色を消す" onclick="rtaPaint('c',null)">×</button><span class="rpl">背景色</span>${PAL_BG.map(([h,n])=>`<button class="sw" title="${n}" style="background:#${h}" onclick="rtaPaint('b','${h}')"></button>`).join('')}${cb.map(h=>`<button class="sw" title="#${h}" style="background:#${h}" onclick="rtaPaint('b','${h}')" oncontextmenu="event.preventDefault();palDel('b','${h}')"></button>`).join('')}<button class="sw dp" title="スポイトで色を取って追加" onclick="palPick('b')">${DROP_IC}</button><button class="sw x" title="背景色を消す" onclick="rtaPaint('b',null)">×</button></span>`}
+// スポイト：画面の好きな場所の色を取って、選んだ文字に付け、パレットに追加する（右クリックでパレットから外す）
+async function palPick(k){
+  const keepSel=RTASEL&&RTASEL.cloneRange(),keepEl=LASTRTA;let hex=null;
+  if(window.EyeDropper){try{const r=await new EyeDropper().open();hex=String(r.sRGBHex||'').replace('#','')}catch(e){return}}
+  else{hex=await new Promise(res=>{const i=document.createElement('input');i.type='color';i.onchange=()=>res(i.value.replace('#',''));i.click()})}
+  if(!/^[0-9a-fA-F]{6}$/.test(hex||''))return;hex=hex.toUpperCase();
+  P.style=P.style||{};const key=k==='c'?'palFg':'palBg';const a=palCustom(k).filter(x=>x!==hex);a.push(hex);P.style[key]=a.slice(-6);save();
+  if(keepSel&&keepEl&&document.body.contains(keepEl)&&!keepSel.collapsed){const sl=getSelection();sl.removeAllRanges();sl.addRange(keepSel);RTASEL=keepSel;LASTRTA=keepEl;rtaPaint(k,hex)}
+  $$('.rpal').forEach(x=>{const t=document.createElement('span');t.innerHTML=palHtml();x.replaceWith(t.firstChild)});toast('色をパレットに追加しました')}
+function palDel(k,hex){if(!confirm('この色をパレットから外しますか？'))return;const key=k==='c'?'palFg':'palBg';P.style[key]=palCustom(k).filter(x=>x!==hex);save();$$('.rpal').forEach(x=>{const t=document.createElement('span');t.innerHTML=palHtml();x.replaceWith(t.firstChild)})}
 function rtaPaint(kind,hex){
   const sl=getSelection();let r=sl.rangeCount?sl.getRangeAt(0):null;let el=r&&(()=>{const n=r.startContainer;const e=(n.nodeType===3?n.parentNode:n);return e.closest&&e.closest('.rta')})();
   if(!el){r=RTASEL;el=LASTRTA}
