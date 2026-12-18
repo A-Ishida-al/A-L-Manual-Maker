@@ -369,6 +369,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 .secnote{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid #eee;font-size:12px;color:#555;background:#fafafa}.secnote .cmk{margin-left:0}
 #notePop{position:fixed;z-index:300;display:none;max-height:70vh;overflow:auto;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18)}#notePop .alertbox{margin:0;border-radius:12px}#notePop .npa{display:flex;justify-content:flex-end;padding-top:10px}
 .tocsw{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;padding:6px 0}.tocsw input{width:16px;height:16px;margin:0}
+.libcard .nm .nmt{min-width:0}.libcard .nm .rnb{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:0;background:none;color:#8a8a8a;border-radius:6px;cursor:pointer;margin-left:-6px;vertical-align:middle}.libcard .nm .rnb:hover{background:#eef0f3;color:#222}.libcard .nm .nmin{font:inherit;font-weight:700;font-size:inherit;padding:2px 8px;border:1px solid #7a9cc6;border-radius:6px;min-width:320px;outline:none}
 .bdg.lockb{display:inline-flex;align-items:center;gap:4px;background:#222;color:#fff;margin-left:10px;vertical-align:middle;font-size:11px}
 .pgrp{margin-top:10px}.pgrp>b{font-size:12px;color:var(--sub)}.pall{float:right;font-size:12px}.pall a{color:var(--c-blu);cursor:pointer}
 .plist{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:6px;max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
@@ -483,7 +484,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-183</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-185</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31982,13 +31983,16 @@ MAX: 9026 };
     // ---------- 各ページ種別 ----------
     function renderOverview(sec) {
       const d = sec.data || {};
+      // 項目の区切りは、各項目の下だけにうすいグレーの線（ページの頭では線を出さない＝見出しの線と二重にならない）
+      const SEP = { style: BorderStyle.SINGLE, size: 4, color: 'CCCCCC' };
+      const OVB = { top: NONE, left: NONE, right: NONE, bottom: SEP };
       const lw = 2000;
       const rows = (project.info.overview || []).filter((r) => r.label || r.value).map((r) => new TableRow({
         children: [
-          cell([P([R('■ ' + r.label, { bold: true })])], { w: lw, valign: VerticalAlign.TOP, ml: 0, mt: 70, mb: 70 }),
+          cell([P([R('■ ' + r.label, { bold: true })])], { w: lw, valign: VerticalAlign.TOP, ml: 0, mt: 70, mb: 70, borders: OVB }),
           cell([...sub(r.value, V).split('\n').map((t) => P(inlineRuns(t))),
             ...(r.images || []).filter((x) => x && (x.dataUrl || x.slot)).flatMap((im) => { const p = image(im, Math.round((CW - lw) * 0.72), Math.round(CH * 0.24), AlignmentType.LEFT); return p ? [spacer(60), p] : []; })],
-            { w: CW - lw, valign: VerticalAlign.TOP, mt: 70, mb: 70 }),
+            { w: CW - lw, valign: VerticalAlign.TOP, mt: 70, mb: 70, borders: OVB }),
         ],
       }));
       // 下の本文の「■ 見出し」も、上の項目と同じ「左に見出し・右に内容」の形で並べる
@@ -32001,16 +32005,14 @@ MAX: 9026 };
           groups.forEach((gp) => {
             const txt = gp.body.join('\n').replace(/^\s*\n|\n\s*$/g, '');
             rows.push(new TableRow({ children: [
-              cell([P([R('■ ' + gp.label, { bold: true })])], { w: lw, valign: VerticalAlign.TOP, ml: 0, mt: 70, mb: 70 }),
-              cell(txt.trim() ? markup(txt) : [P([R('')])], { w: CW - lw, valign: VerticalAlign.TOP, mt: 70, mb: 70 }) ] }));
+              cell([P([R('■ ' + gp.label, { bold: true })])], { w: lw, valign: VerticalAlign.TOP, ml: 0, mt: 70, mb: 70, borders: OVB }),
+              cell(txt.trim() ? markup(txt) : [P([R('')])], { w: CW - lw, valign: VerticalAlign.TOP, mt: 70, mb: 70, borders: OVB }) ] }));
           });
           rest = head;
         }
       }
       const out = [];
-      // 項目の区切りに、うすいグレーの罫線（最後の項目の下まで）
-      const SEP = { style: BorderStyle.SINGLE, size: 4, color: 'CCCCCC' };
-      if (rows.length) out.push(fixedTable([lw, CW - lw], rows, { borders: { ...allBorders(NONE), insideHorizontal: SEP, bottom: SEP } }));
+      if (rows.length) out.push(fixedTable([lw, CW - lw], rows, { borders: allBorders(NONE) }));
       if (rest) { out.push(spacer(160)); out.push(...markup(rest)); }
       return out;
     }
@@ -38235,7 +38237,7 @@ async function renderLib(){
       <button class="ghost sm" onclick="libRemove('${x.id}')">削除</button></div></div>`};
   $('#main').innerHTML=`
   <div class="card"><h2>作業中</h2>
-    <div class="libgrid"><div class="libcard cur"><div class="nm">${esc(dataName(P)||'（無題）')}<span class="inf">${organizerOf(P)?`主催：${esc(organizerOf(P))}<i>｜</i>`:''}${venueOf(P)?`会場：${esc(venueOf(P))}<i>｜</i>`:''}${P.meta&&P.meta.updated?`最終更新：${fmtDate(P.meta.updated)}`:''}${P.info.docDate?`<i>｜</i>発行日 ${esc(P.info.docDate)}${issueTime(P)?' '+issueTime(P):''}`:''}${P.meta&&P.meta.templateId?'<b>テンプレートを編集中</b>':''}${P.meta&&P.meta.basedOn?`<i>｜</i>元：${esc(P.meta.basedOn)}`:''}</span></div>
+    <div class="libgrid"><div class="libcard cur"><div class="nm"><span class="nmt">${esc(dataName(P)||'（無題）')}</span>${!P.meta.templateId?`<button class="rnb" title="プロジェクト名を変更" onclick="nameEdit(this,'')">${PEN_IC}</button>`:''}<span class="inf">${organizerOf(P)?`主催：${esc(organizerOf(P))}<i>｜</i>`:''}${venueOf(P)?`会場：${esc(venueOf(P))}<i>｜</i>`:''}${P.meta&&P.meta.updated?`最終更新：${fmtDate(P.meta.updated)}`:''}${P.info.docDate?`<i>｜</i>発行日 ${esc(P.info.docDate)}${issueTime(P)?' '+issueTime(P):''}`:''}${P.meta&&P.meta.templateId?'<b>テンプレートを編集中</b>':''}${P.meta&&P.meta.basedOn?`<i>｜</i>元：${esc(P.meta.basedOn)}`:''}</span></div>
       <div class="acts"><button class="sm" onclick="saveNow()">保存</button><button class="sm primary" onclick="saveAsTemplate()">テンプレートとして保存</button></div></div></div>
     <p class="hint" style="margin:8px 0 0">作業内容は自動でこの一覧に保存されます（「保存」ボタンでその場で保存）。この一覧はこのパソコンのこのブラウザ内に保存されます。会社のみんなと共有する場合は、公開URL版（https://a-ishida-al.github.io/A-L-Manual-Maker/）を使ってください。</p></div>
   <div class="card"><h2>テンプレート（${tpls.length}）</h2>${tpls.length?`<div class="libgrid">${tpls.map(card).join('')}</div>`:'<p class="hint">まだありません。よく使う案件を開いて「テンプレートとして保存」すると、ここに並びます。</p>'}</div>
@@ -38260,7 +38262,7 @@ function renderCloudLib(){
   const card=(x)=>{const mine=canEditEntry(x);const isCur=x.id===curId;
     const org=isCur?organizerOf(P):(x.organizer||'');
     return `<div class="libcard ${x.kind==='template'?'k-tpl':'k-dat'} ${isCur?'cur':''}">
-    <div class="nm">${esc(x.name||'（無題）')}<span class="inf"><span class="lb">作成：</span><span class="vv">${esc(byName(x))}</span>${org?`<i>｜</i><span class="lb">主催：</span><span class="vv">${esc(org)}</span>`:''}${(x.id===curId?venueOf(P):x.venue)?`<i>｜</i><span class="lb">会場：</span><span class="vv">${esc(x.id===curId?venueOf(P):x.venue)}</span>`:''}<i>｜</i><span class="lb">最終更新：</span>${fmtDate(x.date)}${x.updatedByName&&x.updatedBy!==x.createdBy?'（'+esc(x.updatedBy===me.email?'自分':x.updatedByName)+'）':''}${x.docDate?`<i>｜</i>発行日 ${esc(x.docDate)}${(x.id===curId?issueTime(P):x.docTime)?' '+esc(x.id===curId?issueTime(P):x.docTime):''}`:''}</span></div>
+    <div class="nm"><span class="nmt">${esc(x.name||'（無題）')}</span>${x.kind!=='template'&&mine&&(!x.locked||isOwner())?`<button class="rnb" title="プロジェクト名を変更" onclick="nameEdit(this,'${x.id}')">${PEN_IC}</button>`:''}<span class="inf"><span class="lb">作成：</span><span class="vv">${esc(byName(x))}</span>${org?`<i>｜</i><span class="lb">主催：</span><span class="vv">${esc(org)}</span>`:''}${(x.id===curId?venueOf(P):x.venue)?`<i>｜</i><span class="lb">会場：</span><span class="vv">${esc(x.id===curId?venueOf(P):x.venue)}</span>`:''}<i>｜</i><span class="lb">最終更新：</span>${fmtDate(x.date)}${x.updatedByName&&x.updatedBy!==x.createdBy?'（'+esc(x.updatedBy===me.email?'自分':x.updatedByName)+'）':''}${x.docDate?`<i>｜</i>発行日 ${esc(x.docDate)}${(x.id===curId?issueTime(P):x.docTime)?' '+esc(x.id===curId?issueTime(P):x.docTime):''}`:''}</span></div>
     ${x.kind==='template'&&x.event&&x.event!==x.name||x.basedOn?`<div class="mt">${x.kind==='template'&&x.event&&x.event!==x.name?'元の案件：'+esc(x.event)+'　':''}${x.basedOn?'元にした案件：'+esc(x.basedOn):''}</div>`:''}
     <div class="acts">
       ${canEdit()?`<button class="sm ${x.kind==='template'?'tplgo':'primary'}" onclick="libReuse('${x.id}')">${x.kind==='template'?'このテンプレートで新規作成':'複製して新規作成'}</button>`:''}
@@ -38272,7 +38274,7 @@ function renderCloudLib(){
   const curE=curEntry();
   $('#main').innerHTML=`
   <div class="card lib-cur"><h2>作業中</h2>
-    <div class="libgrid"><div class="libcard cur"><div class="nm">${esc((curE&&curE.name)||dataName(P)||'（無題）')}<span class="inf"><span class="lb">作成：</span><span class="vv">${esc(curE?byName(curE):'自分')}</span>${organizerOf(P)?`<i>｜</i><span class="lb">主催：</span><span class="vv">${esc(organizerOf(P))}</span>`:''}${venueOf(P)?`<i>｜</i><span class="lb">会場：</span><span class="vv">${esc(venueOf(P))}</span>`:''}${curE?`<i>｜</i><span class="lb">最終更新：</span>${fmtDate(curE.date)}`:''}${P.info.docDate?`<i>｜</i><span class="lb">発行日</span> ${esc(P.info.docDate)}`:''}${P.meta&&P.meta.templateId?'<b class="org">テンプレートを編集中</b>':''}${!canEdit()?'<b class="yel">閲覧のみ</b>':''}</span></div>
+    <div class="libgrid"><div class="libcard cur"><div class="nm"><span class="nmt">${esc((curE&&curE.name)||dataName(P)||'（無題）')}</span>${!P.meta.templateId&&canEdit()?`<button class="rnb" title="プロジェクト名を変更" onclick="nameEdit(this,'${curE?curE.id:''}')">${PEN_IC}</button>`:''}<span class="inf"><span class="lb">作成：</span><span class="vv">${esc(curE?byName(curE):'自分')}</span>${organizerOf(P)?`<i>｜</i><span class="lb">主催：</span><span class="vv">${esc(organizerOf(P))}</span>`:''}${venueOf(P)?`<i>｜</i><span class="lb">会場：</span><span class="vv">${esc(venueOf(P))}</span>`:''}${curE?`<i>｜</i><span class="lb">最終更新：</span>${fmtDate(curE.date)}`:''}${P.info.docDate?`<i>｜</i><span class="lb">発行日</span> ${esc(P.info.docDate)}`:''}${P.meta&&P.meta.templateId?'<b class="org">テンプレートを編集中</b>':''}${!canEdit()?'<b class="yel">閲覧のみ</b>':''}</span></div>
       ${canEdit()?`<div class="acts"><button class="sm" onclick="saveNow()">保存</button><button class="sm primary" onclick="saveAsTemplate()">テンプレートとして保存</button></div>`:''}</div></div>
     <p class="libnote">${canEdit()?'プロジェクトは自動で共有に保存され、メンバー全員がこの一覧から見られます。メンバーはどのデータも開いて編集できます。削除とメンバー管理はオーナーだけができます。':'閲覧のみの権限です。データを開いて見ること、ファイルに保存することができます。'}</p></div>
   <div class="card"><div class="libtools"><input type="text" id="libQ" placeholder="案件名・作成者で検索" value="${esc(LIBF.q)}" oninput="LIBF.q=this.value;clearTimeout(window._lq);window._lq=setTimeout(()=>{renderCloudLib();const i=$('#libQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)">
@@ -38320,6 +38322,7 @@ async function libOpen(id){
   if(CLOUD&&LOCK.mine){await cloudFlush();lockRelease()}if(CLOUD)LOCK.blocked=null;
   if(!blk)await saveToHistoryNow();{const m=$('#lockModal');if(m)m.classList.remove('on')}
   const p=CLOUD?await cloudGet(id):await libGet(id);if(!p){toast('データが見つかりません');return}
+  {const e=(CLOUD?CLIB:await libIndex()).find(x=>x.id===id);if(e&&e.kind!=='template'&&e.name){p.meta=p.meta||{};p.meta.dataName=e.name}}
   P=ensureMeta(p);if(CLOUD)CSAVE.json[id]=bodyJson(P);
   if(id.startsWith('t_')){P.meta.templateId=id;P.meta.id='tpl_'+id;if(CLOUD&&!isOwner())setTimeout(()=>toast('テンプレートはオーナーだけが編集できます。変更しても元のテンプレートは変わりません'),600)}
   SEL=null;DAY=0;UNDO_APPLY=true;RELOADING=true;try{save()}finally{RELOADING=false;UNDO_APPLY=false}roBar();TAB='info';render();undoCommit();toast(id.startsWith('t_')?'テンプレートを開きました（変更後は「テンプレートとして保存」で上書き保存してください）':'開きました');
@@ -38332,6 +38335,21 @@ async function projLock(id,on){if(!CLOUD||!isOwner())return;const x=CLIB.find(e=
   try{await fdb.collection('lib').doc(id).update(on?{locked:true,lockedBy:me.name||'',lockedAt:firebase.firestore.FieldValue.serverTimestamp()}:{locked:false,lockedBy:'',lockedAt:null});toast(on?'ロックしました':'ロックを解除しました')}catch(e){console.error(e);alert('変更できませんでした：'+e.message)}}
 const LK_ON='<svg viewBox="0 0 100 100" width="30" height="30"><path d="M34 46V32a16 16 0 0 1 32 0v14" fill="none" stroke="#111" stroke-width="7"/><rect x="18" y="44" width="64" height="44" rx="11" fill="#111"/><circle cx="50" cy="61" r="6.5" fill="#fff"/><path d="M47.2 64 L44 76 Q43.8 77.5 45.3 77.5 H54.7 Q56.2 77.5 56 76 L52.8 64Z" fill="#fff"/></svg>';
 const LK_OFF='<svg viewBox="0 0 100 100" width="30" height="30"><path d="M64 46V21a13 13 0 0 0-26 0v1" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round"/><rect x="18" y="46" width="64" height="42" rx="11" fill="#fff" stroke="#111" stroke-width="7"/><circle cx="50" cy="61" r="6.5" fill="#111"/><path d="M47.2 64 L44 76 Q43.8 77.5 45.3 77.5 H54.7 Q56.2 77.5 56 76 L52.8 64Z" fill="#111"/></svg>';
+
+// ---------- プロジェクト名だけを変える（イベント名などの中身は変えない） ----------
+const PEN_IC='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
+function nameEdit(btn,id){const nm=btn.closest('.nm'),t=nm.querySelector('.nmt');if(!t||nm.querySelector('.nmin'))return;const old=t.textContent;
+  const inp=document.createElement('input');inp.type='text';inp.className='nmin';inp.value=old;t.replaceWith(inp);btn.style.display='none';inp.focus();inp.select();
+  let done=false;const fin=async(ok)=>{if(done)return;done=true;const v=inp.value.trim();if(ok&&v&&v!==old)await projRename(id,v);else render()};
+  inp.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();fin(true)}else if(e.key==='Escape'){e.preventDefault();fin(false)}};inp.onblur=()=>fin(true)}
+async function projRename(id,name){
+  const isCur=!id||(CLOUD?id===curEntryId():(P.meta&&('h_'+P.meta.id)===id));
+  if(isCur){ensureMeta(P);P.meta.dataName=name}
+  if(CLOUD){if(id){await cloudRename(id,name);const e=CLIB.find(x=>x.id===id);if(e)e.name=name}}
+  else{const ix=await libIndex();const x=ix.find(e=>e.id===(id||('h_'+P.meta.id)));if(x){x.name=name;await libSaveIndex(ix)}
+    if(!isCur&&x){const b=await libGet(x.id);if(b){b.meta=b.meta||{};b.meta.dataName=name;await libPut(x,b)}}}
+  if(isCur){RELOADING=true;try{save()}finally{RELOADING=false}}
+  render();toast('プロジェクト名を変えました')}
 function dataName(p){return (p&&p.meta&&p.meta.dataName)||(p&&p.info&&p.info.eventName)||'（無題）'}
 // いま開いているプロジェクトがロック中・ほかの人が編集中で、保存できない状態か
 function curSaveBlocked(){if(!CLOUD||typeof LOCK==='undefined'||typeof curEntryId!=='function')return false;const id=curEntryId();if(!id)return false;const e=(typeof CLIB!=='undefined'?CLIB:[]).find(x=>x.id===id);return !!((e&&e.locked)||LOCK.blocked===id)}
