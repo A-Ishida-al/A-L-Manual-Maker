@@ -489,7 +489,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-195</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-196</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -33786,6 +33786,7 @@ MAX: 9026 };
     const span = document.createElement('span');
     let css = fontCss(o.font || ctx.font);
     css += `font-size:${(o.size || ctx.size || 18) / 2}pt;`;
+    css += 'white-space:pre-wrap;'; // 空白を詰めずに、入力したとおりの数で出す（Wordと同じ）
     if (o.bold) css += 'font-weight:700;';
     if (o.color) css += `color:#${o.color};`;
     if (o.characterSpacing) css += `letter-spacing:${o.characterSpacing / 20}pt;`;
