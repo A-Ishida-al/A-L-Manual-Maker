@@ -488,7 +488,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-192</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-193</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -664,7 +664,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
     <button class="sm" id="ieUndo" onclick="ieUndo()">↶ 1つ戻す</button>
     <button class="ghost sm" onclick="ieOrig()">元の画像に戻す</button>
   </div>
-  <div class="ieopt" id="ieOptCrop">画像の上をドラッグして囲むと、その範囲で切り抜きます。終わったら「保存」を押してください。</div>
+  <div class="ieopt" id="ieOptCrop"><div class="seg"><button class="sm on" data-iec="keep" onclick="ieCut(false)">切り抜き</button><button class="sm" data-iec="cut" onclick="ieCut(true)">切り取り</button></div><span class="hint" id="ieCutHint">囲んだ範囲だけを残します</span><span class="hint">終わったら「保存」を押してください。</span></div>
   <div class="ieopt" id="ieOptText" hidden><input id="ieTxt" type="text" placeholder="入れる文字（例：サイズ W380×H360）" style="flex:1;min-width:220px">
     <label>大きさ<select id="ieSize"><option value="0.025">小</option><option value="0.04" selected>中</option><option value="0.06">大</option><option value="0.09">特大</option></select></label>
     <label>色<select id="ieColor"><option value="#000000">黒</option><option value="#ffffff">白</option><option value="#d32f2f">赤</option><option value="#1565c0">青</option></select></label>
@@ -37539,7 +37539,7 @@ let IE=null;
 function ieLoad(url){return new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ng;i.src=url})}
 async function imgEdit(im,done,mode){if(!im||!im.dataUrl)return;const base=im.orig||(im.src&&im.src.dataUrl?im.src:{dataUrl:im.dataUrl,w:im.w,h:im.h});
   const el=await ieLoad(im.dataUrl);const cv=document.createElement('canvas'),k=Math.min(1,2400/Math.max(el.naturalWidth,el.naturalHeight));cv.width=Math.round(el.naturalWidth*k);cv.height=Math.round(el.naturalHeight*k);cv.getContext('2d').drawImage(el,0,0,cv.width,cv.height);
-  IE={cv,hist:[],done,orig:{dataUrl:base.dataUrl,w:base.w,h:base.h},png:/^data:image\/png/.test(im.dataUrl),sel:null,mode:mode||'crop'};$('#ieModal').classList.add('on');ieMode(mode||'crop');ieDraw()}
+  IE={cv,hist:[],done,orig:{dataUrl:base.dataUrl,w:base.w,h:base.h},png:/^data:image\/png/.test(im.dataUrl),sel:null,mode:mode||'crop',cut:false};$('#ieModal').classList.add('on');ieMode(mode||'crop');ieCut(false);ieDraw()}
 function ieMode(m){IE.mode=m;$$('[data-iem]').forEach(b=>b.classList.toggle('on',b.dataset.iem===m));$('#ieOptCrop').hidden=m!=='crop';$('#ieOptText').hidden=m!=='text';IE.sel=null;$('#ieSel').hidden=true;$('#ieCv').style.cursor=m==='crop'?'crosshair':'text';if(m==='text')setTimeout(()=>$('#ieTxt').focus(),0)}
 function ieDraw(){const c=$('#ieCv'),s=IE.cv;const k=Math.min(1,1040/s.width,Math.min(innerHeight*0.62,640)/s.height);c.width=s.width;c.height=s.height;c.style.width=Math.round(s.width*k)+'px';c.style.height=Math.round(s.height*k)+'px';c.getContext('2d').drawImage(s,0,0);$('#ieUndo').disabled=!IE.hist.length}
 function iePush(){const c=document.createElement('canvas');c.width=IE.cv.width;c.height=IE.cv.height;c.getContext('2d').drawImage(IE.cv,0,0);IE.hist.push(c);if(IE.hist.length>30)IE.hist.shift()}
@@ -37566,9 +37566,17 @@ document.addEventListener('pointerdown',e=>{if(!IE||e.target.id!=='ieCv')return;
     g.fillStyle=$('#ieColor').value;lines.forEach((l,i)=>g.fillText(l,p0.x,p0.y+i*lh));ieDraw();return}
   const sel=$('#ieSel'),wrap=sel.parentElement.getBoundingClientRect();const show=(a,b)=>{const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(a.x-b.x),h=Math.abs(a.y-b.y);IE.sel={x,y,w,h};
     sel.hidden=false;sel.style.left=(p0.r.left-wrap.left+x*p0.k)+'px';sel.style.top=(p0.r.top-wrap.top+y*p0.k)+'px';sel.style.width=w*p0.k+'px';sel.style.height=h*p0.k+'px'};
-  const mv=ev=>show(p0,iePt(ev)),up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(IE.sel&&(IE.sel.w<8||IE.sel.h<8)){IE.sel=null;sel.hidden=true;return}if(IE.sel){ieCropApply();toast('囲んだ範囲で切り抜きました（戻すときは「1つ戻す」）')}};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
+  const mv=ev=>show(p0,iePt(ev)),up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(IE.sel&&(IE.sel.w<8||IE.sel.h<8)){IE.sel=null;sel.hidden=true;return}if(IE.sel){if(IE.cut){ieCutApply();toast('囲んだ範囲を切り取りました（戻すときは「1つ戻す」）')}else{ieCropApply();toast('囲んだ範囲で切り抜きました（戻すときは「1つ戻す」）')}}};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
 function ieCropApply(){const s=IE.sel;if(!s){toast('画像の上をドラッグして範囲を囲んでください');return}iePush();const c=document.createElement('canvas');c.width=Math.round(s.w);c.height=Math.round(s.h);c.getContext('2d').drawImage(IE.cv,s.x,s.y,s.w,s.h,0,0,c.width,c.height);ieSet(c)}
-function ieSave(){if(IE.mode==='crop'&&IE.sel)ieCropApply();const c=IE.cv,url=c.toDataURL(IE.png&&c.width*c.height<1500000?'image/png':'image/jpeg',0.92);IE.done({dataUrl:url,w:c.width,h:c.height,orig:IE.orig});$('#ieModal').classList.remove('on');IE=null;toast('画像を保存しました')}
+// 切り抜き＝囲んだ範囲だけ残す／切り取り＝囲んだ範囲を消す（白にする。横いっぱい・縦いっぱいの帯なら、その帯を詰める）
+function ieCut(on){IE.cut=on;$$('[data-iec]').forEach(b=>b.classList.toggle('on',(b.dataset.iec==='cut')===on));$('#ieCutHint').textContent=on?'囲んだ範囲を消します（端から端まで囲むと、その帯を詰めます）':'囲んだ範囲だけを残します'}
+function ieCutApply(){const s=IE.sel;if(!s)return;iePush();const S=IE.cv,W=S.width,H=S.height,x=Math.round(s.x),y=Math.round(s.y),w=Math.round(s.w),h=Math.round(s.h);
+  const fullW=x<=W*0.02&&x+w>=W*0.98,fullH=y<=H*0.02&&y+h>=H*0.98;const c=document.createElement('canvas');const g=c.getContext('2d');
+  if(fullW&&!fullH){c.width=W;c.height=H-h;g.drawImage(S,0,0,W,y,0,0,W,y);g.drawImage(S,0,y+h,W,H-y-h,0,y,W,H-y-h)}
+  else if(fullH&&!fullW){c.width=W-w;c.height=H;g.drawImage(S,0,0,x,H,0,0,x,H);g.drawImage(S,x+w,0,W-x-w,H,x,0,W-x-w,H)}
+  else{c.width=W;c.height=H;g.drawImage(S,0,0);g.fillStyle='#ffffff';g.fillRect(x,y,w,h)}
+  ieSet(c)}
+function ieSave(){if(IE.mode==='crop'&&IE.sel){if(IE.cut)ieCutApply();else ieCropApply()}const c=IE.cv,url=c.toDataURL(IE.png&&c.width*c.height<1500000?'image/png':'image/jpeg',0.92);IE.done({dataUrl:url,w:c.width,h:c.height,orig:IE.orig});$('#ieModal').classList.remove('on');IE=null;toast('画像を保存しました')}
 // 表のマス／画像ブロックから開く
 function tcEdit(at,j=0){const v=tcCell(at),its=tcItems(v).slice();if(!its[j])return;imgEdit(its[j],n=>{its[j]=n;tcSetItems(at,its)})}
 function blkImgEdit(bi,k,mode){const b=curSec().data.blocks[bi],arr=b.images,im=arr[k];imgEdit(im,n=>{const keep={};['slot','cap','solo'].forEach(x=>{if(im[x]!=null)keep[x]=im[x]});
