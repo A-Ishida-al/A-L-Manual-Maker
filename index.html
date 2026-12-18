@@ -485,7 +485,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-186</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-187</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31635,7 +31635,12 @@ MAX: 9026 };
       let L = a.lay;
       if (!L || L.n !== row.length) {
         if (two) { const a1 = asp(a), a2 = asp(ims[i + 1]); L = { n: 2, wl: a1 / (a1 + a2), h: (1 - GAPF) / (a1 + a2) }; }
-        else L = { n: 1, h: 1 / asp(a) };
+        else {
+          // 2枚ずつ並べた段のあとに1枚だけ残ったとき：上の段の左の写真と同じ幅で、左にそろえる
+          const prev = rows.length ? rows[rows.length - 1].L : null;
+          if (!a.solo && prev && prev.n === 2 && prev.wl) { const w = (1 - GAPF) * prev.wl; L = { n: 1, ws: [w], h: w / asp(a), lone: true }; }
+          else L = { n: 1, h: 1 / asp(a) };
+        }
       }
       rows.push({ idx: row, L }); i += row.length;
     }
@@ -32382,6 +32387,12 @@ MAX: 9026 };
         const gap = Math.round(tw * GAPF);
         const fit = (im, w, h) => (im.slot && !im.dataUrl ? { ...im, w, h } : im);
         if (idx.length === 1) {
+          if (L.ws) { // 上の段の左の写真と同じ幅・左そろえ
+            const w = Math.round(totalW * L.ws[0]); let h = Math.round(L.h * totalW), ww = w; if (h > maxH) { ww = Math.round(w * maxH / h); h = maxH; }
+            const pl = image(fit(ims[idx[0]], ww, h), ww, h, AlignmentType.LEFT);
+            if (pl) { const off = Math.round((CW - totalW) / 2); out.push(off > 0 ? fixedTable([off, CW - off], [new TableRow({ children: [cell([P([R('')])], { w: off, ml: 0, mr: 0, mt: 0, mb: 0 }), cell([pl, ...(capP(ims[idx[0]]) ? [capP(ims[idx[0]])] : [])], { w: CW - off, ml: 0, mr: 0, mt: 0, mb: 0 })] })], { borders: allBorders(NONE) }) : pl); if (off <= 0 && capP(ims[idx[0]])) out.push(capP(ims[idx[0]])); out.push(spacer(Math.max(60, gap))); }
+            return;
+          }
           const p = image(fit(ims[idx[0]], tw, H), tw, H, b.align === 'left' ? AlignmentType.LEFT : AlignmentType.CENTER);
           if (p) { out.push(p); if (capP(ims[idx[0]])) out.push(capP(ims[idx[0]])); out.push(spacer(Math.max(60, gap))); }
           return;
