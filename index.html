@@ -491,7 +491,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-205</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-206</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31704,11 +31704,13 @@ MAX: 9026 };
     setOrient(mode === 'schedule' && opts.orientation === 'landscape');
 
     const lineOf = (pt) => Math.round(pt * 20 * 1.5);
+    // 少しだけ次のページにはみ出す項目を1ページに収めるための縮小率（項目ごと。1＝そのまま）
+    let FIT = 1;
 
     // ---------- 基本部品 ----------
     function R(text, o = {}) {
       return Object.assign(new TextRun({
-        text: String(text), font: FONT, size: Math.round((o.size || BASE) * 2),
+        text: String(text), font: FONT, size: Math.round((o.size || BASE) * FIT * 2),
         bold: !!o.bold, color: o.color || undefined, break: o.br ? 1 : undefined,
         highlight: o.hl ? 'yellow' : undefined, shading: o.bg ? { type: ShadingType.CLEAR, color: 'auto', fill: o.bg } : undefined, underline: o.ul ? { type: 'single' } : undefined,
         characterSpacing: o.spacing || undefined,
@@ -31742,7 +31744,7 @@ MAX: 9026 };
       return new Paragraph({
         children: kids,
         alignment: o.align || AlignmentType.LEFT,
-        spacing: { before: o.before || 0, after: o.after || 0, line, lineRule: 'exact' },
+        spacing: { before: Math.round((o.before || 0) * FIT), after: Math.round((o.after || 0) * FIT), line: Math.round(line * FIT), lineRule: 'exact' },
         indent: o.indent,
         keepNext: o.keepNext,
         border: o.border,
@@ -31761,7 +31763,7 @@ MAX: 9026 };
         width: { size: o.w, type: WidthType.DXA },
         shading: o.fill ? { fill: o.fill, type: ShadingType.CLEAR, color: 'auto' } : undefined,
         verticalAlign: o.valign || VerticalAlign.CENTER,
-        margins: { top: o.mt ?? 40, bottom: o.mb ?? 40, left: o.ml ?? 80, right: o.mr ?? 80 },
+        margins: { top: Math.round((o.mt ?? 40) * FIT), bottom: Math.round((o.mb ?? 40) * FIT), left: o.ml ?? 80, right: o.mr ?? 80 },
         borders: o.borders,
         rowSpan: o.rowSpan,
         columnSpan: o.colSpan,
@@ -31830,7 +31832,7 @@ MAX: 9026 };
     function image(img, maxW, maxH, align = AlignmentType.CENTER) {
       if (img && img.slot && !(img.dataUrl && imgType(img.dataUrl))) return slotBox(img, maxW, maxH);
       if (!img || !img.dataUrl || !imgType(img.dataUrl)) return null;
-      const pxW = maxW / 15, pxH = maxH / 15; // twip → px(96dpi)
+      const pxW = maxW * FIT / 15, pxH = maxH * FIT / 15; // twip → px(96dpi)
       const k = Math.min(pxW / img.w, pxH / img.h, 1e9);
       const w = Math.max(1, Math.round(img.w * k)), h = Math.max(1, Math.round(img.h * k));
       return new Paragraph({
@@ -32613,7 +32615,7 @@ MAX: 9026 };
           (sch.days || []).forEach((d) => { entries.push({ group: s.group, title: d.title || 'スケジュール', page }); plan.push({ s, day: d, page }); page += d.type === 'list' ? estimateListPages(d) : 1; });
         } else {
           entries.push({ group: s.group, title: s.title, page });
-          plan.push({ s, page }); page += s.pages === 'auto' ? estimatePages(s) : Math.max(1, Number(s.pages) || 1);
+          plan.push({ s, page }); page += s.pages === 'auto' ? ((opts.pages && opts.pages[s.id]) || estimatePages(s)) : Math.max(1, Number(s.pages) || 1);
         }
       });
       if (opts.cover !== false) sections.push(cover('運営マニュアル'));
@@ -32622,6 +32624,7 @@ MAX: 9026 };
       plan.forEach(({ s, day }) => {
         let kids;
         let title = s.title;
+        FIT = (s.kind !== 'schedule' && opts.fit && opts.fit[s.id]) || 1;
         switch (s.kind) {
           case 'overview': kids = renderOverview(s); break;
           case 'table': kids = renderTable(s); break;
@@ -32631,7 +32634,8 @@ MAX: 9026 };
           case 'schedule': kids = dayBody(day, true); title = day.type === 'list' ? (day.title || 'スケジュール') : `スケジュール　${day.title || ''}`; break;
           default: kids = renderText(s);
         }
-        sections.push(pageSection(title, kids, firstBody ? { pageNumbers: { start: 1 } } : undefined)); firstBody = false;
+        FIT = 1;
+        sections.push(Object.assign(pageSection(title, kids, firstBody ? { pageNumbers: { start: 1 } } : undefined), s.kind !== 'schedule' ? { _sid: s.id } : {})); firstBody = false;
       });
     }
 
@@ -33949,6 +33953,7 @@ MAX: 9026 };
         pageNo++;
         const page = document.createElement('div');
         page.className = 'om-page';
+        if (sec._sid) page.dataset.sid = sec._sid;
         page.style.cssText = `width:${tw(W)}px;height:${tw(H)}px;`;
         const hd = document.createElement('div');
         hd.style.cssText = `position:absolute;left:${tw(M.left)}px;top:${tw(M.header)}px;width:${CWpx}px;`;
@@ -37828,7 +37833,7 @@ function fileBase(kind,o){o=o||{};const I=P.info||{};
 async function exportManual(pre){
   if(!pre&&!confirmTodos())return;
   const nm=pre&&pre.name||fileBase('運営マニュアル')+'.docx';const h=pre?pre.h:await pickSave(nm);if(h==='cancel')return false;
-  return await verTry(!pre,async()=>{try{await ensureAllCrops();toast('Wordを作成しています…');const doc=OMGen.build(docx,P,'manual');const blob=await embedProject(await docx.Packer.toBlob(doc));if(!await download(blob,nm,h))return false;toast('書き出しました（ライブラリに記憶しました）');recordHistory('運営マニュアル');return true}
+  return await verTry(!pre,async()=>{try{await ensureAllCrops();toast('Wordを作成しています…');const doc=OMGen.build(docx,P,'manual',await fitOpts(P,'manual',{}));const blob=await embedProject(await docx.Packer.toBlob(doc));if(!await download(blob,nm,h))return false;toast('書き出しました（ライブラリに記憶しました）');recordHistory('運営マニュアル');return true}
   catch(e){console.error(e);alert('書き出しに失敗しました：'+e.message);return false}})
 }
 // sel: true＝全日程／日程IDの配列＝選んだ日程／false＝表示中の日
@@ -37860,11 +37865,12 @@ async function buildPptBlob(mode,opts){
     // プレビュー（＝PDF）と同じ倍率で組む。倍率で行の高さがわずかに変わり、ページ割りが変わるため
     const zoom=Number(($('#pvPages')&&$('#pvPages').style.zoom)||($('#pvZoom')&&$('#pvZoom').value)||1)||1;
     let pages;
-    const pvOpen=$('#pv').classList.contains('on')&&LASTPV&&LASTPV.proj===P&&LASTPV.mode===mode&&JSON.stringify(LASTPV.opts||{})===JSON.stringify(opts||{});
+    const pvOpen=$('#pv').classList.contains('on')&&LASTPV&&LASTPV.proj===P&&LASTPV.mode===mode&&JSON.stringify(optsBase(LASTPV.opts))===JSON.stringify(optsBase(opts));
     if(pvOpen){pages=[...$('#pvPages').querySelectorAll('.om-page')]} // いま見ているプレビューをそのまま使う
     else{host.style.zoom=zoom;
       OMHtml.render(OMGen.build(OMHtml.D,P,mode,opts||{}),host);await frame();try{await document.fonts.ready}catch(e){}
       OMHtml.render(OMGen.build(OMHtml.D,P,mode,opts||{}),host);await frame();
+      await pvFit(host,P,mode,opts||{});
       pages=[...host.querySelectorAll('.om-page')]}
     const fontMap={};[P.fonts.ja,P.fonts.en].forEach(f=>{if(f&&f!=='same')fontMap[f]=OMPpt.officeFontName(f)});
     const pptx=await OMPpt.exportPptx(PptxGenJS,pages,{font:P.fonts.ja,title:P.info.eventName,fontMap,zoom});
@@ -38564,6 +38570,34 @@ async function libRemove(id){const ix=await libIndex();const x=ix.find(e=>e.id==
 // =========================================================
 // 印刷プレビュー
 // =========================================================
+// 少しだけ次のページにはみ出した項目（最後のページが3割以下）は、文字・行間・画像を少し縮めて1ページ減らす。
+// 組んだページを実際に測って決め、目次のページ番号も実際のページ数にそろえる
+const optsBase=o=>{const x={...(o||{})};delete x.fit;delete x.pages;return x};
+async function pvFit(box,proj,mode,opts){
+  if(mode!=='manual')return opts;
+  const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  const fit={...((opts||{}).fit||{})};let used=JSON.stringify((opts||{}).pages||null),o=opts||{};
+  for(let it=0;it<6;it++){
+    const byS={};box.querySelectorAll('.om-page[data-sid]').forEach(pg=>{(byS[pg.dataset.sid]=byS[pg.dataset.sid]||[]).push(pg)});
+    let changed=false;const pages={};
+    Object.entries(byS).forEach(([sid,pgs])=>{pages[sid]=pgs.length;if(pgs.length<2)return;
+      const bd=pgs[pgs.length-1].querySelector('.om-body'),l=bd&&bd.lastElementChild;if(!l)return;
+      const CHp=bd.clientHeight,u=l.offsetTop+l.offsetHeight;if(u>CHp*0.3)return;
+      const cur=fit[sid]||1,need=(pgs.length-1)*CHp/((pgs.length-1)*CHp+u),nf=Math.floor(Math.min(cur-0.02,cur*need*0.98)*100)/100;
+      if(nf<0.8)return;fit[sid]=nf;changed=true});
+    o={...optsBase(opts),fit:{...fit},pages};
+    if(!changed&&JSON.stringify(pages)===used)break;
+    used=JSON.stringify(pages);OMHtml.render(OMGen.build(OMHtml.D,proj,mode,o),box);await frame();
+  }
+  return o;
+}
+// プレビューを開いていないときは、見えない場所で組んで測る（Wordの書き出し用）
+async function fitOpts(proj,mode,opts){
+  if($('#pv').classList.contains('on')&&LASTPV&&LASTPV.proj===proj&&LASTPV.mode===mode&&JSON.stringify(optsBase(LASTPV.opts))===JSON.stringify(optsBase(opts)))return LASTPV.opts;
+  const host=document.createElement('div');host.style.cssText='position:fixed;left:-30000px;top:0;zoom:'+(Number($('#pvZoom')&&$('#pvZoom').value)||1);document.body.appendChild(host);
+  try{try{await document.fonts.ready}catch(e){}OMHtml.render(OMGen.build(OMHtml.D,proj,mode,opts||{}),host);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return await pvFit(host,proj,mode,opts||{})}
+  catch(e){console.warn(e);return opts||{}}finally{host.remove()}
+}
 async function showPreview(title,mode,opts,exportFn,landscape,proj){
   const pv=$('#pv'),box=$('#pvPages');
   $('#pvTitle').textContent=title;$('#pvCount').textContent='';box.style.zoom=$('#pvZoom').value;
@@ -38579,6 +38613,7 @@ async function showPreview(title,mode,opts,exportFn,landscape,proj){
     for(let k=0;k<2;k++){await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));try{await document.fonts.ready}catch(e){}
       const over=[...box.querySelectorAll('.om-body')].some(bd=>{const l=bd.lastElementChild;return l&&bd.childElementCount>1||l&&l.tagName==='TABLE'?(l.offsetTop+l.offsetHeight>bd.clientHeight+1&&!(bd.childElementCount===1&&l.querySelectorAll('tr').length<=2)):false});
       if(!over)break;n=OMHtml.render(OMGen.build(OMHtml.D,proj||P,mode,opts),box)}
+    opts=await pvFit(box,proj||P,mode,opts);n=box.querySelectorAll('.om-page').length;
     LASTPV={proj:proj||P,mode,opts};
     $('#pvCount').textContent=`全 ${n} ページ`;pvJumpBuild();
   }catch(e){console.error(e);box.innerHTML=`<div class="pvload">プレビューを作れませんでした：${esc(e.message)}</div>`}
