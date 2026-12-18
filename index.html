@@ -491,7 +491,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-202</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-203</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -39118,24 +39118,29 @@ function flowPng(b){
     let last=0;src.replace(RTA_TAG,(m,c,bg,z,pt,tx,off)=>{push(src.slice(last,off),{});push(tx,{c,bg,pt:pt?+pt:(z?(b.fs||8.3)*z/100:null)});last=off+m.length;return m});push(src.slice(last),{});return out};
   const P0=st.map(x=>parse(x.text));
   let base=b.fs?b.fs/UPT:8.5,scale=1;
-  const sz=ch=>(ch.pt?ch.pt/UPT:base)*scale,font=ch=>`bold ${sz(ch)}px ${F}`;
+  const GF=`"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","YuGothic","Meiryo",sans-serif`;
+  const FF=(((P.fonts&&P.fonts.ja)||'').replace(/["\\]/g,'')?`"${((P.fonts&&P.fonts.ja)||'').replace(/["\\]/g,'')}",`:'')+GF;
+  const sz=ch=>Math.round((ch.pt?ch.pt/UPT:base)*scale*100)/100,font=ch=>`bold ${sz(ch)}px ${FF}`;
   const wOf=ch=>{g.font=font(ch);return g.measureText(ch.ch).width};
   const lines=cs=>{const ls=[[]];cs.forEach(ch=>{if(ch.ch==='\n')ls.push([]);else ls[ls.length-1].push(ch)});return ls};
   // サイズ指定がないときは、言葉の途中で折り返さないよう全部の箱の文字を少し小さくする
   if(!b.fs){const mw=Math.max(...P0.flatMap(cs=>lines(cs).map(l=>l.reduce((a,ch)=>a+wOf(ch),0))));if(mw>bw-10)scale=Math.max(6.5/8.5,(bw-10)/mw)}
   const wrap=cs=>{const out=[];lines(cs).forEach(l=>{let cur=[],w=0;l.forEach(ch=>{const cw=wOf(ch);if(w+cw>bw-10&&cur.length){out.push(cur);cur=[];w=0}cur.push(ch);w+=cw});out.push(cur)});return out};
   const lh=l=>Math.max(base*scale,...l.map(sz))*1.35;
-  const L=P0.map(wrap);const bh=Math.max(30,Math.max(...L.map(ls=>ls.reduce((a,l)=>a+lh(l),0)))+12),RG=16;
+  const L=P0.map(wrap);const bh=Math.max(30,Math.max(...L.map(ls=>ls.reduce((a,l)=>a+lh(l),0)))+12),RG=18;
   const H=PAD*2+rows.length*bh+(rows.length-1)*RG;
   cv.width=Math.ceil(W*K);cv.height=Math.ceil(H*K);g.scale(K,K);g.fillStyle='#fff';g.fillRect(0,0,W,H);g.textAlign='left';g.textBaseline='middle';
-  const arrow=(x,y)=>{const w=11,h=9;g.fillStyle='#8C8C8C';g.beginPath();g.moveTo(x-w/2,y-h/2+2);g.lineTo(x+w/2-4,y-h/2+2);g.lineTo(x+w/2-4,y-h/2);g.lineTo(x+w/2+1,y);g.lineTo(x+w/2-4,y+h/2);g.lineTo(x+w/2-4,y+h/2-2);g.lineTo(x-w/2,y+h/2-2);g.closePath();g.fill()};
-  let k=0;rows.forEach((r,ri)=>{const y=PAD+ri*(bh+RG);r.forEach((x,j)=>{const bx=PAD+j*(bw+AG);
+  // 矢印（右向きの形を回して、左・下にも使う）
+  const arrow=(x,y,ang)=>{const w=11,h=9;g.save();g.translate(x,y);g.rotate(ang||0);g.fillStyle='#8C8C8C';g.beginPath();g.moveTo(-w/2,-h/2+2);g.lineTo(w/2-4,-h/2+2);g.lineTo(w/2-4,-h/2);g.lineTo(w/2+1,0);g.lineTo(w/2-4,h/2);g.lineTo(w/2-4,h/2-2);g.lineTo(-w/2,h/2-2);g.closePath();g.fill();g.restore()};
+  // 蛇行：1段目は右へ、折り返したら左へ、次はまた右へ
+  const colOf=(ri,j)=>ri%2?per-1-j:j,xOf=c=>PAD+c*(bw+AG);
+  let k=0;rows.forEach((r,ri)=>{const y=PAD+ri*(bh+RG);r.forEach((x,j)=>{const bx=xOf(colOf(ri,j));
       g.fillStyle='#'+(x.color||b.color||'E7E6E6');g.fillRect(bx,y,bw,bh);g.strokeStyle='#A6A6A6';g.lineWidth=0.8;g.strokeRect(bx+0.4,y+0.4,bw-0.8,bh-0.8);
       const ls=L[k],tot=ls.reduce((a,l)=>a+lh(l),0);let cy=y+bh/2-tot/2;
       ls.forEach(l=>{const h=lh(l),mid=cy+h/2;let cx=bx+bw/2-l.reduce((a,ch)=>a+wOf(ch),0)/2;
         l.forEach(ch=>{const cw=wOf(ch),s2=sz(ch);if(ch.bg){g.fillStyle='#'+ch.bg;g.fillRect(cx,mid-s2*0.62,cw+0.3,s2*1.24)}g.font=font(ch);g.fillStyle=ch.c?'#'+ch.c:'#111';g.fillText(ch.ch,cx,mid);cx+=cw});cy+=h});
-      if(j<r.length-1)arrow(bx+bw+AG/2,y+bh/2);k++});
-    if(ri<rows.length-1){g.fillStyle='#8C8C8C';const x=PAD+(r.length-1)*(bw+AG)+bw/2,y2=y+bh+2;g.beginPath();g.moveTo(x-5,y2+3);g.lineTo(x+5,y2+3);g.lineTo(x,y2+RG-4);g.closePath();g.fill()}});
+      if(j<r.length-1)arrow(ri%2?bx-AG/2:bx+bw+AG/2,y+bh/2,ri%2?Math.PI:0);k++});
+    if(ri<rows.length-1)arrow(xOf(colOf(ri,r.length-1))+bw/2,y+bh+RG/2,Math.PI/2)});
   Object.defineProperty(b,'_png',{value:{dataUrl:cv.toDataURL('image/png'),w:W,h:Math.round(H)},enumerable:false,writable:true,configurable:true});
 }
 // 体制図を画像にする（Word・PPT・プレビュー共通）。保存データには入れない（毎回作り直す）
