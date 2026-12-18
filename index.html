@@ -485,7 +485,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-188</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-189</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -32078,7 +32078,7 @@ MAX: 9026 };
               if (d._gap != null && (i === d._gap || (row._rb && i > d._gap) || (row._lb && i < d._gap))) return gapCell(widths[i]);
               if (v && typeof v === 'object') return cell([(v.dataUrl && image(v, widths[i] - 120, Math.round(imgMaxH(d)), AlignmentType.CENTER)) || P([R('')])], { w: widths[i], valign: VerticalAlign.CENTER, borders: BB });
               if (c.cat) { const em = !row.some((x, j) => !(cols[j] || {}).cat && !(cols[j] || {}).noData && x && (typeof x === 'object' ? x.dataUrl : String(x).trim() && !/^\d+$/.test(String(x).trim()) || j !== 0)); return cell(cellParas(em ? '' : String(v || ''), ts, AlignmentType.CENTER, true), { w: widths[i], fill: em ? undefined : catFill(d, v), valign: VerticalAlign.CENTER, borders: BB }); }
-              return cell(cellParas(sub(c.img ? '' : (v || ''), V), ts, d.allCenter || c.align === 'center' ? AlignmentType.CENTER : AlignmentType.LEFT, d.firstColShade && i === 0, tl),
+              return cell(cellParas(sub(c.img ? '' : (v || ''), V), ts, d.allCenter || c.align === 'center' || /^(no\.?|ｎｏ．?|番号|#)$/i.test(String(c.name || '').trim()) ? AlignmentType.CENTER : AlignmentType.LEFT, d.firstColShade && i === 0, tl),
               { w: widths[i], fill: d.firstColShade && i === 0 ? 'EDEDED' : undefined, valign: VerticalAlign.CENTER, ...M, borders: BB }); }),
           }));
         });
@@ -32277,7 +32277,7 @@ MAX: 9026 };
           trs.push(new TableRow({
             cantSplit: true,
             children: cols.map((col, ci) => {
-              const paras = cellParas(sub(c[ci] || '', V), ts, col.align === 'center' ? AlignmentType.CENTER : AlignmentType.LEFT, ci === 0);
+              const paras = cellParas(sub(c[ci] || '', V), ts, col.align === 'center' || /^(no\.?|ｎｏ．?|番号|#)$/i.test(String(col.name || '').trim()) ? AlignmentType.CENTER : AlignmentType.LEFT, ci === 0);
               if (ci === imgCol && r.image && r.image.dataUrl) { const im = image(r.image, widths[ci] - 140, 1500, AlignmentType.LEFT); if (im) paras.push(im); }
               return cell(paras, { w: widths[ci], valign: VerticalAlign.TOP, fill: r.color && PAL[r.color] && r.color !== 'white' ? PAL[r.color].fill : undefined });
             }),
