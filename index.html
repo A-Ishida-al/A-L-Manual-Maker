@@ -94,6 +94,7 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 .orgnum{position:absolute;cursor:ns-resize;touch-action:none;user-select:none;transform:translate(6px,-50%);font-size:11px;font-weight:700;color:#1565c0;background:#fff;border:1.5px solid #64b5f6;border-radius:5px;padding:1px 5px;line-height:15px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.15);z-index:2}.orgnum:hover{background:#e3f2fd;transform:translate(6px,-50%) scale(1.12)}.orgnum.h{cursor:ew-resize}.orgnum.h:hover{background:#e8f5e9;transform:translate(-50%,-50%) scale(1.12)}.orgnum.h{transform:translate(-50%,-50%);color:#2e7d32;border-color:#a5d6a7}
 .orgghost{position:fixed;z-index:9999;pointer-events:none;background:#404040;color:#fff;font-size:12px;font-weight:600;padding:5px 10px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .lay{position:relative;max-width:100%}.lrow2{display:flex;position:relative}
+.lay.dropok{outline:2px dashed #2D5F9E;outline-offset:4px;border-radius:6px;background:#eef4fb}
 .lcell{position:relative;overflow:hidden;background:#eee;border-radius:2px;cursor:grab;flex:0 0 auto}.lcell>img{width:100%;height:100%;object-fit:cover;display:block}
 .lcell .slotBox{height:100%;box-sizing:border-box}
 .lcell .lops{position:absolute;left:6px;right:6px;bottom:6px;display:flex;flex-wrap:wrap;gap:4px;opacity:0;transition:.15s}.lcell:hover .lops,.lcell:focus-within .lops{opacity:1}
@@ -484,7 +485,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-185</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-186</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -38998,7 +38999,7 @@ function layEditor(b,bi){
   if(!rows.length)h+='<p class="hint" style="padding:20px">画像がありません。下の枠に貼り付けるか、ファイルを選んでください。</p>';
   h+=`</div><label class="stk"><input type="checkbox" ${b.caps?'checked':''} onchange="curSec().data.blocks[${bi}].caps=this.checked;save();renderSecEd()"> 写真の下に説明（品名など）を入れる</label>${b.stack?'':`<label class="stk" style="margin-top:4px">横に並べる枚数 <select style="width:auto" onchange="curSec().data.blocks[${bi}].perRow=Number(this.value);(curSec().data.blocks[${bi}].images||[]).forEach(x=>{delete x.lay;delete x.solo});save();renderSecEd()">${[1,2,3,4,5].map(n=>`<option value="${n}" ${(Number(b.perRow)||2)===n?'selected':''}>${n}枚</option>`).join('')}</select>（高さをそろえて並べます）</label>`}<label class="stk" style="margin-top:4px"><input type="checkbox" ${b.stack?'checked':''} onchange="curSec().data.blocks[${bi}].stack=this.checked;save();renderSecEd()"> 横に並べず、縦に1枚ずつ大きく貼る（平面図・地図など。2枚以上は1ページに2枚入る大きさになります）</label>${b.stack?`<label class="stk" style="margin-top:4px;margin-left:22px"><input type="checkbox" ${b.big?'checked':''} onchange="curSec().data.blocks[${bi}].big=this.checked;save();renderSecEd()"> 1ページに1枚、できるだけ大きく（縦長の図は ↻ 90°回転 と組み合わせるとページいっぱいになります）</label>`:''}
     <div class="row" style="margin-top:12px;align-items:flex-end;gap:12px">${sizeCtl(b,bi,'imgs'+bi)}
-    <div class="hint" style="flex:1">1段に2枚まで並びます。画像の<b>あいだの線</b>を左右にドラッグすると幅、<b>段の下の線</b>を上下にドラッグすると高さが変わります（はみ出た部分は自動で切り抜き）。写す範囲は「トリミング」で調整します。<br>
+    <div class="hint" style="flex:1">別のブロックの画像は、ここへドラッグすると移せます。1段に2枚まで並びます。画像の<b>あいだの線</b>を左右にドラッグすると幅、<b>段の下の線</b>を上下にドラッグすると高さが変わります（はみ出た部分は自動で切り抜き）。写す範囲は「トリミング」で調整します。<br>
     <input type="file" accept="image/*,application/pdf,.pdf" multiple onchange="blkAddImgs(${bi},this)"> <button class="ghost sm" onclick="layReset(${bi})">並びを最初の状態に戻す</button></div></div>`;
   return h;
 }
@@ -39067,7 +39068,8 @@ document.addEventListener('dragover',e=>{
   if(DRAG.cell){const t=e.target.closest&&e.target.closest('td[data-cell]');dndClear();if(t){const [r,c]=t.dataset.cell.split(',').map(Number);if(c===DRAG.cell[1]&&r!==DRAG.cell[0]){t.classList.add('dropok');e.preventDefault();e.dataTransfer.dropEffect='move'}}return}
   if(DRAG.grid){const t=e.target.closest&&e.target.closest('td.slot[data-gs], td.blk[data-gb]');dndClear();if(t&&!(t.dataset.gb!=null&&+t.dataset.gb===DRAG.bi)){t.classList.add('dropok');e.preventDefault();e.dataTransfer.dropEffect='move'}return}
   const it=e.target.closest&&e.target.closest(`[data-dnd="${DRAG.key}"]`);dndClear();
-  if(!it||(DRAG.a!==undefined&&it.dataset.a!==DRAG.a))return;
+  if(DRAG.key==='bimg'&&!it){const L=e.target.closest&&e.target.closest('.lay[id^="imgs"]');if(L&&L.id!=='imgs'+DRAG.a){L.classList.add('dropok');e.preventDefault();e.dataTransfer.dropEffect='move'}return}
+  if(!it||(DRAG.a!==undefined&&it.dataset.a!==DRAG.a&&DRAG.key!=='bimg'))return;
   e.preventDefault();e.dataTransfer.dropEffect='move';
   const r=it.getBoundingClientRect();const X=it.dataset.axis==='x';it.classList.add((X?e.clientX<r.left+r.width/2:e.clientY<r.top+r.height/2)?(X?'drop-left':'drop-before'):(X?'drop-right':'drop-after'));
 });
@@ -39077,11 +39079,21 @@ document.addEventListener('drop',e=>{
     const one=e.target.closest('.tcone'),tj=one?[...one.parentElement.children].indexOf(one):null;tcDrop(d.tc,d.j,t.dataset.tcell,tj);return}
   if(DRAG.cell){const t=e.target.closest&&e.target.closest('td[data-cell]');dndClear();if(!t)return;e.preventDefault();const a=DRAG.cell;DRAG=null;cellSwap(a,t.dataset.cell.split(',').map(Number));return}
   if(DRAG.grid){const t=e.target.closest&&e.target.closest('td.slot[data-gs], td.blk[data-gb]');dndClear();if(!t)return;e.preventDefault();gridDrop(DRAG.bi,t);DRAG=null;return}
-  const it=e.target.closest&&e.target.closest(`[data-dnd="${DRAG.key}"]`);dndClear();if(!it)return;e.preventDefault();
+  const it=e.target.closest&&e.target.closest(`[data-dnd="${DRAG.key}"]`);dndClear();
+  if(DRAG.key==='bimg'){const L=!it&&e.target.closest&&e.target.closest('.lay[id^="imgs"]');
+    if(L&&L.id!=='imgs'+DRAG.a){e.preventDefault();const d=DRAG;DRAG=null;imgToBlock(+d.a,d.i,+L.id.slice(4),null);return}
+    if(it&&it.dataset.a!==DRAG.a){e.preventDefault();const r=it.getBoundingClientRect();const before=e.clientX<r.left+r.width/2;const d=DRAG;DRAG=null;imgToBlock(+d.a,d.i,+it.dataset.a,+it.dataset.i+(before?0:1));return}}
+  if(!it)return;e.preventDefault();
   const r=it.getBoundingClientRect();const before=it.dataset.axis==='x'?e.clientX<r.left+r.width/2:e.clientY<r.top+r.height/2;const to=+it.dataset.i+(before?0:1);
   const d=DRAG;DRAG=null;DND[d.key](d.i,to,d.a,before);
 });
 document.addEventListener('dragend',()=>{dndClear();$$('.dragging').forEach(e=>e.classList.remove('dragging'));DRAG=null});
+// 画像を別の画像の段へ移す（移した元の段が空になったら、その段は消す）
+function imgToBlock(fa,fi,ta,ti){const bl=curSec().data.blocks,F=bl[fa],T=bl[ta];if(!F||!T||T.type!=='image'||!F.images||!F.images[fi])return;
+  const im=F.images.splice(fi,1)[0];delete im.lay;delete im.solo;T.images=T.images||[];T.images.splice(ti==null?T.images.length:Math.max(0,Math.min(ti,T.images.length)),0,im);
+  F.images.forEach(x=>{if(x.lay&&x.lay.n===2)delete x.lay});
+  let msg='画像を移しました';if(!F.images.length&&!(F.title||'').trim()){bl.splice(fa,1);msg='画像を移しました（空になった段は消しました）'}
+  save();renderSecEd();toast(msg)}
 // マス目の香盤表：ブロックを空きマスへ移動／別のブロックと入れ替え（所要時間はそのまま）
 function gridDrop(bi,t){
   const d=P.schedule.days[DAY],b=d.blocks[bi];const dur=OMGen.toMin(OMGen.bEnd(b,P.schedule))-OMGen.toMin(b.start);const n=d.columns.length;
