@@ -371,6 +371,9 @@ body:not(.cloud) .cloudOnly{display:none!important}
 #notePop{position:fixed;z-index:300;display:none;max-height:70vh;overflow:auto;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18)}#notePop .alertbox{margin:0;border-radius:12px}#notePop .npa{display:flex;justify-content:flex-end;padding-top:10px}
 .tocsw{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;padding:6px 0}.tocsw input{width:16px;height:16px;margin:0}
 .libcard .nm .nmt{min-width:0}.libcard .nm .rnb{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:0;background:none;color:#8a8a8a;border-radius:6px;cursor:pointer;margin-left:-6px;vertical-align:middle}.libcard .nm .rnb:hover{background:#eef0f3;color:#222}.libcard .nm .nmin{font:inherit;font-weight:700;font-size:inherit;padding:2px 8px;border:1px solid #7a9cc6;border-radius:6px;min-width:320px;outline:none}
+.ovAdded>td{background:#FFF8DC}.ovwarn{margin-top:6px;padding:6px 8px;border:1px solid #E8C96A;background:#FFF3C4;border-radius:6px;font-size:12px;line-height:1.6;color:#6b5200;display:flex;gap:8px;align-items:flex-start}.ovwarn button{flex:none}
+.fixnote{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 14px;padding:10px 14px;border:1px solid #c9d6ea;background:#eef3fa;border-radius:10px;font-size:13px}.fixnote span{color:#555}.fixnote button{margin-left:auto}
+#main .card input:disabled,#main .card textarea:disabled{background:#f4f4f4;color:#555}
 .bdg.lockb{display:inline-flex;align-items:center;gap:4px;background:#222;color:#fff;margin-left:10px;vertical-align:middle;font-size:11px}
 .pgrp{margin-top:10px}.pgrp>b{font-size:12px;color:var(--sub)}.pall{float:right;font-size:12px}.pall a{color:var(--c-blu);cursor:pointer}
 .plist{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:6px;max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
@@ -485,7 +488,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-189</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-190</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -36866,7 +36869,7 @@ async function pickPdfPages(file,opt={}){
   if(n>1){
     pages=await new Promise(async(res)=>{
       PDFPICK={res,sel:new Set(opt.single?[1]:[]),single:!!opt.single,n};
-      $('#pdfPickHead').innerHTML=`<b>${esc(file.name)}</b> は <b>${n}</b> ページあります。${opt.single?'使うページを1つ選んでください。':'追加するページを選んでください（複数選べます）。'}`;
+      $('#pdfPickHead').innerHTML=`<b>${esc(file.name)}</b> は <b>${n}</b> ページあります。${opt.single?'使うページを1つ選んでください。':'追加するページを選んでください（複数選択可）。'}`;
       $('#pdfPickAll').style.display=opt.single?'none':'';
       $('#pdfPickGrid').innerHTML=Array.from({length:n},(_,k)=>`<label class="pp" data-p="${k+1}"><span class="ppimg">読み込み中…</span><span class="ppno"><input type="checkbox" ${PDFPICK.sel.has(k+1)?'checked':''}> ${k+1}ページ</span></label>`).join('');
       $$('#pdfPickGrid .pp input').forEach(cb=>cb.onchange=()=>{const p=+cb.closest('.pp').dataset.p;if(PDFPICK.single){PDFPICK.sel=new Set([p]);$$('#pdfPickGrid .pp input').forEach(x=>x.checked=x===cb)}else{cb.checked?PDFPICK.sel.add(p):PDFPICK.sel.delete(p)}pdfPickUI()});
@@ -36901,6 +36904,20 @@ function readImage(file){
 // =========================================================
 // 1. 基本情報
 // =========================================================
+// 複製したプロジェクト：表紙・ヘッダー、共通項目、実施概要は複製元と同じ内容で固定（発行日・版数・目次の有無は変えられる）
+function isFixed(){return !!(P&&P.meta&&P.meta.basedOn&&!P.meta.unfixed&&!P.meta.templateId)}
+function fixInfoUi(){
+  if(!isFixed())return;const cards=$$('#main .card');if(cards.length<3)return;
+  const skip=el=>el.id==='fDocDate'||el.id==='fVersion'||el.closest('.auto')||el.closest('.tocsw');
+  cards[0].querySelectorAll('input,textarea,button,select').forEach(el=>{if(skip(el))return;el.disabled=true;if(el.tagName==='BUTTON'||el.type==='file')el.style.display='none'});
+  cards[1].querySelectorAll('input,textarea,button').forEach(el=>{el.disabled=true;if(el.tagName==='BUTTON')el.style.display='none'});
+  cards[2].querySelectorAll('tr[data-dnd="ov"]').forEach(tr=>{if(tr.classList.contains('ovAdded'))return;tr.querySelectorAll('input,textarea').forEach(el=>el.disabled=true);
+    tr.querySelectorAll('button,label.btnl').forEach(b=>{if(!/^[↑↓]$/.test(b.textContent.trim()))b.style.display='none'})});
+  [...cards[2].children].forEach(el=>{if(el.tagName==='BUTTON')el.style.display='none'});
+  const n=document.createElement('div');n.className='fixnote';
+  n.innerHTML=`<b>複製元「${esc(P.meta.basedOn)}」と同じ内容で固定しています</b><span>表紙・ヘッダー、共通項目、実施概要は変更できません。発行日・版数・目次の有無は変えられます。実施概要の並べ替えはできます。</span>${CLOUD&&!isOwner()?'':`<button class="sm" onclick="if(confirm('固定を解除して、このプロジェクトだけで表紙・共通項目・実施概要を変更できるようにしますか？')){P.meta.unfixed=true;save();render()}">固定を解除</button>`}`;
+  $('#main').prepend(n);
+}
 function renderInfo(){
   const I=P.info;
   $('#main').innerHTML=`
@@ -36936,8 +36953,9 @@ function renderInfo(){
   </div>
   <div class="card"><h2>実施概要</h2>
     <table class="ed"><tr><th style="width:180px">項目（■の後）</th><th>内容（改行可）</th><th style="width:110px"></th></tr>
-    ${I.overview.map((r,i)=>`<tr data-dnd="ov" data-i="${i}"><td><input type="text" value="${esc(r.label)}" oninput="P.info.overview[${i}].label=this.value;save()"></td>
+    ${I.overview.map((r,i)=>`<tr data-dnd="ov" data-i="${i}" class="${r.added?'ovAdded':''}"><td><input type="text" value="${esc(r.label)}" oninput="P.info.overview[${i}].label=this.value;save()"></td>
       <td><textarea oninput="P.info.overview[${i}].value=this.value;save()" style="height:${Math.max(30,(r.value.split('\n').length)*20+12)}px">${esc(r.value)}</textarea>
+        ${r.added?`<div class="ovwarn">⚠️ インポートしたデータ上で追加された項目です。追加項目は初稿時の最終項目の下に順次追加されるため、順序が入れ替わっている可能性があります。記載順をご確認のうえ、必要に応じて入れ替えてください。<button class="sm" onclick="P.info.overview[${i}].added=false;save();render()">確認済み</button></div>`:''}
         ${(r.images||[]).length?`<div class="imgs" style="margin-top:6px">${r.images.map((im,k)=>imgTile(im,'ovimg',k,i,`P.info.overview[${i}].images`)).join('')}</div>`:''}
         ${ovImgOK(r)?`<div class="ovimgAdd"><label class="btnl">＋ 画像を追加<input type="file" accept="image/*,application/pdf,.pdf" multiple hidden onchange="ovAddImgs(${i},this)"></label><span class="hint">集合場所の地図など。行をクリックして ⌘V でも貼り付けできます</span></div>`:''}</td>
       <td style="white-space:nowrap"><span class="dh" draggable="true" title="ドラッグで並べ替え">⠿</span><button class="ghost" onclick="mv(P.info.overview,${i},-1)">↑</button><button class="ghost" onclick="mv(P.info.overview,${i},1)">↓</button><button class="ghost" onclick="P.info.overview.splice(${i},1);save();render()">×</button></td></tr>`).join('')}
@@ -36945,6 +36963,7 @@ function renderInfo(){
     <p class="hint">注意事項（キャラもの禁止・撮影禁止など）は「マニュアル構成」→「実施概要」ページの本文で編集できます。</p>
   </div>`;
   $$('#main [data-k]').forEach(el=>el.oninput=()=>{const k=el.dataset.k;P.info[k]=k==='coverLines'?el.value.split('\n'):el.value;if(k==='docDate'&&P.info.autoDate!==false){P.info.autoDate=false;const c=el.parentNode.querySelector('.auto input');if(c)c.checked=false}if(k==='version'){const n=$('#fVerNote');if(n)n.textContent=verNote()}save()});
+  fixInfoUi();
 }
 async function setLogo(key,input){
   if(!input){P.images[key]=null;save();render();return}
@@ -37459,9 +37478,9 @@ function radioEditor(sec){const d=sec.data,S=staffSec(P);
   const nMain=on.filter(o=>radMains(A[o.x.key]).length).length,nSub=on.filter(o=>A[o.x.key]&&A[o.x.key].sub).length,nTodo=on.length-nMain;
   const row=({x,pi},need)=>{const a=A[x.key]||{},ms=radMains(a);return `<tr class="${!need?'off':ms.length?'':'none'}"><td class="need"><input type="checkbox" ${need?'checked':''} title="トランシーバーが必要" onchange="radioNeed(${pi},this.checked)"></td><td>${esc(x.label)}${x.org?`<small>${esc(x.org)}</small>`:''}</td>
       <td><div class="radchips">${sys.map(s=>`<label class="radchip ${need&&ms.includes(s)?'on':''} ${need?'':'dis'}"><input type="checkbox" ${need&&ms.includes(s)?'checked':''} ${need?'':'disabled'} onchange="radioToggle(${pi},'${esc(s).replace(/'/g,"\\'")}',this.checked)">${esc(s)}${useOf[s]&&!s.includes('（'+useOf[s]+'）')?'<small>（'+esc(useOf[s])+'）</small>':''}</label>`).join('')}</div></td><td><select onchange="radioPick(${pi},'sub',this.value)" ${need&&ms.length?'':'disabled'}>${opt(need?a.sub:'',need?'なし':'—')}</select></td></tr>`};
-  return `<div class="card"><div class="radhead"><h2>使用者（「${esc(S.title)}」と連動）</h2><div class="radbtns"><button class="sm btnReset" onclick="if(confirm('トランシーバー系統の割り当て（必要チェック・系統・予備系統）をすべてリセットしますか？\\nスタッフリストの最新の人が、全員「必要・未選択」の状態に戻ります。'))radioReset()">割り当てをリセット</button> <button class="sm btnUnlink" onclick="if(confirm('連動を止めて、使用者を手で入力するようにしますか？'))(curSec().data.link=false,save(),renderSecEd())">連動を止める</button></div></div>
-    <p class="hint" style="margin:0 0 8px">左のチェックは<b>トランシーバーが必要な人</b>です（この画面だけの印で、プレビュー・書き出しには出ません）。必要な人は<b>使用機器・系統</b>を選び（複数選べます）、2台持ちの人は<b>予備系統</b>も選びます。チェックを外した人は一番下の「不要」にまとまり、チェックを入れればいつでも戻せます。スタッフリストで人を追加・削除すると、ここにも自動で反映されます。</p>
-      <div class="radtbl"><table><thead><tr><th class="need">必要可否</th><th>役割／氏名</th><th>使用機器・系統（複数選べます）</th><th>予備系統（2台持ち）</th></tr></thead>
+  return `<div class="card"><div class="radhead"><h2>使用者（「${esc(S.title)}」と連動）</h2><div class="radbtns"><button class="sm btnReset" onclick="if(confirm('トランシーバー系統の割り当て（必要チェック・系統・予備系統）をすべてリセットしますか？\\nスタッフリストの最新の人が、全員「必要・未選択」の状態に戻ります。'))radioReset()">割り当てをリセット</button> <button class="sm btnUnlink" onclick="if(confirm('連動を止めて、使用者を手で入力するようにしますか？'))(curSec().data.link=false,save(),renderSecEd())">連動停止</button></div></div>
+    <p class="hint" style="margin:0 0 8px">左のチェックは<b>トランシーバーが必要な人</b>です（この画面だけの印で、プレビュー・書き出しには出ません）。必要な人は<b>使用機器・系統</b>を選び（複数選択可）、2台持ちの人は<b>予備系統</b>も選びます。チェックを外した人は一番下の「不要」にまとまり、チェックを入れればいつでも戻せます。スタッフリストで人を追加・削除すると、ここにも自動で反映されます。</p>
+      <div class="radtbl"><table><thead><tr><th class="need">必要可否</th><th>役割／氏名</th><th>使用機器・系統（複数選択可）</th><th>予備系統（2台持ち）</th></tr></thead>
     <tbody>${on.map(o=>row(o,true)).join('')||'<tr><td></td><td class="hint" colspan="3">トランシーバーが必要な人がいません</td></tr>'}
     ${off.length?`<tr class="sep"><td colspan="4">トランシーバー不要（${off.length}名）　チェックを入れると上に戻ります</td></tr>${off.map(o=>row(o,false)).join('')}`:''}</tbody></table></div>
     <p class="hint" style="margin-top:8px">持つ人：${nMain}名／うち2台持ち：${nSub}名${nTodo?`／<b style="color:#b58100">系統が未選択：${nTodo}名</b>`:''}／不要：${off.length}名。系統を増やすときは、下の表に行を足して「系統」の欄に名前（例：系統4）を入れてください。</p></div>`}
@@ -38151,7 +38170,32 @@ function applySchedImport(){
   DAY=S.days.indexOf(pick[0]);SIMP=null;save();closeModal('schImpModal');renderSched();toast(pick.length+'日分の香盤表を取り込みました');
 }
 
-async function applyImport(){if(P&&P.sections&&P.sections.length&&!curSaveBlocked())await saveToHistoryNow();{const m=$('#lockModal');if(m)m.classList.remove('on')}const emb=IMP.__embedded;delete IMP.__embedded;P=ensureMeta(IMP);if(!emb)P.meta.importNotes=noteBuild(IMPW,P);IMP=null;IMPW=[];SEL=null;DAY=0;UNDO_APPLY=true;try{save()}finally{UNDO_APPLY=false}closeModal('impModal');TAB='manual';render();if(!emb)openFontModal()}
+
+// 読み込んだマニュアルと同じ名前のプロジェクトがあれば、表紙・ヘッダー・共通項目・実施概要はそのプロジェクトのものを使う（固定）。
+// 読み込んだ側にだけある実施概要の項目は、いちばん下に「追加された項目」として足す
+async function importOntoBase(imp){
+  const nz=s=>String(s||'').replace(/\s+/g,'').replace(/\d{6}(複製版|読込版)(（\d+）)?$/,'');
+  const nm=nz(imp.info&&imp.info.eventName);if(!nm)return;
+  const ix=CLOUD?CLIB:await libIndex();
+  const cands=ix.filter(e=>e.kind!=='template'&&!String(e.id).startsWith('t_')&&nz(e.name)===nm);if(!cands.length)return;
+  const orig=cands.find(e=>nz(e.name)===String(e.name||'').replace(/\s+/g,''))||cands.slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')))[0];
+  const base=CLOUD?await cloudGet(orig.id):await libGet(orig.id);if(!base||!base.info)return;
+  const B=base.info,I=imp.info;
+  ['promoName','eventName','coverTitle','coverLines','headerText'].forEach(k=>{if(B[k]!==undefined)I[k]=JSON.parse(JSON.stringify(B[k]))});
+  I.vars=JSON.parse(JSON.stringify(B.vars||[]));
+  if(base.images){imp.images=imp.images||{};['coverLogo','headerLogo'].forEach(k=>{if(base.images[k])imp.images[k]=base.images[k]})}
+  if(base.style)imp.style=JSON.parse(JSON.stringify(base.style));
+  const lab=s=>String(s||'').replace(/^■\s*/,'').replace(/\s+/g,'');
+  const have=new Set((B.overview||[]).map(r=>lab(r.label)));
+  const ov=JSON.parse(JSON.stringify(B.overview||[]));let added=0;
+  (I.overview||[]).forEach(r=>{if(lab(r.label)&&!have.has(lab(r.label))){ov.push({...r,added:true});have.add(lab(r.label));added++}});
+  I.overview=ov;
+  const d=new Date(),ymd=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+  const names=new Set(ix.map(e=>e.name));let dn=`${orig.name} ${ymd}読込版`;for(let k=2;names.has(dn);k++)dn=`${orig.name} ${ymd}読込版（${k}）`;
+  imp.meta=imp.meta||{};imp.meta.basedOn=orig.name;imp.meta.dataName=dn;
+  IMPW.push({level:added?'warn':'info',title:`「${orig.name}」と同じプロジェクトとして読み込みました`,reason:'表紙・ヘッダー、共通項目、実施概要は、元のプロジェクトの内容で固定しています。'+(added?`読み込んだファイルにだけあった実施概要の項目（${added}件）は、いちばん下に追加しました。`:''),fix:added?'「基本情報」タブの実施概要で、黄色の項目の記載順を確認してください。':''});
+}
+async function applyImport(){if(P&&P.sections&&P.sections.length&&!curSaveBlocked())await saveToHistoryNow();{const m=$('#lockModal');if(m)m.classList.remove('on')}const emb=IMP.__embedded;delete IMP.__embedded;if(!emb){try{await importOntoBase(IMP)}catch(e){console.warn(e)}}P=ensureMeta(IMP);if(!emb)P.meta.importNotes=noteBuild(IMPW,P);IMP=null;IMPW=[];SEL=null;DAY=0;UNDO_APPLY=true;try{save()}finally{UNDO_APPLY=false}closeModal('impModal');TAB='manual';render();if(!emb)openFontModal()}
 
 // =========================================================
 // ライブラリ（書き出し履歴・テンプレート）
@@ -38393,7 +38437,7 @@ async function libDuplicate(id){
   {const m=$('#lockModal');if(m)m.classList.remove('on')}
   const d=new Date(),base=(from?from+' ':'')+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'複製版';
   const names=new Set(ix.map(e=>e.name));let nm=base;for(let k=2;names.has(nm);k++)nm=`${base}（${k}）`;
-  const p=JSON.parse(JSON.stringify(src));p.meta={id:OMTpl.uid()+OMTpl.uid(),created:d.toISOString(),basedOn:from,dataName:nm};
+  const p=JSON.parse(JSON.stringify(src));const keep={};Object.keys(src.meta||{}).forEach(k=>{if(!['id','created','updated','dataName','importNotes','crev','dirty','pristine','templateId','unfixed','basedOn'].includes(k))keep[k]=src.meta[k]});p.meta={...keep,id:OMTpl.uid()+OMTpl.uid(),created:d.toISOString(),basedOn:from,dataName:nm};
   P=ensureMeta(p);SEL=null;DAY=0;save();await saveToHistoryNow(false);TAB='lib';render();toast(`「${nm}」を作成しました`)}
 async function libReuse(id){
   if(String(id).startsWith('h_'))return libDuplicate(id);
