@@ -375,6 +375,8 @@ body:not(.cloud) .cloudOnly{display:none!important}
 .fixnote{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 14px;padding:10px 14px;border:1px solid #c9d6ea;background:#eef3fa;border-radius:10px;font-size:13px}.fixnote span{color:#555}.fixnote button{margin-left:auto}
 #main .card input:disabled,#main .card textarea:disabled{background:#f4f4f4;color:#555}
 .rpal{display:inline-flex;align-items:center;gap:3px;margin-left:14px;padding:3px 8px;border:1px solid #e3e3e3;border-radius:8px;background:#fafafa;font-weight:400;vertical-align:middle}.rpal .rpl{font-size:11px;color:#777;margin:0 2px 0 6px}.rpal .rpl:first-child{margin-left:0}.rpal .sw{width:22px;height:22px;padding:0;border:1px solid #d0d0d0;border-radius:5px;background:#fff;font-weight:700;font-size:13px;line-height:20px;cursor:pointer}.rpal .sw:hover{border-color:#555}.rpal .sw.x{color:#999;font-weight:400}.rpal .szin{width:54px;height:22px;padding:0 4px;border:1px solid #d0d0d0;border-radius:5px;font-size:12px}.rpal .sw.sz{display:inline-flex;align-items:center;justify-content:center;font-weight:700}.rpal .sw.dp{display:inline-flex;align-items:center;justify-content:center;color:#555}
+.flowsteps{display:flex;flex-direction:column;gap:6px;margin:8px 0}.flowstep{display:flex;gap:6px;align-items:center}.flowstep .fsn{width:22px;text-align:center;color:#888;font-weight:700}.flowstep textarea{flex:1;min-height:40px;font-size:13px}.flowstep select{width:96px}
+.flowopts{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:6px 0 10px}.flowopts label{display:flex;gap:6px;align-items:center;font-size:12px;color:#555;white-space:nowrap}.flowpv{border:1px dashed #ccc;border-radius:8px;padding:10px;background:#fff}.flowpv img{display:block;max-width:100%}
 .bdg.lockb{display:inline-flex;align-items:center;gap:4px;background:#222;color:#fff;margin-left:10px;vertical-align:middle;font-size:11px}
 .pgrp{margin-top:10px}.pgrp>b{font-size:12px;color:var(--sub)}.pall{float:right;font-size:12px}.pall a{color:var(--c-blu);cursor:pointer}
 .plist{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:6px;max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
@@ -489,7 +491,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-198</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-200</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -32368,6 +32370,10 @@ MAX: 9026 };
         if (b.type === 'text') out.push(...markup(b.body || ''));
         else if (b.type === 'table') { out.push(spacer(80)); out.push(...tableBlock(b)); out.push(spacer(140)); }
         else if (b.type === 'image') out.push(...imageRow(b));
+        else if (b.type === 'flow') { // フロー図：見出しは文字、図は画像（アプリで描いたもの）
+          if (String(b.title || '').trim()) out.push(...markup('■ ' + String(b.title).trim().replace(/^■\s*/, '')));
+          const im = b._png; if (im) { const p = image(im, Math.round(CW * Math.min(100, Math.max(20, Number(b.width) || 100)) / 100), Math.round(CH * 0.85), AlignmentType.LEFT); if (p) out.push(p, spacer(120)); }
+        }
         else if (b.type === 'org') { const im = b._png; if (im) { const p = image(im, Math.round(CW * Math.min(100, Math.max(20, Number(b.width) || 100)) / 100), Math.round(CH * 0.85)); if (p) out.push(p, spacer(120)); } }
         else if (b.type === 'schedule') {
           const day = ((project.schedule || {}).days || []).find((d) => d.id === b.dayId);
@@ -32575,7 +32581,7 @@ MAX: 9026 };
         let pages = 0, h = 0;
         expandBlocks(d.blocks || []).forEach((b) => {
           if (b.type === 'schedule') { if (h > 0) pages += fit(h); const dd = ((project.schedule || {}).days || []).find((x) => x.id === b.dayId); pages += dd && dd.type === 'list' ? estimateListPages(dd) : 1; h = 0; return; }
-          h += b.type === 'text' ? textH(b.body) : b.type === 'table' ? tableH(b) : b.type === 'org' ? (b._png ? Math.min(CH * 0.85, CW * (Number(b.width) || 100) / 100 * b._png.h / b._png.w) + 200 : CH * 0.5) : imageH(b);
+          h += b.type === 'text' ? textH(b.body) : b.type === 'table' ? tableH(b) : b.type === 'org' || b.type === 'flow' ? (b._png ? Math.min(CH * 0.85, CW * (Number(b.width) || 100) / 100 * b._png.h / b._png.w) + 200 + (b.type === 'flow' && b.title ? lineOf(BASE + 1.5) + 120 : 0) : CH * 0.3) : imageH(b);
         });
         if (h > 0 || !pages) pages += fit(h);
         return pages;
@@ -35762,6 +35768,20 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     let ch2 = true; while (ch2) { ch2 = false; for (let i = 0; i < dgroups.length && !ch2; i++) for (let j = i + 1; j < dgroups.length; j++) if (ov(dgroups[i].box, dgroups[j].box, 14)) { dgroups[i].box = un(dgroups[i].box, dgroups[j].box); dgroups[i].els.push(...dgroups[j].els); dgroups.splice(j, 1); ch2 = true; break; } }
     for (const g of dgroups) {
       if (g.els.filter((e) => e.t === 'sp').length < 2 && !g.els.some((e) => e.t === 'line' && e.arrow)) continue;
+      // 箱を矢印でつないだだけの図 → アプリのフロー図（文字で編集できる）
+      { const inG = els.filter((e) => e.t === 'sp' && !used.has(e) && inside(e, g.box, 4));
+        const boxes = inG.filter((e) => e.text.trim()), others = inG.filter((e) => !e.text.trim());
+        const arrowy = (e) => /arrow|chevron|triangle|pentagon/i.test(e.g || '');
+        const rowsY = clusterVals(boxes.map((e) => e.y), 8);
+        if (boxes.length >= 2 && rowsY.length <= 3 && others.every(arrowy) && g.els.every((e) => e.t !== 'line' || e.arrow || true) && (others.length >= boxes.length - 1 || g.els.some((e) => e.t === 'line' && e.arrow)) && !pics.some((p) => !p._used && inside(p, g.box, 4))) {
+          const hs = boxes.map((e) => e.h); if (Math.max(...hs) < Math.min(...hs) * 1.8) {
+            boxes.sort((a, b) => (Math.abs(a.y - b.y) < 8 ? a.x - b.x : a.y - b.y));
+            const fills = boxes.map((e) => e.fill || 'FFFFFF'); const main = fills.sort((a, b) => fills.filter((x) => x === b).length - fills.filter((x) => x === a).length)[0];
+            const perRow = Math.max(...rowsY.map((ry) => boxes.filter((e) => Math.abs(e.y - ry) < 8).length));
+            inG.forEach((e) => used.add(e)); g.els.forEach((e) => used.add(e));
+            items.push({ y: g.box.y, x: g.box.x, kind: 'flow', block: { type: 'flow', title: '', steps: boxes.map((e) => ({ text: e.paras.map(paraStr).map((x) => x.trim()).filter(Boolean).join('\n'), ...((e.fill || 'FFFFFF') !== main ? { color: e.fill || 'FFFFFF' } : {}) })), color: main, width: pct(g.box.w, sl), ...(rowsY.length > 1 ? { perRow } : {}) } });
+            continue;
+          } } }
       // 図の中の文字・小さな箱も図に含める
       els.forEach((e) => { if (e.t === 'sp' && !used.has(e) && inside(e, g.box, 4)) used.add(e); });
       g.els.forEach((e) => used.add(e));
@@ -35791,6 +35811,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       }
       flush();
       if (it.kind === 'grid') { out.push({ type: '_grid', mx: it.mx, box: it.box, native: it.native }); continue; }
+      if (it.kind === 'flow') {
+        // すぐ上の文章の最後の行が「■ 見出し」なら、フロー図の見出しにする
+        const prev = out[out.length - 1]; if (prev && prev.type === 'text') { const ls = prev.body.split('\n'); const last = ls[ls.length - 1]; if (/^■/.test(last.trim())) { it.block.title = last.trim().replace(/^■\s*/, ''); ls.pop(); prev.body = ls.join('\n').replace(/\n+$/, ''); if (!prev.body.trim()) out.pop(); } }
+        out.push(it.block); continue;
+      }
       if (it.kind === 'crop') { const im = await ctx.crop(it.box); if (im) out.push({ type: 'image', images: [im], width: pct(it.box.w, sl), tall: true }); continue; }
       if (it.kind === 'pic') {
         const row = [it]; while (items[i + 1] && items[i + 1].kind === 'pic' && Math.abs(items[i + 1].y - it.y) < 30) row.push(items[++i]);
@@ -37362,7 +37387,7 @@ function tableEditor(d,bi=null){
 }
 let PASTE_BI=null;
 const tblObj=(bi)=>bi==null?curSec().data:curSec().data.blocks[bi];
-const BLK_LABEL={text:'文章',table:'表',image:'画像',schedule:'香盤表',org:'体制図'};
+const BLK_LABEL={text:'文章',table:'表',image:'画像',schedule:'香盤表',org:'体制図',flow:'フロー図'};
 function blocksEditor(d){
   const bl=d.blocks||(d.blocks=[]);
   const days=P.schedule.days;
@@ -37375,12 +37400,13 @@ function blocksEditor(d){
     else if(b.type==='image')h+=layEditor(b,bi);
     if(b.type==='image')h+=`<div class="pasteZone" data-paste="blk" data-bi="${bi}"><b>スクリーンショットを貼り付け：</b>この枠をクリックして ⌘V／画像ファイルをここにドラッグ<button class="sm" onclick="event.stopPropagation();pasteFromClipboard('blk',${bi})">クリップボードから貼り付け</button></div>`;
     else if(b.type==='org')h+=orgEditor(b,bi);
+    else if(b.type==='flow')h+=flowEditor(b,bi);
     else if(b.type==='schedule')h+=`<label class="f"><span>入れる日程</span><select onchange="curSec().data.blocks[${bi}].dayId=this.value;save()">${days.map(x=>`<option value="${x.id}" ${x.id===b.dayId?'selected':''}>${esc(x.title)}</option>`).join('')}</select></label>
       <p class="hint">この位置に香盤表が1ページで入ります。内容は「香盤表」タブで編集します。</p><button class="sm" onclick="DAY=Math.max(0,P.schedule.days.findIndex(x=>x.id==='${b.dayId}'));TAB='sched';render()">香盤表を編集する →</button>`;
     h+=`</div>`;
   });
   h+=`<div class="card" style="display:flex;gap:8px;align-items:center"><span class="hint">ブロックを追加：</span>
-    <button class="sm" onclick="blkAdd('text')">＋ 文章</button><button class="sm" onclick="blkAdd('table')">＋ 表</button><button class="sm" onclick="blkAdd('image')">＋ 画像</button><button class="sm" onclick="blkAdd('org')">＋ 体制図</button>${days.length?`<button class="sm" onclick="blkAdd('schedule')">＋ 香盤表</button>`:''}</div>`;
+    <button class="sm" onclick="blkAdd('text')">＋ 文章</button><button class="sm" onclick="blkAdd('table')">＋ 表</button><button class="sm" onclick="blkAdd('image')">＋ 画像</button><button class="sm" onclick="blkAdd('org')">＋ 体制図</button><button class="sm" onclick="blkAdd('flow')">＋ フロー図</button>${days.length?`<button class="sm" onclick="blkAdd('schedule')">＋ 香盤表</button>`:''}</div>`;
   return h;
 }
 // 本文で {{名前}} が使われているのに共通項目にない／共通項目にあるのに使われていない
@@ -37692,7 +37718,7 @@ function tcTable(at){const [bi]=at.split('|');return bi===''?curSec().data:curSe
 function tcSet(at,im){const [,ri,k]=at.split('|').map(Number),t=tcTable(at);if(!t.rows[ri])return;t.rows[ri][k]=im||'';save();renderSecEd()}
 async function tcPick(at,inp){const fs=[...inp.files];if(!fs.length)return;const all=[];for(const f of fs){try{all.push(...await readImages(f))}catch(e){console.error('[OMG img]',e);toast(readErrMsg(e,f.name))}}if(all.length)await tcAdd(at,all)}
 function toBlocks(img){const s=curSec();if(!s||s.kind!=='text')return;const body=(s.data&&s.data.body)||'';s.kind='blocks';s.data={blocks:[{type:'text',body},{type:'image',images:img?[{slot:img,w:16,h:11}]:[],width:100}]};s.pages='auto';save();render();toast('画像・表を足せる形にしました')}
-function blkAdd(t){const bl=curSec().data.blocks;bl.push(t==='text'?{type:'text',body:'■ 見出し\n・本文'}:t==='table'?{type:'table',header:true,columns:[{name:'項目',w:2,align:'left'},{name:'内容',w:5,align:'left'}],rows:[['','']]}:t==='image'?{type:'image',images:[],width:100}:t==='org'?OMTpl.orgDefault():{type:'schedule',dayId:(P.schedule.days[0]||{}).id});save();renderSecEd()}
+function blkAdd(t){const bl=curSec().data.blocks;bl.push(t==='text'?{type:'text',body:'■ 見出し\n・本文'}:t==='table'?{type:'table',header:true,columns:[{name:'項目',w:2,align:'left'},{name:'内容',w:5,align:'left'}],rows:[['','']]}:t==='image'?{type:'image',images:[],width:100}:t==='org'?OMTpl.orgDefault():t==='flow'?{type:'flow',title:'入場から退場まで（基本の流れ）',steps:[{text:'屋外待機列\n（H・E）'},{text:'入場口'},{text:'クリアファイル\nお渡し'},{text:'試遊整理券\n（混雑時）'},{text:'各エリアへ'},{text:'出口'}],width:100,color:'E7E6E6'}:{type:'schedule',dayId:(P.schedule.days[0]||{}).id});save();renderSecEd()}
 function blkMv(i,dir){const a=curSec().data.blocks,j=i+dir;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();renderSecEd()}
 function blkDel(i){if(!confirm('このブロックを削除しますか？'))return;curSec().data.blocks.splice(i,1);save();renderSecEd()}
 async function blkAddImgs(bi,inp){const b=curSec().data.blocks[bi];b.images=b.images||[];for(const f of inp.files){try{b.images.push(...await readImages(f))}catch(e){console.error('[OMG img]',e);toast(readErrMsg(e,f.name))}}save();renderSecEd()}
@@ -39061,6 +39087,43 @@ function orgPreview(bi){const b=(curSec()&&curSec().data.blocks||[])[bi],img=$('
   const pct=(v,t)=>(v/t*100).toFixed(3)+'%';const grab=(el,q,kind)=>{el.title=kind==='h'?'左右にドラッグして間隔を調整':'上下にドラッグして線の長さを調整';el.onpointerdown=ev=>{ev.stopPropagation();orgGapDrag(ev,bi,{...q,kind},img)}};
   R.gaps.forEach(q=>{const a=document.createElement('span');a.className='orgnum v';a.textContent='↕'+q.g;grab(a,q,'v');a.style.left=pct(q.cx,R.W);a.style.top=pct((q.y1+q.my)/2,R.H);cv.appendChild(a);
 });(R.hgaps||[]).forEach(q=>{const h=document.createElement('span');h.className='orgnum h';h.textContent='↔'+q.g;grab(h,q,'h');h.style.left=pct(Math.max(q.ca+14,Math.min(q.cb-14,q.xa+q.g/2)),R.W);h.style.top=pct(q.my,R.H);cv.appendChild(h)})}
+
+// ---------- フロー図（手順の箱を矢印でつないだ図）。保存するのは手順の文字だけで、図は毎回描き直す ----------
+const FLOW_COLORS=[['E7E6E6','グレー'],['FFFFFF','白'],['FFF2A8','黄'],['DCE9F7','水色'],['E2EFD9','緑'],['FCE4C4','ベージュ'],['F9DCE8','ピンク']];
+function flowEditor(b,bi){const B=`curSec().data.blocks[${bi}]`;const st=b.steps||[];setTimeout(()=>flowPreview(bi),0);
+  return `<label class="f"><span>見出し</span><input type="text" value="${esc(b.title||'')}" placeholder="見出しなしでも可" oninput="${B}.title=this.value;save()"></label>
+  <div class="flowsteps">${st.map((x,i)=>`<div class="flowstep"><span class="fsn">${i+1}</span><textarea rows="2" oninput="${B}.steps[${i}].text=this.value;save();flowPreview(${bi})">${esc(x.text||'')}</textarea>
+    <select title="この箱の色" onchange="${B}.steps[${i}].color=this.value||undefined;save();flowPreview(${bi})"><option value="">${'全体の色'}</option>${FLOW_COLORS.map(([h,n])=>`<option value="${h}" ${x.color===h?'selected':''}>${n}</option>`).join('')}</select>
+    <button class="ghost sm" ${i?'':'disabled'} onclick="flowOp(${bi},${i},-1)">↑</button><button class="ghost sm" ${i<st.length-1?'':'disabled'} onclick="flowOp(${bi},${i},1)">↓</button><button class="ghost sm" onclick="flowOp(${bi},${i},0)">×</button></div>`).join('')}</div>
+  <div class="flowopts"><button class="sm" onclick="${B}.steps.push({text:''});save();renderSecEd()">＋ 手順を追加</button>
+    <label>箱の色<select onchange="${B}.color=this.value;save();flowPreview(${bi})">${FLOW_COLORS.map(([h,n])=>`<option value="${h}" ${(b.color||'E7E6E6')===h?'selected':''}>${n}</option>`).join('')}</select></label>
+    <label>1段の数<select onchange="${B}.perRow=+this.value||undefined;save();flowPreview(${bi})"><option value="">自動</option>${[3,4,5,6,7,8].map(n=>`<option ${b.perRow===n?'selected':''}>${n}</option>`).join('')}</select></label>
+    <label>幅<select onchange="${B}.width=+this.value;save();flowPreview(${bi})">${[100,90,80,70,60,50].map(n=>`<option value="${n}" ${(b.width||100)===n?'selected':''}>${n}%</option>`).join('')}</select></label></div>
+  <div class="flowpv"><img id="flowpv${bi}" alt=""></div>
+  <p class="hint">箱の中の文字は、改行するとそのまま2行になります。{{会場名}} などの差し込み項目も使えます。</p>`}
+function flowOp(bi,i,d){const st=curSec().data.blocks[bi].steps;if(d===0){if(st[i].text&&!confirm('この手順を削除しますか？'))return;st.splice(i,1)}else{const j=i+d;[st[i],st[j]]=[st[j],st[i]]}save();renderSecEd()}
+function flowPreview(bi){const b=(curSec()&&curSec().data.blocks||[])[bi],img=$('#flowpv'+bi);if(!b||!img)return;flowPng(b);img.src=b._png?b._png.dataUrl:'';img.style.width=(b.width||100)+'%'}
+function flowPng(b){
+  const V=OMGen.vars(P),T=t=>OMGen.sub(t,V),F=`"${(P.fonts&&P.fonts.ja)||'Yu Gothic'}", "Hiragino Sans", "Yu Gothic", sans-serif`;
+  const st=(b.steps||[]).filter(x=>String(x.text||'').trim());if(!st.length){Object.defineProperty(b,'_png',{value:null,enumerable:false,writable:true,configurable:true});return}
+  const K=3,W=520,AG=20,PAD=4;let FS=8.5,LH=11.5,FB=`bold ${FS}px ${F}`;
+  const per=Math.max(1,Math.min(st.length,b.perRow||Math.min(st.length,6)));const rows=[];for(let i=0;i<st.length;i+=per)rows.push(st.slice(i,i+per));
+  const bw=(W-PAD*2-(per-1)*AG)/per;
+  const cv=document.createElement('canvas'),g=cv.getContext('2d');g.font=FB;
+  // 1行の文字が箱に入りきらないときは、全部の箱の文字を少し小さくする（言葉の途中で折り返さない）
+  {const mw=Math.max(...st.flatMap(x=>String(T(x.text)||'').split('\n').map(l=>g.measureText(l).width)));if(mw>bw-10){FS=Math.max(6.5,FS*(bw-10)/mw);LH=FS*1.35;FB=`bold ${FS}px ${F}`;g.font=FB}}
+  const wrap=t=>{const out=[];String(T(t)||'').split('\n').forEach(l=>{let cur='';for(const ch of l){if(g.measureText(cur+ch).width>bw-10&&cur){out.push(cur);cur=ch}else cur+=ch}out.push(cur)});return out};
+  const L=st.map(x=>wrap(x.text));const bh=Math.max(30,Math.max(...L.map(l=>l.length))*LH+12),RG=16;
+  const H=PAD*2+rows.length*bh+(rows.length-1)*RG;
+  cv.width=Math.ceil(W*K);cv.height=Math.ceil(H*K);g.scale(K,K);g.fillStyle='#fff';g.fillRect(0,0,W,H);g.textAlign='center';g.textBaseline='middle';
+  const arrow=(x,y)=>{const w=11,h=9;g.fillStyle='#8C8C8C';g.beginPath();g.moveTo(x-w/2,y-h/2+2);g.lineTo(x+w/2-4,y-h/2+2);g.lineTo(x+w/2-4,y-h/2);g.lineTo(x+w/2+1,y);g.lineTo(x+w/2-4,y+h/2);g.lineTo(x+w/2-4,y+h/2-2);g.lineTo(x-w/2,y+h/2-2);g.closePath();g.fill()};
+  let k=0;rows.forEach((r,ri)=>{const y=PAD+ri*(bh+RG);r.forEach((x,j)=>{const bx=PAD+j*(bw+AG);
+      g.fillStyle='#'+(x.color||b.color||'E7E6E6');g.fillRect(bx,y,bw,bh);g.strokeStyle='#A6A6A6';g.lineWidth=0.8;g.strokeRect(bx+0.4,y+0.4,bw-0.8,bh-0.8);
+      g.fillStyle='#111';g.font=FB;const ls=L[k];ls.forEach((l,li)=>g.fillText(l,bx+bw/2,y+bh/2+(li-(ls.length-1)/2)*LH));
+      if(j<r.length-1)arrow(bx+bw+AG/2,y+bh/2);k++});
+    if(ri<rows.length-1){g.fillStyle='#8C8C8C';const x=PAD+(r.length-1)*(bw+AG)+bw/2,y2=y+bh+2;g.beginPath();g.moveTo(x-5,y2+3);g.lineTo(x+5,y2+3);g.lineTo(x,y2+RG-4);g.closePath();g.fill()}});
+  Object.defineProperty(b,'_png',{value:{dataUrl:cv.toDataURL('image/png'),w:W,h:Math.round(H)},enumerable:false,writable:true,configurable:true});
+}
 // 体制図を画像にする（Word・PPT・プレビュー共通）。保存データには入れない（毎回作り直す）
 function orgPng(b,editor){
   const V=OMGen.vars(P),T=t=>OMGen.sub(t,V),F=`"${(P.fonts&&P.fonts.ja)||'Yu Gothic'}", "Hiragino Sans", "Yu Gothic", sans-serif`;
@@ -39123,7 +39186,7 @@ async function ensureBlockCrops(b){
       await applyCrop(im,{x:x/W,y:y/H,w:nw/W,h:nh/H},c.a);ch=true}catch(e){console.warn(e)}}
   return ch;
 }
-async function ensureAllCrops(){let ch=false;try{await document.fonts.ready}catch(e){}for(const s of P.sections||[])for(const b of (s.data&&s.data.blocks)||[]){if(b.type==='image'&&await ensureBlockCrops(b))ch=true;if(b.type==='org')orgPng(b)}try{syncRadio(P)}catch(e){}if(ch)save();return ch}
+async function ensureAllCrops(){let ch=false;try{await document.fonts.ready}catch(e){}for(const s of P.sections||[])for(const b of (s.data&&s.data.blocks)||[]){if(b.type==='image'&&await ensureBlockCrops(b))ch=true;if(b.type==='org')orgPng(b);if(b.type==='flow')flowPng(b)}try{syncRadio(P)}catch(e){}if(ch)save();return ch}
 let CROPBUSY=false;
 async function secCrops(){if(CROPBUSY)return;const s=curSec();if(!s||!s.data||!s.data.blocks)return;CROPBUSY=true;try{let ch=false;for(const b of s.data.blocks)if(b.type==='image'&&await ensureBlockCrops(b))ch=true;if(ch){save();if(TAB==='manual'&&curSec()===s)renderSecEd()}}finally{CROPBUSY=false}}
 // 画像ブロックの編集画面（ページと同じ並びで表示。境目と下端をドラッグして大きさを変える）
