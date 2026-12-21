@@ -376,7 +376,7 @@ body:not(.cloud) .cloudOnly{display:none!important}
 #main .card input:disabled,#main .card textarea:disabled{background:#f4f4f4;color:#555}
 .rpal{display:inline-flex;align-items:center;gap:3px;margin-left:14px;padding:3px 8px;border:1px solid #e3e3e3;border-radius:8px;background:#fafafa;font-weight:400;vertical-align:middle}.rpal .rpl{font-size:11px;color:#777;margin:0 2px 0 6px}.rpal .rpl:first-child{margin-left:0}.rpal .sw.none{background:linear-gradient(to top right,#fff calc(50% - 1px),#8C8C8C calc(50% - 1px),#8C8C8C calc(50% + 1px),#fff calc(50% + 1px)) !important}.rpal .sw{width:22px;height:22px;padding:0;border:1px solid #d0d0d0;border-radius:5px;background:#fff;font-weight:700;font-size:13px;line-height:20px;cursor:pointer}.rpal .sw:hover{border-color:#555}.rpal .sw.x{color:#999;font-weight:400}.rpal .szin{width:54px;height:22px;padding:0 4px;border:1px solid #d0d0d0;border-radius:5px;font-size:12px}.rpal .sw.sz{display:inline-flex;align-items:center;justify-content:center;font-weight:700}.rpal .sw.dp{display:inline-flex;align-items:center;justify-content:center;color:#555}
 .flowsteps{display:flex;flex-direction:column;gap:6px;margin:8px 0}.flowstep{display:flex;gap:6px;align-items:center}.flowstep .fsn{width:22px;text-align:center;color:#888;font-weight:700}.flowstep .rta.fl{flex:0 0 240px;width:240px;min-height:0;max-height:none;font-size:13px;line-height:1.45;padding:4px 8px;resize:none;overflow:hidden}.flowopts .szin{width:58px}.flowstep select{width:96px}
-.flowopts{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:6px 0 10px}.flowlbl{font-size:12px;color:#555;white-space:nowrap}.flowopts label{display:flex;gap:6px;align-items:center;font-size:12px;color:#555;white-space:nowrap}.flowpv{border:1px dashed #ccc;border-radius:8px;padding:10px;background:#fff}.flowpv img{display:block;max-width:100%}
+.flowopts{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:6px 0 10px}.arrowpop{position:fixed;z-index:200;background:#fff;border:1px solid #d0d0d0;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.15);padding:8px 10px;display:none}.arrowpop .aptl{font-size:12px;color:#555;margin-bottom:6px}.arrowpop .apsw{display:flex;gap:6px;margin-bottom:6px}.arrowpop .apsw button{width:24px;height:24px;border-radius:5px;border:2px solid #fff;box-shadow:0 0 0 1px #c8c8c8;padding:0;cursor:pointer}.arrowpop .apsw button.on{box-shadow:0 0 0 2px #333}.arrowpop .apsame{width:100%}.flowlbl{font-size:12px;color:#555;white-space:nowrap}.flowopts label{display:flex;gap:6px;align-items:center;font-size:12px;color:#555;white-space:nowrap}.flowpv{border:1px dashed #ccc;border-radius:8px;padding:10px;background:#fff}.flowpv img{display:block;max-width:100%}
 .bdg.lockb{display:inline-flex;align-items:center;gap:4px;background:#222;color:#fff;margin-left:10px;vertical-align:middle;font-size:11px}
 .pgrp{margin-top:10px}.pgrp>b{font-size:12px;color:var(--sub)}.pall{float:right;font-size:12px}.pall a{color:var(--c-blu);cursor:pointer}
 .plist{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:6px;max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
@@ -491,7 +491,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.21-217</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.21-218</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -39177,11 +39177,23 @@ function flowEditor(b,bi){const B=`curSec().data.blocks[${bi}]`;const st=b.steps
     <label>文字サイズ<input class="szin" type="number" min="5" max="30" step="0.5" value="${b.fs||''}" placeholder="自動" onchange="const v=Math.round(parseFloat(this.value)*2)/2;${B}.fs=(v>=5&&v<=30)?v:undefined;this.value=${B}.fs||'';save();flowPreview(${bi})">pt</label>
     <label>1段の箱の数<select onchange="${B}.perRow=+this.value||undefined;save();renderSecEd()"><option value="">自動</option>${[2,3,4,5,6,7,8,9,10,11,12].map(n=>`<option ${b.perRow===n?'selected':''}>${n}</option>`).join('')}</select></label>
     <label>幅<select onchange="${B}.width=+this.value;save();flowPreview(${bi})">${[100,90,80,70,60,50].map(n=>`<option value="${n}" ${(b.width||100)===n?'selected':''}>${n}%</option>`).join('')}</select></label></div>
-  ${(()=>{const n=(b.steps||[]).length,per=Math.max(1,Math.min(n,b.perRow||Math.min(n,6))),R=Math.ceil(n/per);if(R<2)return '';const ar=b.arrowRows||{};
-    return `<div class="flowopts"><span class="flowlbl">段ごとの矢印の色</span>${Array.from({length:R},(_,ri)=>`<label>${ri+1}段目<select onchange="const b=${B};b.arrowRows=b.arrowRows||{};if(this.value)b.arrowRows[${ri}]=this.value;else delete b.arrowRows[${ri}];save();flowPreview(${bi})"><option value="">全体の色</option>${ARROW_COLORS.map(([h,nm])=>`<option value="${h}" ${ar[ri]===h?'selected':''}>${nm}</option>`).join('')}</select></label>`).join('')}</div>`})()}
-  <div class="flowpv"><img id="flowpv${bi}" alt=""></div>
-  <p class="hint">箱の中の文字は、改行するとそのまま2行になります。文字を選んで上の文字色・背景色・サイズを押すと、その部分だけ変わります。{{会場名}} などの差し込み項目も使えます。</p>`}
+  <div class="flowpv"><img id="flowpv${bi}" alt="" onclick="flowClick(event,${bi})" onmousemove="flowHover(event,${bi})"></div>
+  <p class="hint">箱の中の文字は、改行するとそのまま2行になります。文字を選んで上の文字色・背景色・サイズを押すと、その部分だけ変わります。図の矢印をクリックすると、その矢印から先の色を変えられます。{{会場名}} などの差し込み項目も使えます。</p>`}
 function flowOp(bi,i,d){const st=curSec().data.blocks[bi].steps;if(d===0){if(st[i].text&&!confirm('この手順を削除しますか？'))return;st.splice(i,1)}else{const j=i+d;[st[i],st[j]]=[st[j],st[i]]}save();renderSecEd()}
+function flowArrowColor(b,k){const ok=c=>/^[0-9A-Fa-f]{6}$/.test(c||''),A=b.arrowAt||{};for(let i=k;i>=0;i--)if(ok(A[i]))return A[i];return ok(b.arrow)?b.arrow:'8C8C8C'}
+// 図の上の矢印を探す（画像の表示サイズから図の座標に直す）
+function flowHit(e,bi){const b=curSec().data.blocks[bi],img=e.currentTarget,L=b&&b._arrows;if(!L||!b._png)return null;const r=img.getBoundingClientRect(),sc=b._png.w/r.width;
+  const x=(e.clientX-r.left)*sc,y=(e.clientY-r.top)*sc;let best=null,bd=14;L.forEach(a=>{const d=Math.hypot(a.x-x,a.y-y);if(d<bd){bd=d;best=a}});return best}
+function flowHover(e,bi){e.currentTarget.style.cursor=flowHit(e,bi)?'pointer':''}
+function flowClick(e,bi){const a=flowHit(e,bi);if(!a)return;e.stopPropagation();const b=curSec().data.blocks[bi];
+  let m=$('#arrowPop');if(!m){m=document.createElement('div');m.id='arrowPop';m.className='arrowpop';document.body.appendChild(m);document.addEventListener('mousedown',ev=>{if(!ev.target.closest('#arrowPop'))m.style.display='none'})}
+  const cur=flowArrowColor(b,a.k),prev=a.k>0?flowArrowColor({...b,arrowAt:Object.fromEntries(Object.entries(b.arrowAt||{}).filter(([i])=>+i<a.k))},a.k-1):null;
+  m.innerHTML=`<div class="aptl">${a.k+1}個目の矢印の色</div><div class="apsw">${ARROW_COLORS.map(([h,n])=>`<button title="${n}" class="${cur===h?'on':''}" style="background:#${h}" onclick="flowSetArrow(${bi},${a.k},'${h}')"></button>`).join('')}</div>${a.k>0?`<button class="sm apsame" onclick="flowSetArrow(${bi},${a.k},'')">前の矢印と同じ色</button>`:''}`;
+  m.style.display='block';m.style.left=Math.min(window.innerWidth-230,e.clientX+8)+'px';m.style.top=(e.clientY+12)+'px'}
+function flowSetArrow(bi,k,h){const b=curSec().data.blocks[bi];b.arrowAt=b.arrowAt||{};if(h)b.arrowAt[k]=h;else delete b.arrowAt[k];
+  // 引き継いだ色と同じになった指定は消しておく
+  Object.keys(b.arrowAt).map(Number).sort((x,y)=>x-y).forEach(i=>{const c=b.arrowAt[i];delete b.arrowAt[i];if(flowArrowColor(b,i)!==c)b.arrowAt[i]=c});
+  $('#arrowPop').style.display='none';save();flowPreview(bi)}
 function flowPreview(bi){const b=(curSec()&&curSec().data.blocks||[])[bi],img=$('#flowpv'+bi);if(!b||!img)return;flowPng(b);img.src=b._png?b._png.dataUrl:'';img.style.width=(b.width||100)+'%'}
 function flowPng(b){
   const V=OMGen.vars(P),T=t=>OMGen.sub(t,V),F=`"${(P.fonts&&P.fonts.ja)||'Yu Gothic'}", "Hiragino Sans", "Yu Gothic", sans-serif`;
@@ -39210,8 +39222,10 @@ function flowPng(b){
   const H=PAD*2+rows.length*bh+(rows.length-1)*RG;
   cv.width=Math.ceil(W*K);cv.height=Math.ceil(H*K);g.scale(K,K);g.fillStyle='#fff';g.fillRect(0,0,W,H);g.textAlign='left';g.textBaseline='middle';
   // 矢印（右向きの形を回して、左・下にも使う）
-  const okc=c=>/^[0-9A-Fa-f]{6}$/.test(c||''),acol=ri=>{const r=(b.arrowRows||{})[ri];return okc(r)?r:okc(b.arrow)?b.arrow:'8C8C8C'};
-  const arrow=(x,y,ang,col)=>{const w=11,h=9;g.save();g.translate(x,y);g.rotate(ang||0);g.fillStyle='#'+col;g.beginPath();g.moveTo(-w/2,-h/2+2);g.lineTo(w/2-4,-h/2+2);g.lineTo(w/2-4,-h/2);g.lineTo(w/2+1,0);g.lineTo(w/2-4,h/2);g.lineTo(w/2-4,h/2-2);g.lineTo(-w/2,h/2-2);g.closePath();g.fill();g.restore()};
+  // 矢印の色：前の矢印の色を引き継ぐ。クリックで変えた矢印から先はその色（b.arrowAt）
+  if(b.arrowRows){const per0=Math.max(1,Math.min(st.length,b.perRow||Math.min(st.length,6)));b.arrowAt=b.arrowAt||{};Object.entries(b.arrowRows).forEach(([ri,c])=>{b.arrowAt[ri*per0]=c});delete b.arrowRows}
+  const AL=[];Object.defineProperty(b,'_arrows',{value:AL,enumerable:false,writable:true,configurable:true});
+  const arrow=(x,y,ang,ki)=>{const col=flowArrowColor(b,ki);AL.push({k:ki,x,y});const w=11,h=9;g.save();g.translate(x,y);g.rotate(ang||0);g.fillStyle='#'+col;g.beginPath();g.moveTo(-w/2,-h/2+2);g.lineTo(w/2-4,-h/2+2);g.lineTo(w/2-4,-h/2);g.lineTo(w/2+1,0);g.lineTo(w/2-4,h/2);g.lineTo(w/2-4,h/2-2);g.lineTo(-w/2,h/2-2);g.closePath();g.fill();g.restore()};
   // 蛇行：1段目は右へ、折り返したら左へ、次はまた右へ
   const colOf=(ri,j)=>ri%2?per-1-j:j,xOf=c=>PAD+c*(bw+AG);
   let k=0;rows.forEach((r,ri)=>{const y=PAD+ri*(bh+RG);r.forEach((x,j)=>{const bx=xOf(colOf(ri,j));
@@ -39219,8 +39233,8 @@ function flowPng(b){
       const ls=L[k],tot=ls.reduce((a,l)=>a+lh(l),0);let cy=y+bh/2-tot/2;
       ls.forEach(l=>{const h=lh(l),mid=cy+h/2;let cx=bx+bw/2-l.reduce((a,ch)=>a+wOf(ch),0)/2;
         l.forEach(ch=>{const cw=wOf(ch),s2=sz(ch);if(ch.bg){g.fillStyle='#'+ch.bg;g.fillRect(cx,mid-s2*0.62,cw+0.3,s2*1.24)}g.font=font(ch);g.fillStyle=ch.c?'#'+ch.c:'#111';g.fillText(ch.ch,cx,mid);cx+=cw});cy+=h});
-      if(j<r.length-1)arrow(ri%2?bx-AG/2:bx+bw+AG/2,y+bh/2,ri%2?Math.PI:0,acol(ri));k++});
-    if(ri<rows.length-1)arrow(xOf(colOf(ri,r.length-1))+bw/2,y+bh+RG/2,Math.PI/2,acol(ri))});
+      if(j<r.length-1)arrow(ri%2?bx-AG/2:bx+bw+AG/2,y+bh/2,ri%2?Math.PI:0,k);k++});
+    if(ri<rows.length-1)arrow(xOf(colOf(ri,r.length-1))+bw/2,y+bh+RG/2,Math.PI/2,k-1)});
   Object.defineProperty(b,'_png',{value:{dataUrl:cv.toDataURL('image/png'),w:W,h:Math.round(H)},enumerable:false,writable:true,configurable:true});
 }
 // 体制図を画像にする（Word・PPT・プレビュー共通）。保存データには入れない（毎回作り直す）
