@@ -66,7 +66,7 @@ table.ed th{font-size:11px;color:var(--sub);font-weight:600;text-align:left;padd
 table.ed td{padding:2px 3px;vertical-align:top}
 table.ed input,table.ed textarea{padding:4px 6px;font-size:12px}
 table.ed textarea{min-height:30px;height:30px;resize:vertical}
-.split>*{min-width:0}.colcards{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-start}.colcard{flex:0 1 210px;min-width:180px;padding:6px;border:1px solid #eee;border-radius:6px;background:#fcfcfc}.colcard input[type=text]{width:100%;box-sizing:border-box}.sideopt{display:flex;gap:12px;align-items:center;margin:10px 0 6px;font-size:13px;color:#555}.sideopt label{display:flex;gap:6px;align-items:center;white-space:nowrap}.sideopt select{width:auto}.sidetxt{margin-bottom:8px}.colal{display:flex;gap:4px;align-items:center;margin-top:3px;font-size:11px;color:#777;white-space:nowrap}.colal select{width:62px}.colal span+select{margin-right:4px}
+.split>*{min-width:0}.colcards{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-start}.colcard{flex:0 1 210px;min-width:180px;padding:6px;border:1px solid #eee;border-radius:6px;background:#fcfcfc}.colcard input[type=text]{width:100%;box-sizing:border-box}.sideopt{display:flex;gap:12px;align-items:center;margin:10px 0 6px;font-size:13px;color:#555}.sideopt label{display:flex;gap:6px;align-items:center;white-space:nowrap}.sideopt select{width:auto}.sidewrap{display:flex;gap:16px;align-items:flex-start}.sidewrap.left{flex-direction:row-reverse}.sidecol-t{flex:1;min-width:0}.sidecol-t .rta.tall{min-height:260px}.sidecol-i{flex:none}.sidecol-i .row{flex-wrap:wrap}.card.drop-left{box-shadow:inset 5px 0 0 var(--red)}.card.drop-right{box-shadow:inset -5px 0 0 var(--red)}.colal{display:flex;gap:4px;align-items:center;margin-top:3px;font-size:11px;color:#777;white-space:nowrap}.colal select{width:62px}.colal span+select{margin-right:4px}
 .split{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px;align-items:start}
 .seclist{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;position:sticky;top:110px;max-height:calc(100vh - 130px);display:flex;flex-direction:column}
 .seclist .items{overflow:auto;flex:1}
@@ -491,7 +491,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.21-211</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.21-212</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -37411,12 +37411,12 @@ function blocksEditor(d){
   const days=P.schedule.days;
   let h=`<p class="hint" style="margin:0 0 10px">文章・表・画像・香盤表を上から順に並べたページです。各ブロックは左上の ⠿ をドラッグするか、右上のボタンで並べ替え・削除できます。スクリーンショットは、ブロックをクリックしてから ⌘V で、その下に画像として入ります。</p>`;
   bl.forEach((b,bi)=>{
-    h+=`<div class="card" data-dnd="mblk" data-i="${bi}"><h2><span class="dh" draggable="true" title="ドラッグで並べ替え">⠿</span>${BLK_LABEL[b.type]||b.type}${b.type==='text'||b.type==='table'||b.type==='flow'||(b.type==='image'&&b.side)?palHtml():''}<span style="flex:1"></span>
+    h+=`<div class="card" data-dnd="mblk" data-i="${bi}"><h2><span class="dh" draggable="true" title="ドラッグで並べ替え">⠿</span>${b.type==='image'&&b.side?'文章＋画像':BLK_LABEL[b.type]||b.type}${b.type==='text'||b.type==='table'||b.type==='flow'||(b.type==='image'&&b.side)?palHtml():''}<span style="flex:1"></span>
       <button class="ghost sm" onclick="blkMv(${bi},-1)">↑</button><button class="ghost sm" onclick="blkMv(${bi},1)">↓</button><button class="ghost sm" onclick="blkDel(${bi})">削除</button></h2>`;
     if(b.type==='text'){h+=textField('body',b.body,false,bi);if(listLines(b.body).length>=2)h+=`<div class="l2t"><button class="sm" onclick="listToTable(${bi})">▦ ①②…の箇条書きを表にする</button><span class="hint">「① 名前：説明」の行を、名前と説明の列に分けた表に変えて見やすくします</span></div>`}
     else if(b.type==='table')h+=tableEditor(b,bi);
-    else if(b.type==='image')h+=layEditor(b,bi);
-    if(b.type==='image')h+=sideOpt(b,bi);
+    else if(b.type==='image'&&b.side)h+=sideOpt(b,bi)+`<div class="sidewrap ${b.side}"><div class="sidecol-t">${textField('body',b.body,true,bi)}</div><div class="sidecol-i" style="width:${Math.max(330,Math.round(760*(b.width||45)/100))}px">${layEditor(b,bi)}</div></div>`;
+    else if(b.type==='image')h+=layEditor(b,bi)+sideOpt(b,bi);
     if(b.type==='image')h+=`<div class="pasteZone" data-paste="blk" data-bi="${bi}"><b>スクリーンショットを貼り付け：</b>この枠をクリックして ⌘V／画像ファイルをここにドラッグ<button class="sm" onclick="event.stopPropagation();pasteFromClipboard('blk',${bi})">クリップボードから貼り付け</button></div>`;
     else if(b.type==='org')h+=orgEditor(b,bi);
     else if(b.type==='flow')h+=flowEditor(b,bi);
@@ -39069,7 +39069,8 @@ function impApplyPick(){const T=impTarget(),{head,recs}=impRecords(),pc=impPickC
   $('#timModal').classList.remove('on');save();renderSecEd();renderSecListBadges&&renderSecListBadges();toast(T.columns.length+'列・'+T.rows.length+'行を取り込みました'+msg)}
 // ---------- 大きさ（本文幅に対する％） ----------
 function sizeCtl(b,bi,target){const w=b.width||100;return `<label class="f szc"><span>大きさ（本文の横幅に対して）<b id="szv${bi}">${w}%</b></span><span class="szr"><button class="ghost sm" onclick="szStep(${bi},-10,'${target}')">－</button><input type="range" min="20" max="100" step="5" value="${w}" id="szr${bi}" oninput="szSet(${bi},this.value,'${target}')"><button class="ghost sm" onclick="szStep(${bi},10,'${target}')">＋</button></span></label>`}
-function szSet(bi,v,target){v=Math.max(20,Math.min(100,Number(v)||100));const b=curSec().data.blocks[bi];b.width=v;$('#szv'+bi).textContent=v+'%';$('#szr'+bi).value=v;const el=$('#'+target);if(/^imgs/.test(target)){clearTimeout(window._szT);window._szT=setTimeout(renderSecEd,120)}else if(el)el.style.maxWidth=Math.round(760*v/100)+'px';save()}
+function szSet(bi,v,target){v=Math.max(20,Math.min(100,Number(v)||100));const b=curSec().data.blocks[bi];
+  if(b.side&&v>SIDE_MAX){clearTimeout(window._swT);window._swT=setTimeout(()=>sideWarn(()=>{b.width=45;save();renderSecEd()},()=>sideSplit(bi)),250);v=SIDE_MAX}b.width=v;$('#szv'+bi).textContent=v+'%';$('#szr'+bi).value=v;const el=$('#'+target);if(/^imgs/.test(target)){clearTimeout(window._szT);window._szT=setTimeout(renderSecEd,120)}else if(el)el.style.maxWidth=Math.round(760*v/100)+'px';save()}
 function szStep(bi,d,target){szSet(bi,(curSec().data.blocks[bi].width||100)+d,target)}
 // ---------- 運営体制図（指揮系統） ----------
 function orgEach(ns,cb,dep=0,par=null){(ns||[]).forEach((n,i)=>{cb(n,dep,par,ns,i);orgEach(n.children,cb,dep+1,n)})}
@@ -39267,10 +39268,30 @@ async function ensureAllCrops(){let ch=false;try{await document.fonts.ready}catc
 let CROPBUSY=false;
 async function secCrops(){if(CROPBUSY)return;const s=curSec();if(!s||!s.data||!s.data.blocks)return;CROPBUSY=true;try{let ch=false;for(const b of s.data.blocks)if(b.type==='image'&&await ensureBlockCrops(b))ch=true;if(ch){save();if(TAB==='manual'&&curSec()===s)renderSecEd()}}finally{CROPBUSY=false}}
 // 画像ブロックの編集画面（ページと同じ並びで表示。境目と下端をドラッグして大きさを変える）
-// 画像の横に文章を並べる設定（選ぶと、すぐ下に文章の入力欄が出る）
+// 文章と画像の横並び（文章ブロックを画像ブロックの左右の端へドラッグ、または「文章を横に」で選ぶ）
+const SIDE_MAX=60;
 function sideOpt(b,bi){const B=`curSec().data.blocks[${bi}]`;
-  return `<div class="sideopt"><label>文章を横に<select onchange="const b=${B};b.side=this.value||undefined;if(b.side&&(!b.width||b.width>70))b.width=45;save();renderSecEd()">${[['','なし'],['right','画像を右'],['left','画像を左']].map(([v,n])=>`<option value="${v}" ${(b.side||'')===v?'selected':''}>${n}</option>`).join('')}</select></label>${b.side?`<span class="hint">画像の大きさは上の「大きさ」で調整</span>`:''}</div>
-  ${b.side?`<div class="sidetxt">${textField('body',b.body,true,bi)}</div>`:''}`}
+  return `<div class="sideopt"><label>文章を横に<select onchange="sideSet(${bi},this.value)">${[['','なし'],['right','画像を右'],['left','画像を左']].map(([v,n])=>`<option value="${v}" ${(b.side||'')===v?'selected':''}>${n}</option>`).join('')}</select></label>${b.side?`<button class="sm" onclick="sideSwap(${bi})">⇄ 左右を入れ替え</button><button class="sm" onclick="sideSplit(${bi})">上下に分ける</button>`:`<span class="hint">文章ブロックをこの枠の左右の端へドラッグしても横に並びます</span>`}</div>`}
+function sideSet(bi,v){const b=curSec().data.blocks[bi];if(!v){sideSplit(bi);return}
+  const go=()=>{b.side=v;b.body=b.body||'';save();renderSecEd()};if(!b.side&&(Number(b.width)||100)>SIDE_MAX)sideWarn(()=>{b.width=45;go()},()=>renderSecEd());else go()}
+function sideSwap(bi){const b=curSec().data.blocks[bi];b.side=b.side==='left'?'right':'left';save();renderSecEd()}
+// 横並びをやめて、文章を画像の下の文章ブロックに戻す
+function sideSplit(bi){const bl=curSec().data.blocks,b=bl[bi];const t=String(b.body||'');delete b.side;delete b.body;if(t.trim())bl.splice(bi+1,0,{type:'text',body:t});if((Number(b.width)||100)<100)b.width=100;save();renderSecEd()}
+// ブロックを別のブロックの左右に落としたとき：文章＋画像なら横に並べる
+function sideDrop(f,t,where){const bl=curSec().data.blocks,A=bl[f],B=bl[t];if(!A||!B||f===t)return;
+  const img=A.type==='image'?A:B.type==='image'?B:null,txt=A.type==='text'?A:B.type==='text'?B:null;
+  if(!img||!txt){toast('横に並べられるのは、文章と画像の組み合わせです');return}
+  if(img.side){toast('この画像の横には、もう文章が並んでいます');return}
+  // 落とした側に A が来る
+  const side=A===img?(where==='left'?'left':'right'):(where==='left'?'right':'left');
+  const go=()=>{img.side=side;img.body=txt.body||'';const ti=bl.indexOf(txt);bl.splice(ti,1);save();renderSecEd();toast('文章と画像を横に並べました')};
+  if((Number(img.width)||100)>SIDE_MAX)sideWarn(()=>{img.width=45;go()},()=>{});else go()}
+// 画像が大きくて横に文章が入らないときの確認
+function sideWarn(onSmall,onCancel){let m=$('#sideWarnM');if(!m){m=document.createElement('div');m.id='sideWarnM';m.className='modal';document.body.appendChild(m)}
+  m.innerHTML=`<div class="box" style="max-width:460px"><h3 style="margin:0 0 10px">⚠️ 画像が大きすぎます</h3><p style="margin:0 0 16px;line-height:1.7">画像が大きいため、横に文章が入りません。<br>左右に並べる場合は画像を小さく表示するか、画像と文章を上下で表示してください。</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button id="swUD">上下で表示</button><button class="primary" id="swSm">画像を小さくする</button></div></div>`;
+  m.classList.add('on');const close=()=>m.classList.remove('on');
+  m.querySelector('#swSm').onclick=()=>{close();onSmall()};m.querySelector('#swUD').onclick=()=>{close();onCancel&&onCancel()};m.onclick=e=>{if(e.target===m){close();onCancel&&onCancel()}}}
 function layEditor(b,bi){
   const EW=Math.round(760*(b.width||100)/100),G=Math.round(EW*OMGen.GAPF),rows=OMGen.imgLayout(b);
   let h=`<div class="lay" id="imgs${bi}" style="width:${EW}px">`;
@@ -39355,7 +39376,9 @@ document.addEventListener('dragover',e=>{
   if(DRAG.key==='bimg'&&!it){const L=e.target.closest&&e.target.closest('.lay[id^="imgs"]');if(L&&L.id!=='imgs'+DRAG.a){L.classList.add('dropok');e.preventDefault();e.dataTransfer.dropEffect='move'}return}
   if(!it||(DRAG.a!==undefined&&it.dataset.a!==DRAG.a&&DRAG.key!=='bimg'))return;
   e.preventDefault();e.dataTransfer.dropEffect='move';
-  const r=it.getBoundingClientRect();const X=it.dataset.axis==='x';it.classList.add((X?e.clientX<r.left+r.width/2:e.clientY<r.top+r.height/2)?(X?'drop-left':'drop-before'):(X?'drop-right':'drop-after'));
+  const r=it.getBoundingClientRect();
+  if(DRAG.key==='mblk'&&+it.dataset.i!==DRAG.i){const z=r.width*0.22;if(e.clientX<r.left+z){it.classList.add('drop-left');return}if(e.clientX>r.right-z){it.classList.add('drop-right');return}}
+  const X=it.dataset.axis==='x';it.classList.add((X?e.clientX<r.left+r.width/2:e.clientY<r.top+r.height/2)?(X?'drop-left':'drop-before'):(X?'drop-right':'drop-after'));
 });
 document.addEventListener('drop',e=>{
   if(!DRAG)return;
@@ -39368,7 +39391,9 @@ document.addEventListener('drop',e=>{
     if(L&&L.id!=='imgs'+DRAG.a){e.preventDefault();const d=DRAG;DRAG=null;imgToBlock(+d.a,d.i,+L.id.slice(4),null);return}
     if(it&&it.dataset.a!==DRAG.a){e.preventDefault();const r=it.getBoundingClientRect();const before=e.clientX<r.left+r.width/2;const d=DRAG;DRAG=null;imgToBlock(+d.a,d.i,+it.dataset.a,+it.dataset.i+(before?0:1));return}}
   if(!it)return;e.preventDefault();
-  const r=it.getBoundingClientRect();const before=it.dataset.axis==='x'?e.clientX<r.left+r.width/2:e.clientY<r.top+r.height/2;const to=+it.dataset.i+(before?0:1);
+  const r=it.getBoundingClientRect();
+  if(DRAG.key==='mblk'&&+it.dataset.i!==DRAG.i){const z=r.width*0.22;const w=e.clientX<r.left+z?'left':e.clientX>r.right-z?'right':null;if(w){const d=DRAG;DRAG=null;sideDrop(d.i,+it.dataset.i,w);return}}
+  const before=it.dataset.axis==='x'?e.clientX<r.left+r.width/2:e.clientY<r.top+r.height/2;const to=+it.dataset.i+(before?0:1);
   const d=DRAG;DRAG=null;DND[d.key](d.i,to,d.a,before);
 });
 document.addEventListener('dragend',()=>{dndClear();$$('.dragging').forEach(e=>e.classList.remove('dragging'));DRAG=null});
