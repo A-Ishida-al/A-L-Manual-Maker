@@ -66,7 +66,7 @@ table.ed th{font-size:11px;color:var(--sub);font-weight:600;text-align:left;padd
 table.ed td{padding:2px 3px;vertical-align:top}
 table.ed input,table.ed textarea{padding:4px 6px;font-size:12px}
 table.ed textarea{min-height:30px;height:30px;resize:vertical}
-.split>*{min-width:0}.colcards{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-start}.colcard{flex:0 1 210px;min-width:180px;padding:6px;border:1px solid #eee;border-radius:6px;background:#fcfcfc}.colcard input[type=text]{width:100%;box-sizing:border-box}.colal{display:flex;gap:4px;align-items:center;margin-top:3px;font-size:11px;color:#777;white-space:nowrap}.colal select{width:62px}.colal span+select{margin-right:4px}
+.split>*{min-width:0}.colcards{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-start}.colcard{flex:0 1 210px;min-width:180px;padding:6px;border:1px solid #eee;border-radius:6px;background:#fcfcfc}.colcard input[type=text]{width:100%;box-sizing:border-box}.sideopt{display:flex;gap:12px;align-items:center;margin:10px 0 6px;font-size:13px;color:#555}.sideopt label{display:flex;gap:6px;align-items:center;white-space:nowrap}.sideopt select{width:auto}.sidetxt{margin-bottom:8px}.colal{display:flex;gap:4px;align-items:center;margin-top:3px;font-size:11px;color:#777;white-space:nowrap}.colal select{width:62px}.colal span+select{margin-right:4px}
 .split{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px;align-items:start}
 .seclist{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;position:sticky;top:110px;max-height:calc(100vh - 130px);display:flex;flex-direction:column}
 .seclist .items{overflow:auto;flex:1}
@@ -491,7 +491,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.18-210</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.21-211</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -32373,7 +32373,7 @@ MAX: 9026 };
         const start = out.length;
         if (b.type === 'text') out.push(...markup(b.body || ''));
         else if (b.type === 'table') { out.push(spacer(80)); out.push(...tableBlock(b)); out.push(spacer(140)); }
-        else if (b.type === 'image') out.push(...imageRow(b));
+        else if (b.type === 'image') out.push(...(b.side ? sideRow(b) : imageRow(b)));
         else if (b.type === 'flow') { // フロー図：見出しは文字、図は画像（アプリで描いたもの）
           if (String(b.title || '').trim()) out.push(...markup('■ ' + String(b.title).trim().replace(/^■\s*/, '')));
           const im = b._png; if (im) { const p = image(im, Math.round(CW * Math.min(100, Math.max(20, Number(b.width) || 100)) / 100), Math.round(CH * 0.85), AlignmentType.LEFT); if (p) out.push(p, spacer(120)); }
@@ -32393,7 +32393,18 @@ MAX: 9026 };
       });
       return out;
     }
-    function imageRow(b) {
+    // 文章と画像を横に並べる（画像の幅は b.width ％、画像を左右どちらに置くかは b.side）
+    function sideRow(b) {
+      const iw = Math.round(CW * Math.min(70, Math.max(20, Number(b.width) || 45)) / 100), gap = 300, tw = CW - iw - gap;
+      const ims = imageRow({ ...b, width: 100, side: '' }, iw); if (ims.length && ims[ims.length - 1] && ims[ims.length - 1].__spacer) ims.pop();
+      const txt = markup(String(b.body || ''));
+      const z = { ml: 0, mr: 0, mt: 0, mb: 0, valign: VerticalAlign.TOP };
+      const ic = cell(ims.length ? ims : [P([R('')])], { w: iw, ...z }), tc = cell(txt.length ? txt : [P([R('')])], { w: tw, ...z }), g = cell([P([R('')])], { w: gap, ...z });
+      const L = b.side === 'left';
+      return [fixedTable(L ? [iw, gap, tw] : [tw, gap, iw], [new TableRow({ children: L ? [ic, g, tc] : [tc, g, ic] })], { borders: allBorders(NONE) }), spacer(140)];
+    }
+    function imageRow(b, cw) {
+      const CW0 = CW; { const CW = cw || CW0;
       const rows = imgLayout(b), ims = b.images || [];
       if (!rows.length) return [];
       const totalW = Math.round(CW * Math.min(100, Math.max(10, Number(b.width) || 100)) / 100);
@@ -32429,7 +32440,7 @@ MAX: 9026 };
           cell([image(fit(ims[idx[1]], w2, H), w2, H) || P([R('')]), ...(capP(ims[idx[1]]) ? [capP(ims[idx[1]])] : [])], { w: w2, ml: 0, mr: 0, mt: 0, mb: 0, valign: VerticalAlign.TOP })];
         out.push(fixedTable([w1, gap, w2], [new TableRow({ cantSplit: true, children: cells })], { borders: allBorders(NONE), align: AlignmentType.CENTER }), spacer(Math.max(60, gap)));
       });
-      return out;
+      return out; }
     }
     function renderImage(sec) {
       const d = sec.data || {};
@@ -37327,7 +37338,7 @@ function rtaPaint(kind,hex){
 function rtaBind(el){
   if(el._rta)return;el._rta=1;
   Object.defineProperty(el,'value',{get(){return rtaVal(el)},set(v){el.innerHTML=rtaHtml(v)},configurable:true});
-  const ins=(txt)=>{const sl=getSelection();if(!sl.rangeCount)return;const r=sl.getRangeAt(0);r.deleteContents();const n=document.createTextNode(txt);r.insertNode(n);const c=document.createRange();c.setStartAfter(n);c.collapse(true);sl.removeAllRanges();sl.addRange(c);el.dispatchEvent(new Event('input',{bubbles:true}))};
+  const ins=(txt)=>{const sl=getSelection();if(!sl.rangeCount)return;const r=sl.getRangeAt(0);r.deleteContents();const n=document.createTextNode(txt);r.insertNode(n);{const l=el.lastChild;if(!(l&&l.nodeName==='BR'&&l.dataset.end)){const br=document.createElement('br');br.dataset.end='1';el.appendChild(br)}}const c=document.createRange();c.setStartAfter(n);c.collapse(true);sl.removeAllRanges();sl.addRange(c);el.dispatchEvent(new Event('input',{bubbles:true}))};
   el.addEventListener('keydown',e=>{
     if(e.key==='Enter'&&!e.isComposing){e.preventDefault();ins('\n');return}
     if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='b'){e.preventDefault();rtaBold(el)}
@@ -37400,11 +37411,12 @@ function blocksEditor(d){
   const days=P.schedule.days;
   let h=`<p class="hint" style="margin:0 0 10px">文章・表・画像・香盤表を上から順に並べたページです。各ブロックは左上の ⠿ をドラッグするか、右上のボタンで並べ替え・削除できます。スクリーンショットは、ブロックをクリックしてから ⌘V で、その下に画像として入ります。</p>`;
   bl.forEach((b,bi)=>{
-    h+=`<div class="card" data-dnd="mblk" data-i="${bi}"><h2><span class="dh" draggable="true" title="ドラッグで並べ替え">⠿</span>${BLK_LABEL[b.type]||b.type}${b.type==='text'||b.type==='table'||b.type==='flow'?palHtml():''}<span style="flex:1"></span>
+    h+=`<div class="card" data-dnd="mblk" data-i="${bi}"><h2><span class="dh" draggable="true" title="ドラッグで並べ替え">⠿</span>${BLK_LABEL[b.type]||b.type}${b.type==='text'||b.type==='table'||b.type==='flow'||(b.type==='image'&&b.side)?palHtml():''}<span style="flex:1"></span>
       <button class="ghost sm" onclick="blkMv(${bi},-1)">↑</button><button class="ghost sm" onclick="blkMv(${bi},1)">↓</button><button class="ghost sm" onclick="blkDel(${bi})">削除</button></h2>`;
     if(b.type==='text'){h+=textField('body',b.body,false,bi);if(listLines(b.body).length>=2)h+=`<div class="l2t"><button class="sm" onclick="listToTable(${bi})">▦ ①②…の箇条書きを表にする</button><span class="hint">「① 名前：説明」の行を、名前と説明の列に分けた表に変えて見やすくします</span></div>`}
     else if(b.type==='table')h+=tableEditor(b,bi);
     else if(b.type==='image')h+=layEditor(b,bi);
+    if(b.type==='image')h+=sideOpt(b,bi);
     if(b.type==='image')h+=`<div class="pasteZone" data-paste="blk" data-bi="${bi}"><b>スクリーンショットを貼り付け：</b>この枠をクリックして ⌘V／画像ファイルをここにドラッグ<button class="sm" onclick="event.stopPropagation();pasteFromClipboard('blk',${bi})">クリップボードから貼り付け</button></div>`;
     else if(b.type==='org')h+=orgEditor(b,bi);
     else if(b.type==='flow')h+=flowEditor(b,bi);
@@ -39255,6 +39267,10 @@ async function ensureAllCrops(){let ch=false;try{await document.fonts.ready}catc
 let CROPBUSY=false;
 async function secCrops(){if(CROPBUSY)return;const s=curSec();if(!s||!s.data||!s.data.blocks)return;CROPBUSY=true;try{let ch=false;for(const b of s.data.blocks)if(b.type==='image'&&await ensureBlockCrops(b))ch=true;if(ch){save();if(TAB==='manual'&&curSec()===s)renderSecEd()}}finally{CROPBUSY=false}}
 // 画像ブロックの編集画面（ページと同じ並びで表示。境目と下端をドラッグして大きさを変える）
+// 画像の横に文章を並べる設定（選ぶと、すぐ下に文章の入力欄が出る）
+function sideOpt(b,bi){const B=`curSec().data.blocks[${bi}]`;
+  return `<div class="sideopt"><label>文章を横に<select onchange="const b=${B};b.side=this.value||undefined;if(b.side&&(!b.width||b.width>70))b.width=45;save();renderSecEd()">${[['','なし'],['right','画像を右'],['left','画像を左']].map(([v,n])=>`<option value="${v}" ${(b.side||'')===v?'selected':''}>${n}</option>`).join('')}</select></label>${b.side?`<span class="hint">画像の大きさは上の「大きさ」で調整</span>`:''}</div>
+  ${b.side?`<div class="sidetxt">${textField('body',b.body,true,bi)}</div>`:''}`}
 function layEditor(b,bi){
   const EW=Math.round(760*(b.width||100)/100),G=Math.round(EW*OMGen.GAPF),rows=OMGen.imgLayout(b);
   let h=`<div class="lay" id="imgs${bi}" style="width:${EW}px">`;
