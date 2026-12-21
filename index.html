@@ -491,7 +491,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.21-220</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.21-222</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -36616,7 +36616,7 @@ async function initCloud() {
   $('#bLogin').onclick = async () => { loginMsg(''); try { const pr = new firebase.auth.GoogleAuthProvider(); pr.setCustomParameters({ hd: DOMAIN, prompt: 'select_account' }); await firebase.auth().signInWithPopup(pr) } catch (e) { if (e.code !== 'auth/popup-closed-by-user') loginMsg('ログインできませんでした（' + (e.code || e.message) + '）') } };
   firebase.auth().onAuthStateChanged((u) => { if (u) onLogin(u); else { me = null; $('#login').hidden = false; whoUI() } });
 }
-async function cloudLogout() { if (!confirm('ログアウトしますか？')) return; await cloudFlush(); await firebase.auth().signOut(); location.reload() }
+async function cloudLogout() { if (!await askOK('ログアウトしますか？')) return; await cloudFlush(); await firebase.auth().signOut(); location.reload() }
 async function onLogin(u) {
   const email = String(u.email || '').toLowerCase();
   if (!email.endsWith('@' + DOMAIN)) { try { await firebase.auth().signOut() } catch (e) { } loginMsg(`@${DOMAIN} のGoogleアカウントでログインしてください（${email}）`); return }
@@ -36690,13 +36690,13 @@ async function addMembers() {
   let r = roles; added.forEach((e) => { r = rolesWith(e, role, r) });
   try {
     await putRoles(r); $('#memAdd').value = ''; toast(added.length + '名をメンバーに追加しました'); if (TAB === 'lib') renderLib();
-    if (confirm('追加した人に招待メールを送りますか？\n' + added.join('\n') + '\n\n（送る前に文面を確認する画面が出ます）')) inviteMail(added);
+    if (await askOK('追加した人に招待メールを送りますか？\n' + added.join('\n') + '\n\n（送る前に文面を確認する画面が出ます）')) inviteMail(added);
   } catch (e) { toast('追加できませんでした（' + (e.code || e.message) + '）') }
 }
 async function setRole(email, role) {
   if (!isOwner() || FIXED_OWNERS.includes(email)) return;
-  if (email === me.email && role !== 'owner' && !confirm('自分のオーナー権限を外すと、メンバーの管理ができなくなります。よろしいですか？')) { renderLib(); return }
-  if (!role && !confirm(email + ' をメンバーから外しますか？\n（プロジェクトを見られなくなります）')) return;
+  if (email === me.email && role !== 'owner' && !await askOK('自分のオーナー権限を外すと、メンバーの管理ができなくなります。よろしいですか？')) { renderLib(); return }
+  if (!role && !await askOK(email + ' をメンバーから外しますか？\n（プロジェクトを見られなくなります）')) return;
   try { await putRoles(rolesWith(email, role)); toast(role ? '権限を変更しました' : 'メンバーから外しました') }
   catch (e) { toast('変更できませんでした（' + (e.code || e.message) + '）'); renderLib() }
 }
@@ -36837,9 +36837,9 @@ async function venueDlg(){let m=$('#venueModal');if(!m){m=document.createElement
   m.classList.add('on')}
 async function venueAdd(){const name=$('#vpName').value.trim();if(!name){toast('会場名を入れてください');return}
   try{const list=await venueList();const pre=await makeVenuePreset(name);const i=list.findIndex(v=>v.name===name);
-    if(i>=0){if(!confirm(`「${name}」はもう登録されています。上書きしますか？`))return;pre.id=list[i].id;list[i]=pre}else list.push(pre);
+    if(i>=0){if(!await askOK(`「${name}」はもう登録されています。上書きしますか？`))return;pre.id=list[i].id;list[i]=pre}else list.push(pre);
     await venueStore(list);toast(`「${name}」を会場プリセットに登録しました`);venueDlg();if($('#newModal').classList.contains('on'))newProjectDlg()}catch(e){console.error(e);alert('登録できませんでした：'+e.message)}}
-async function venueDel(id){const list=await venueList();const v=list.find(x=>x.id===id);if(!v||!confirm(`「${v.name}」を会場プリセットから削除しますか？`))return;await venueStore(list.filter(x=>x.id!==id));venueDlg();if($('#newModal').classList.contains('on'))newProjectDlg()}
+async function venueDel(id){const list=await venueList();const v=list.find(x=>x.id===id);if(!v||!await askOK(`「${v.name}」を会場プリセットから削除しますか？`))return;await venueStore(list.filter(x=>x.id!==id));venueDlg();if($('#newModal').classList.contains('on'))newProjectDlg()}
 async function newProjectDlg(){
   const tpls=(await libIndex()).filter(x=>x.kind==='template');
   $('#newTpl').innerHTML=`<optgroup label="標準">${Object.entries(OMTpl.TEMPLATES).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')}</optgroup>`+
@@ -36900,7 +36900,7 @@ function fontPrev(){
 function applyFont(){P.fonts={...fontDraft};save();closeModal('fontModal');render();toast('書体を設定しました')}
 function saveFontPreset(){const label=prompt('クライアント名（例：GAME FREAK）');if(!label)return;const pr=fontPresets();pr.push({label,...fontDraft});localStorage.setItem(LS_FONTS,JSON.stringify(pr));openFontModal();toast('登録しました')}
 function usePreset(i){const p=fontPresets()[i];fontDraft={ja:p.ja,en:p.en,size:p.size};$('#fontEn').value=p.en;$('#fontSize').value=String(p.size);$('#fontCustom').value=OMTpl.FONT_PRESETS.some(x=>x.name===p.ja)?'':p.ja;renderFontList();fontPrev()}
-function delPreset(i){const pr=fontPresets();if(!confirm(pr[i].label+' を削除しますか？'))return;pr.splice(i,1);localStorage.setItem(LS_FONTS,JSON.stringify(pr));openFontModal()}
+async function delPreset(i){const pr=fontPresets();if(!await askOK(pr[i].label+' を削除しますか？'))return;pr.splice(i,1);localStorage.setItem(LS_FONTS,JSON.stringify(pr));openFontModal()}
 
 // =========================================================
 // 画像
@@ -36976,7 +36976,7 @@ function fixInfoUi(){
     tr.querySelectorAll('button,label.btnl').forEach(b=>{if(!/^[↑↓]$/.test(b.textContent.trim()))b.style.display='none'})});
   [...cards[2].children].forEach(el=>{if(el.tagName==='BUTTON')el.style.display='none'});
   const n=document.createElement('div');n.className='fixnote';
-  n.innerHTML=`<b>複製元「${esc(P.meta.basedOn)}」と同じ内容で固定しています</b><span>表紙・ヘッダー、共通項目、実施概要は変更できません。発行日・版数・目次の有無は変えられます。実施概要の並べ替えはできます。</span>${CLOUD&&!isOwner()?'':`<button class="sm" onclick="if(confirm('固定を解除して、このプロジェクトだけで表紙・共通項目・実施概要を変更できるようにしますか？')){P.meta.unfixed=true;save();render()}">固定を解除</button>`}`;
+  n.innerHTML=`<b>複製元「${esc(P.meta.basedOn)}」と同じ内容で固定しています</b><span>表紙・ヘッダー、共通項目、実施概要は変更できません。発行日・版数・目次の有無は変えられます。実施概要の並べ替えはできます。</span>${CLOUD&&!isOwner()?'':`<button class="sm" onclick="askOK('固定を解除して、このプロジェクトだけで表紙・共通項目・実施概要を変更できるようにしますか？').then(ok=>{if(ok){P.meta.unfixed=true;save();render()}})">固定を解除</button>`}`;
   $('#main').prepend(n);
 }
 function renderInfo(){
@@ -37124,10 +37124,10 @@ function dayEditor(d){
 }
 function addDay(){const S=P.schedule;const prev=S.days[S.days.length-1];const t=prompt('日程タイトル（例：9月16日（準備日））','');if(t===null)return;S.days.push(OMTpl.newDay(t,prev&&prev.columns));DAY=S.days.length-1;save();renderSched()}
 function dupDay(){const S=P.schedule;const c=JSON.parse(JSON.stringify(S.days[DAY]));c.id=OMTpl.uid();c.title+='（コピー）';S.days.splice(DAY+1,0,c);DAY++;save();renderSched()}
-function delDay(){if(!confirm('この日程を削除しますか？'))return;P.schedule.days.splice(DAY,1);DAY=Math.max(0,DAY-1);save();renderSched()}
+async function delDay(){if(!await askOK('この日程を削除しますか？'))return;P.schedule.days.splice(DAY,1);DAY=Math.max(0,DAY-1);save();renderSched()}
 function mvDay(dir){const a=P.schedule.days,j=DAY+dir;if(j<0||j>=a.length)return;[a[DAY],a[j]]=[a[j],a[DAY]];DAY=j;save();renderSched()}
 function addCol(){P.schedule.days[DAY].columns.push({name:'新しい列'});save();renderSched()}
-function delCol(i){const d=P.schedule.days[DAY];const used=d.blocks.filter(b=>+b.col===i).length;if(used&&!confirm(`この列のブロック${used}件も削除されます。よろしいですか？`))return;
+async function delCol(i){const d=P.schedule.days[DAY];const used=d.blocks.filter(b=>+b.col===i).length;if(used&&!await askOK(`この列のブロック${used}件も削除されます。よろしいですか？`))return;
   d.blocks=d.blocks.filter(b=>+b.col!==i).map(b=>{const cs=+b.span||1;if(+b.col<i&&+b.col+cs>i)return{...b,span:cs-1};return{...b,col:+b.col>i?+b.col-1:+b.col}});d.columns.splice(i,1);save();renderSched()}
 function mvCol(i,dir){const d=P.schedule.days[DAY],j=i+dir;if(j<0||j>=d.columns.length)return;[d.columns[i],d.columns[j]]=[d.columns[j],d.columns[i]];
   d.blocks.forEach(b=>{if(+b.col===i)b.col=j;else if(+b.col===j)b.col=i});save();renderSched()}
@@ -37143,7 +37143,7 @@ function paletteEditor(){
   <table class="ed" style="width:auto"><tr><th style="width:90px">色</th><th style="width:80px"></th></tr>
   ${L.map((p,i)=>`<tr><td><input type="color" value="#${p.fill}" oninput="palEdit(${i},'fill',this.value)"></td>
     <td><button class="ghost sm" onclick="palMove(${i},-1)">↑</button>${p.key==='white'?'':`<button class="ghost sm" onclick="palDel(${i})">×</button>`}</td></tr>`).join('')}</table>
-  <div style="display:flex;gap:6px;margin-top:6px"><button class="sm" onclick="palAdd()">＋ 色を追加</button><div style="flex:1"></div><button class="ghost sm" onclick="if(confirm('色の設定を標準に戻しますか？')){delete P.palette;save();renderSched();bPalRefresh()}">標準の色に戻す</button></div></div>`;
+  <div style="display:flex;gap:6px;margin-top:6px"><button class="sm" onclick="palAdd()">＋ 色を追加</button><div style="flex:1"></div><button class="ghost sm" onclick="askOK('色の設定を標準に戻しますか？').then(ok=>{if(ok){delete P.palette;save();renderSched();bPalRefresh()}})">標準の色に戻す</button></div></div>`;
 }
 // ブロック編集の画面の中で色を追加・編集する（画面を閉じない）
 function bChipWire(){$$('#bColor label[data-c]').forEach(l=>l.onclick=()=>{$$('#bColor label').forEach(x=>x.classList.remove('on'));l.classList.add('on')})}
@@ -37154,8 +37154,8 @@ function bPalRefresh(){if(!$('#blkModal').classList.contains('on'))return;const 
 function palEnsure(){if(!Array.isArray(P.palette)||!P.palette.length)P.palette=palList().map(p=>({...p}));return P.palette}
 function palEdit(i,k,v){const L=palEnsure();L[i][k]=k==='fill'?v.replace('#','').toUpperCase():v;save();if($('#blkModal').classList.contains('on')){const ch=$$('#bColor label[data-c]')[i];if(ch)ch.querySelector('i').style.background='#'+L[i].fill}clearTimeout(palEdit._t);palEdit._t=setTimeout(()=>{const a=document.activeElement;const sel=a&&a.closest&&a.closest('.ed')?[...document.querySelectorAll('.ed input')].indexOf(a):-1;renderSched();if(sel>=0){const x=document.querySelectorAll('.ed input')[sel];if(x){x.focus();if(x.setSelectionRange&&x.type==='text')x.setSelectionRange(x.value.length,x.value.length)}}},500)}
 function palAdd(){const L=palEnsure();L.splice(L.length-1,0,{key:'c'+OMTpl.uid(),fill:'D9EAD3',name:'新しい色',label:''});save();renderSched();bPalRefresh()}
-function palDel(i){const L=palEnsure();const k=L[i].key;const used=P.schedule.days.reduce((a,d)=>a+(d.blocks||[]).filter(b=>b.color===k).length+(d.rows||[]).filter(r=>r.color===k).length,0);
-  if(!confirm(used?`この色は ${used} 件のブロックで使われています。削除すると、それらは「白」になります。削除しますか？`:'この色を削除しますか？'))return;
+async function palDel(i){const L=palEnsure();const k=L[i].key;const used=P.schedule.days.reduce((a,d)=>a+(d.blocks||[]).filter(b=>b.color===k).length+(d.rows||[]).filter(r=>r.color===k).length,0);
+  if(!await askOK(used?`この色は ${used} 件のブロックで使われています。削除すると、それらは「白」になります。削除しますか？`:'この色を削除しますか？'))return;
   L.splice(i,1);P.schedule.days.forEach(d=>{(d.blocks||[]).forEach(b=>{if(b.color===k)b.color='white'});(d.rows||[]).forEach(r=>{if(r.color===k)r.color=undefined})});save();renderSched();bPalRefresh()}
 function palMove(i,dir){const L=palEnsure(),j=i+dir;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];save();renderSched();bPalRefresh()}
 
@@ -37224,8 +37224,8 @@ function saveBlock(){
 }
 function delBlock(){P.schedule.days[DAY].blocks.splice(editing,1);save();closeModal('blkModal');renderSched()}
 function saveSchedJSON(){download(new Blob([JSON.stringify({type:'omg-schedule',schedule:P.schedule},null,1)],{type:'application/json'}),fileBase('香盤表')+'.json')}
-function openSchedJSON(inp){const f=inp.files[0];if(!f)return;f.text().then(t=>{const j=JSON.parse(t);const s=j.schedule||(j.days?j:null)||(j.version&&j.schedule);if(!s||!s.days){toast('香盤表のファイルではありません');return}
-  if(P.schedule.days.length&&!confirm('現在の香盤表を読み込んだ内容で置き換えますか？'))return;P.schedule=s;DAY=0;save();renderSched();toast('香盤表を読み込みました')}).catch(()=>toast('読み込みに失敗しました'));inp.value=''}
+function openSchedJSON(inp){const f=inp.files[0];if(!f)return;f.text().then(async t=>{const j=JSON.parse(t);const s=j.schedule||(j.days?j:null)||(j.version&&j.schedule);if(!s||!s.days){toast('香盤表のファイルではありません');return}
+  if(P.schedule.days.length&&!await askOK('現在の香盤表を読み込んだ内容で置き換えますか？'))return;P.schedule=s;DAY=0;save();renderSched();toast('香盤表を読み込みました')}).catch(()=>toast('読み込みに失敗しました'));inp.value=''}
 
 // =========================================================
 // 3. マニュアル構成
@@ -37332,7 +37332,7 @@ async function palPick(k){
   P.style=P.style||{};const key=k==='c'?'palFg':'palBg';const a=palCustom(k).filter(x=>x!==hex);a.push(hex);P.style[key]=a.slice(-6);save();
   if(keepSel&&keepEl&&document.body.contains(keepEl)&&!keepSel.collapsed){const sl=getSelection();sl.removeAllRanges();sl.addRange(keepSel);RTASEL=keepSel;LASTRTA=keepEl;rtaPaint(k,hex)}
   $$('.rpal').forEach(x=>{const t=document.createElement('span');t.innerHTML=palHtml();x.replaceWith(t.firstChild)});toast('色をパレットに追加しました')}
-function palDel(k,hex){if(!confirm('この色をパレットから外しますか？'))return;const key=k==='c'?'palFg':'palBg';P.style[key]=palCustom(k).filter(x=>x!==hex);save();$$('.rpal').forEach(x=>{const t=document.createElement('span');t.innerHTML=palHtml();x.replaceWith(t.firstChild)})}
+async function palDel(k,hex){if(!await askOK('この色をパレットから外しますか？'))return;const key=k==='c'?'palFg':'palBg';P.style[key]=palCustom(k).filter(x=>x!==hex);save();$$('.rpal').forEach(x=>{const t=document.createElement('span');t.innerHTML=palHtml();x.replaceWith(t.firstChild)})}
 function rtaPaint(kind,hex){
   const sl=getSelection();let r=sl.rangeCount?sl.getRangeAt(0):null;let el=r&&(()=>{const n=r.startContainer;const e=(n.nodeType===3?n.parentNode:n);return e.closest&&e.closest('.rta')})();
   if(!el){r=RTASEL;el=LASTRTA}
@@ -37353,7 +37353,7 @@ function rtaBind(el){
     if(e.key==='Enter'&&!e.isComposing){e.preventDefault();ins('\n');return}
     if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='b'){e.preventDefault();rtaBold(el)}
   });
-  el.addEventListener('paste',e=>{const t=(e.clipboardData||{}).getData&&e.clipboardData.getData('text/plain');if(t==null)return;e.preventDefault();ins(t.replace(/\r\n?/g,'\n'))});
+  el.addEventListener('paste',e=>{const t=(e.clipboardData||{}).getData&&e.clipboardData.getData('text/plain');if(t==null)return;if(!t&&el.dataset.tcell&&clipImages(e.clipboardData).length)return;e.preventDefault();ins(t.replace(/\r\n?/g,'\n'))});
   el.addEventListener('blur',()=>{const v=rtaVal(el);if(/\*\*.+?\*\*|!!.+?!!|\[(?:#|bg#)[0-9A-Fa-f]{6}|\[(?:sz|pt)\d/.test(el.textContent))el.innerHTML=rtaHtml(v);el.dispatchEvent(new Event('change',{bubbles:true}))});
 }
 function rtaBold(el){const sl=getSelection();if(!sl.rangeCount)return;const r=sl.getRangeAt(0);if(!el.contains(r.commonAncestorContainer))return;
@@ -37387,7 +37387,7 @@ function tableEditor(d,bi=null){
   const swd='#'+String((P.style&&P.style.tableHeadFill)||'D9D9D9').replace('#','');
   const TSZ=`${d.vertical?'':`<label><b>見せ方</b><select onchange="${T}.listStyle=this.value==='l';save();renderSecEd()"><option value="" ${!d.listStyle?'selected':''}>表</option><option value="l" ${d.listStyle?'selected':''}>見出しと説明（1列目を見出し・最後の列を説明に）</option></select></label>`}${d.vertical||d.listStyle?'':`<label><b>2列に並べる</b><select onchange="${T}.twoCol=this.value==='1';save();renderSecEd()"><option value="" ${!d.twoCol?'selected':''}>しない</option><option value="1" ${d.twoCol?'selected':''}>する（左がいっぱいになったら右へ）</option></select></label>${d.twoCol?`<label>左の列は<input type="number" min="1" style="width:64px" value="${d.twoColAt||''}" placeholder="${Math.ceil((d.rows||[]).length/2)}" onchange="${T}.twoColAt=Number(this.value)||null;save()">行目まで（空欄＝半分ずつ）</label>`:''}`}<label><b>行の高さ</b><select onchange="${T}.rowH=this.value;save()">${[['','標準'],['n','狭く'],['nn','いちばん狭く']].map(([v,n])=>`<option value="${v}" ${(d.rowH||'')===v?'selected':''}>${n}</option>`).join('')}</select></label><label><b>文字サイズ</b><select onchange="${T}.tsize=this.value;save()">${[['','標準'],['m','少し小さく'],['s','小（詰めて表示）'],['xs','さらに小（1ページに多く）'],['xxs','最小']].map(([v,n])=>`<option value="${v}" ${(d.tsize||'')===v?'selected':''}>${n}</option>`).join('')}</select></label>`;
   const isRad=radioSec(P)&&radioSec(P).data===d;
-  const vopt=bi==null?`<div class="vopt">${TSZ}${isRad?`<label><b>使用者の書き出し</b><select onchange="${T}.memberGrid=this.value!=='t';${T}.gridMode=this.value==='c'?'cols':'';save();renderSecEd()"><option value="c" ${d.memberGrid&&d.gridMode==='cols'?'selected':''}>表（系統を横に並べ、下に使用者）</option><option value="g" ${d.memberGrid&&d.gridMode!=='cols'?'selected':''}>表（系統ごとに役割と氏名をマスに並べる）</option><option value="t" ${!d.memberGrid?'selected':''}>文章（、で区切る）</option></select></label>${d.memberGrid&&d.gridMode!=='cols'?`<label>横に<select onchange="${T}.gridCols=Number(this.value);save()">${[3,4,5,6].map(n=>`<option ${(d.gridCols||4)===n?'selected':''}>${n}</option>`).join('')}</select>人</label>`:''}`:''}</div>`:`<div class="vopt"><label><b>表の向き</b><select onchange="${T}.vertical=this.value==='v';save();renderSecEd()"><option value="h" ${!d.vertical?'selected':''}>横（1件＝1行）</option><option value="v" ${d.vertical?'selected':''}>縦（1件＝1列）</option></select></label>${d.vertical?`<label>横に<select onchange="${T}.perRow=Number(this.value);save()">${[2,3,4,5].map(n=>`<option ${(d.perRow||2)===n?'selected':''}>${n}</option>`).join('')}</select>件で次の段へ</label><label>1ページに<select onchange="${T}.perPage=Number(this.value);save()">${[[2,'2件'],[4,'4件'],[6,'6件'],[8,'8件'],[0,'制限なし']].map(([v,n])=>`<option value="${v}" ${(d.perPage==null?4:d.perPage)===v?'selected':''}>${n}</option>`).join('')}</select>まで</label>`:`<label><b>文字の揃え</b><select onchange="${T}.allCenter=this.value==='c';save();renderSecEd()"><option value="c" ${d.allCenter?'selected':''}>すべて中央</option><option value="k" ${!d.allCenter?'selected':''}>列ごとに設定</option></select></label>`}${TSZ}<label><b>項目名</b><select onchange="${T}.${lblSet}=this.value==='1';save();renderSecEd()"><option value="1" ${showLbl?'selected':''}>出す（${d.vertical?'左端':'1行目'}）</option><option value="0" ${!showLbl?'selected':''}>出さない</option></select></label>${showLbl?`<span class="hcol"><b>色</b><i class="hsw" style="background:${hc&&palMap()[hc]?'#'+palMap()[hc].fill:swd}"></i><select onchange="if(this.value)${T}.headColor=this.value;else delete ${T}.headColor;save();renderSecEd()"><option value="" ${!hc?'selected':''}>標準（グレー）</option>${palList().filter(p=>p.key!=='white').map(p=>`<option value="${p.key}" ${hc===p.key?'selected':''}>${esc(p.name||'色')}</option>`).join('')}</select></span>`:''}<label><input type="checkbox" ${d.num?'checked':''} onchange="${T}.num=this.checked;save();renderSecEd()"> 番号（No.）を付ける</label>${d.num&&!d.vertical?`<label>番号の幅<input type="number" step="0.1" min="0.3" value="${numW(d)}" style="width:64px" title="ほかの列の「幅の比率」と同じ単位です" onchange="${T}.numW=Number(this.value)||null;save();renderSecEd()"></label>`:''}${(d.columns||[]).some(c=>c.img)?`<label><b>写真の大きさ</b><select onchange="${T}.imgSize=this.value;save()">${[['s','小'],['','標準'],['l','大'],['xl','特大']].map(([v,n])=>`<option value="${v}" ${(d.imgSize||'')===v?'selected':''}>${n}</option>`).join('')}</select></label>`:''}<label><b>色分け</b><select onchange="catOn(${T},this.value==='1');save();renderSecEd()"><option value="0" ${!(d.columns||[]).some(c=>c.cat)?'selected':''}>しない</option><option value="1" ${(d.columns||[]).some(c=>c.cat)?'selected':''}>する（区分ごとに色）</option></select></label></div>${(d.columns||[]).some(c=>c.cat)?catEd(d,bi,T):''}`;
+  const vopt=bi==null?`<div class="vopt">${TSZ}${isRad?`<label><b>使用者の書き出し</b><select onchange="${T}.memberGrid=this.value!=='t';${T}.gridMode=this.value==='c'?'cols':'';save();renderSecEd()"><option value="c" ${d.memberGrid&&d.gridMode==='cols'?'selected':''}>表（系統を横に並べ、下に使用者）</option><option value="g" ${d.memberGrid&&d.gridMode!=='cols'?'selected':''}>表（系統ごとに役割と氏名をマスに並べる）</option><option value="t" ${!d.memberGrid?'selected':''}>文章（、で区切る）</option></select></label>${d.memberGrid&&d.gridMode!=='cols'?`<label>横に<select onchange="${T}.gridCols=Number(this.value);save()">${[3,4,5,6].map(n=>`<option ${(d.gridCols||4)===n?'selected':''}>${n}</option>`).join('')}</select>人</label>`:''}`:''}</div>`:`<div class="vopt"><label><b>表の向き</b><select onchange="${T}.vertical=this.value==='v';save();renderSecEd()"><option value="h" ${!d.vertical?'selected':''}>横（1件＝1行）</option><option value="v" ${d.vertical?'selected':''}>縦（1件＝1列）</option></select></label>${d.vertical?`<label>横に<select onchange="${T}.perRow=Number(this.value);save()">${[2,3,4,5].map(n=>`<option ${(d.perRow||2)===n?'selected':''}>${n}</option>`).join('')}</select>件で次の段へ</label><label>1ページに<select onchange="${T}.perPage=Number(this.value);save()">${[[2,'2件'],[4,'4件'],[6,'6件'],[8,'8件'],[0,'制限なし']].map(([v,n])=>`<option value="${v}" ${(d.perPage==null?4:d.perPage)===v?'selected':''}>${n}</option>`).join('')}</select>まで</label>`:`<label><b>文字の揃え</b><select onchange="${T}.allCenter=this.value==='c';save();renderSecEd()"><option value="c" ${d.allCenter?'selected':''}>すべて中央</option><option value="k" ${!d.allCenter?'selected':''}>列ごとに設定</option></select></label>`}${TSZ}<label><b>項目名</b><select onchange="${T}.${lblSet}=this.value==='1';save();renderSecEd()"><option value="1" ${showLbl?'selected':''}>出す（${d.vertical?'左端':'1行目'}）</option><option value="0" ${!showLbl?'selected':''}>出さない</option></select></label>${showLbl?`<span class="hcol"><b>色</b><i class="hsw" style="background:${hc&&palMap()[hc]?'#'+palMap()[hc].fill:swd}"></i><select onchange="if(this.value)${T}.headColor=this.value;else delete ${T}.headColor;save();renderSecEd()"><option value="" ${!hc?'selected':''}>標準（グレー）</option>${palList().filter(p=>p.key!=='white').map(p=>`<option value="${p.key}" ${hc===p.key?'selected':''}>${esc(p.name||'色')}</option>`).join('')}</select></span>`:''}<label><input type="checkbox" ${d.num?'checked':''} onchange="${T}.num=this.checked;save();renderSecEd()"> 番号（No.）を付ける</label>${d.num&&!d.vertical?`<label>番号の幅<input type="number" step="0.1" min="0.3" value="${numW(d)}" style="width:64px" title="ほかの列の「幅の比率」と同じ単位です" onchange="${T}.numW=Number(this.value)||null;save();renderSecEd()"></label>`:''}${(d.columns||[]).some(c=>c.img)?`<label><b>写真の大きさ</b><select onchange="${T}.imgSize=this.value;save()">${[['s','小'],['','標準'],['l','大'],['xl','特大']].map(([v,n])=>`<option value="${v}" ${(d.imgSize||'')===v?'selected':''}>${n}</option>`).join('')}</select></label>`:''}<label><b>色分け</b><select onchange="catOn(${T},this.value==='1').then(()=>{save();renderSecEd()})"><option value="0" ${!(d.columns||[]).some(c=>c.cat)?'selected':''}>しない</option><option value="1" ${(d.columns||[]).some(c=>c.cat)?'selected':''}>する（区分ごとに色）</option></select></label></div>${(d.columns||[]).some(c=>c.cat)?catEd(d,bi,T):''}`;
   {const ci=(d.columns||[]).findIndex(c=>c.cat);if(ci>=0&&(d.cats||[]).length){let prev=d.cats[0].name,ch=false;(d.rows||[]).forEach(r=>{if(!r[ci]||!d.cats.some(c=>c.name===r[ci])&&!String(r[ci]).trim()){r[ci]=prev;ch=true}prev=r[ci]});if(ch)setTimeout(save,0)}}
   const SEQ=(d.columns||[]).findIndex(c=>/^(no\.?|番号|#|ｎｏ．?)$/i.test(String(c.name||'').trim())&&!c.manual);
   if(SEQ>=0){let n=0,ch=false;(d.rows||[]).forEach(r=>{const has=r.some((v,i)=>i!==SEQ&&!(d.columns[i]||{}).cat&&v&&(typeof v==='object'?v.dataUrl:String(v).trim()));const nv=has?String(++n):'';if((r[SEQ]||'')!==nv){r[SEQ]=nv;ch=true}});if(ch)setTimeout(save,0)}
@@ -37403,10 +37403,10 @@ function tableEditor(d,bi=null){
     ${d.vertical?'':`<div class="colal">${d.header===false?'':`<span>項目名</span><select title="項目名の揃え" onchange="${T}.columns[${k}].halign=this.value;save();renderSecEd()">${[['left','左'],['center','中央'],['right','右']].map(([v,n])=>`<option value="${v}" ${(c.halign||'center')===v?'selected':''}>${n}</option>`).join('')}</select>`}${d.header===false?'':`<span>色</span><select title="項目名のセルの色" style="width:auto;min-width:84px" onchange="${T}.columns[${k}].hfill=this.value||undefined;save();renderSecEd()"><option value="">表の色</option>${[...PAL_BG,['262626','黒']].map(([h,n])=>`<option value="${h}" ${c.hfill===h?'selected':''}>${n}</option>`).join('')}</select>`}${d.allCenter?'':`<span>中身</span><select title="文字の揃え" onchange="${T}.columns[${k}].align=this.value;save();renderSecEd()">${[['left','左'],['center','中央'],['right','右']].map(([v,n])=>`<option value="${v}" ${colAlign(c)===v?'selected':''}>${n}</option>`).join('')}</select>`}</div>`}${c.cat?'<span class="imgcol hint">色分けの区分</span>':`<label class="imgcol" title="この列のマスに画像を入れる"><input type="checkbox" ${c.img?'checked':''} onchange="${T}.columns[${k}].img=this.checked;save();renderSecEd()"> 画像の列</label>`}</div>`).join('')}<div class="colcard"><button class="sm" onclick="tblCol(0,'add',${bi})">＋列</button></div></div>
   <hr style="border:none;border-top:1px solid #eee;margin:10px 0">
   <table class="ed edfix">${edCols(d,d.num?4:0,7)}<tr>${d.num?'<th class="ednum">No.</th>':''}${cols.map(c=>`<th style="text-align:${c.halign||'center'}${c.hfill?`;background:#${c.hfill};color:${c.hfill==='262626'?'#fff':'#000'}`:''}">${esc(c.name)}</th>`).join('')}<th></th></tr>
-  ${rows.map((r,ri)=>`<tr data-dnd="tbl" data-i="${ri}" data-a="${bi}">${d.num?`<td class="ednum">${numHtml(NUMS[ri])}</td>`:''}${cols.map((c,k)=>k===SEQ?`<td class="ednum" title="自動で連番が入ります">${r[k]?esc(r[k]):numHtml(SQP[ri])}</td>`:c.cat?catCell(d,r[k],T,ri,k):c.img?`<td>${tcImg(r[k],T,ri,k,bi)}</td>`:LINKCOL(d,bi).includes(k)?`<td><div class="linked" title="関係者・スタッフリストと連動しています。上の表で入れる人を選んでください">${esc(r[k]||'')||'<span class="hint">（なし）</span>'}</div></td>`:`<td><div class="rta cell" style="text-align:${d.allCenter?'center':colAlign(c)}" contenteditable="plaintext-only" spellcheck="false" oninput="${T}.rows[${ri}][${k}]=this.value;save()">${rtaHtml(r[k]||'')}</div></td>`).join('')}
+  ${rows.map((r,ri)=>`<tr data-dnd="tbl" data-i="${ri}" data-a="${bi}">${d.num?`<td class="ednum">${numHtml(NUMS[ri])}</td>`:''}${cols.map((c,k)=>k===SEQ?`<td class="ednum" title="自動で連番が入ります">${r[k]?esc(r[k]):numHtml(SQP[ri])}</td>`:c.cat?catCell(d,r[k],T,ri,k):c.img?`<td>${tcImg(r[k],T,ri,k,bi)}</td>`:LINKCOL(d,bi).includes(k)?`<td><div class="linked" title="関係者・スタッフリストと連動しています。上の表で入れる人を選んでください">${esc(r[k]||'')||'<span class="hint">（なし）</span>'}</div></td>`:(r[k]&&typeof r[k]==='object'?`<td>${tcImg(r[k],T,ri,k,bi)}</td>`:`<td><div class="rta cell" data-tcell="${bi==null?'':bi}|${ri}|${k}" style="text-align:${d.allCenter?'center':colAlign(c)}" contenteditable="plaintext-only" spellcheck="false" oninput="${T}.rows[${ri}][${k}]=this.value;save()">${rtaHtml(r[k]||'')}</div></td>`)).join('')}
     <td class="rowops"><span class="dh" draggable="true" title="ドラッグで並べ替え">⠿</span><button class="ghost sm" title="上へ" onclick="tblRow(${ri},-1,${bi})">↑</button><button class="ghost sm" title="下へ" onclick="tblRow(${ri},1,${bi})">↓</button><button class="ghost sm" title="この行を削除" onclick="${T}.rows.splice(${ri},1);save();renderSecEd()">×</button></td></tr>`).join('')}
   </table>
-  <div style="display:flex;gap:6px;margin-top:6px"><button class="sm" onclick="${T}.rows.push([]);save();renderSecEd()">＋ 行を追加</button><button class="sm" onclick="PASTE_BI=${bi};openModal('pasteModal');$('#pasteArea').value=''">Excelから貼り付け</button></div>
+  <div style="display:flex;gap:6px;margin-top:6px"><button class="sm" onclick="${T}.rows.push([]);save();renderSecEd()">＋ 行を追加</button><button class="sm" onclick="PASTE_BI=${bi};openModal('pasteModal');$('#pasteArea').value=''">Excelから貼り付け</button><span class="hint" style="align-self:center;margin-left:6px">文字のマスに画像を ⌘V で貼るかドラッグすると、そのマスに画像が入ります</span></div>
 `;
   if(bi!=null)return core;
   return `<div class="card"><h2>表の上の文章（任意）${palHtml()}</h2>${textField('before',d.before)}</div>
@@ -37585,7 +37585,7 @@ function radioEditor(sec){const d=sec.data,S=staffSec(P);
   const nMain=on.filter(o=>radMains(A[o.x.key]).length).length,nSub=on.filter(o=>A[o.x.key]&&A[o.x.key].sub).length,nTodo=on.length-nMain;
   const row=({x,pi},need)=>{const a=A[x.key]||{},ms=radMains(a);return `<tr class="${!need?'off':ms.length?'':'none'}"><td class="need"><input type="checkbox" ${need?'checked':''} title="トランシーバーが必要" onchange="radioNeed(${pi},this.checked)"></td><td>${esc(x.label)}${x.org?`<small>${esc(x.org)}</small>`:''}</td>
       <td><div class="radchips">${sys.map(s=>`<label class="radchip ${need&&ms.includes(s)?'on':''} ${need?'':'dis'}"><input type="checkbox" ${need&&ms.includes(s)?'checked':''} ${need?'':'disabled'} onchange="radioToggle(${pi},'${esc(s).replace(/'/g,"\\'")}',this.checked)">${esc(s)}${useOf[s]&&!s.includes('（'+useOf[s]+'）')?'<small>（'+esc(useOf[s])+'）</small>':''}</label>`).join('')}</div></td><td><select onchange="radioPick(${pi},'sub',this.value)" ${need&&ms.length?'':'disabled'}>${opt(need?a.sub:'',need?'なし':'—')}</select></td></tr>`};
-  return `<div class="card"><div class="radhead"><h2>使用者（「${esc(S.title)}」と連動）</h2><div class="radbtns"><button class="sm btnReset" onclick="if(confirm('トランシーバー系統の割り当て（必要チェック・系統・予備系統）をすべてリセットしますか？\\nスタッフリストの最新の人が、全員「必要・未選択」の状態に戻ります。'))radioReset()">割り当てをリセット</button> <button class="sm btnUnlink" onclick="if(confirm('連動を止めて、使用者を手で入力するようにしますか？'))(curSec().data.link=false,save(),renderSecEd())">連動停止</button></div></div>
+  return `<div class="card"><div class="radhead"><h2>使用者（「${esc(S.title)}」と連動）</h2><div class="radbtns"><button class="sm btnReset" onclick="askOK('トランシーバー系統の割り当て（必要チェック・系統・予備系統）をすべてリセットしますか？\\nスタッフリストの最新の人が、全員「必要・未選択」の状態に戻ります。').then(ok=>{if(ok)radioReset()})">割り当てをリセット</button> <button class="sm btnUnlink" onclick="askOK('連動を止めて、使用者を手で入力するようにしますか？').then(ok=>{if(ok)(curSec().data.link=false,save(),renderSecEd())})">連動停止</button></div></div>
     <p class="hint" style="margin:0 0 8px">左のチェックは<b>トランシーバーが必要な人</b>です（この画面だけの印で、プレビュー・書き出しには出ません）。必要な人は<b>使用機器・系統</b>を選び（複数選択可）、2台持ちの人は<b>予備系統</b>も選びます。チェックを外した人は一番下の「不要」にまとまり、チェックを入れればいつでも戻せます。スタッフリストで人を追加・削除すると、ここにも自動で反映されます。</p>
       <div class="radtbl"><table><thead><tr><th class="need">必要可否</th><th>役割／氏名</th><th>使用機器・系統（複数選択可）</th><th>予備系統（2台持ち）</th></tr></thead>
     <tbody>${on.map(o=>row(o,true)).join('')||'<tr><td></td><td class="hint" colspan="3">トランシーバーが必要な人がいません</td></tr>'}
@@ -37652,7 +37652,7 @@ function ieDraw(){const c=$('#ieCv'),s=IE.cv;const k=Math.min(1,1040/s.width,Mat
 function iePush(){const c=document.createElement('canvas');c.width=IE.cv.width;c.height=IE.cv.height;c.getContext('2d').drawImage(IE.cv,0,0);IE.hist.push(c);if(IE.hist.length>30)IE.hist.shift()}
 function ieSet(c){IE.cv=c;IE.sel=null;$('#ieSel').hidden=true;ieDraw()}
 function ieUndo(){if(IE.hist.length)ieSet(IE.hist.pop())}
-async function ieOrig(){if(!confirm('編集する前の画像に戻しますか？'))return;iePush();const el=await ieLoad(IE.orig.dataUrl);const c=document.createElement('canvas');c.width=el.naturalWidth;c.height=el.naturalHeight;c.getContext('2d').drawImage(el,0,0);ieSet(c)}
+async function ieOrig(){if(!await askOK('編集する前の画像に戻しますか？'))return;iePush();const el=await ieLoad(IE.orig.dataUrl);const c=document.createElement('canvas');c.width=el.naturalWidth;c.height=el.naturalHeight;c.getContext('2d').drawImage(el,0,0);ieSet(c)}
 // まわりの白い（ほぼ白・透明）余白の範囲を見つける
 function trimBox(cv,th=244){const w=cv.width,h=cv.height,d=cv.getContext('2d').getImageData(0,0,w,h).data;const bad=i=>d[i+3]>16&&(d[i]<th||d[i+1]<th||d[i+2]<th);
   let t=0,b=h-1,l=0,r=w-1;const rowHas=y=>{for(let x=0;x<w;x+=2)if(bad((y*w+x)*4))return true;return false},colHas=x=>{for(let y=t;y<=b;y+=2)if(bad((y*w+x)*4))return true;return false};
@@ -37694,9 +37694,9 @@ function blkImgEdit(bi,k,mode){const b=curSec().data.blocks[bi],arr=b.images,im=
   arr[k]={...n,...keep};save();renderSecEd()},mode)}
 // 表の色分け（区分の列：配布物／物販など）
 const CAT_DEF=()=>[{name:'配布物',color:'blue'},{name:'物販',color:'pink'}];
-function catOn(T,on){const cols=T.columns=T.columns||[];const ci=cols.findIndex(c=>c.cat);
+async function catOn(T,on){const cols=T.columns=T.columns||[];const ci=cols.findIndex(c=>c.cat);
   if(on){if(ci>=0)return;if(!T.cats||!T.cats.length)T.cats=CAT_DEF();cols.unshift({name:'区分',w:1.2,align:'center',cat:true});(T.rows||[]).forEach(r=>r.unshift(T.cats[0].name))}
-  else{if(ci<0)return;if(!confirm('色分けをやめると、各行の「区分」も消えます。よろしいですか？'))return;cols.splice(ci,1);(T.rows||[]).forEach(r=>r.splice(ci,1))}}
+  else{if(ci<0)return;if(!await askOK('色分けをやめると、各行の「区分」も消えます。よろしいですか？'))return;cols.splice(ci,1);(T.rows||[]).forEach(r=>r.splice(ci,1))}}
 function catTbl(bi){return bi==null||bi===''?curSec().data:curSec().data.blocks[+bi]}
 function catEd(d,bi,T){const pal=palList().filter(p=>p.key!=='white'),pm=palMap();
   return `<div class="catEd"><b>区分と色</b>${(d.cats||[]).map((c,i)=>`<span class="catItem"><i class="hsw" style="background:#${(pm[c.color]||{fill:'EEEEEE'}).fill}"></i><input value="${esc(c.name)}" onchange="catRen(${bi},${i},this.value)"><select onchange="${T}.cats[${i}].color=this.value;save();renderSecEd()">${pal.map(p=>`<option value="${p.key}" ${c.color===p.key?'selected':''}>${esc(p.name||'色')}</option>`).join('')}</select>${(d.cats||[]).length>1?`<button class="ghost sm" title="この区分を消す" onclick="catDel(${bi},${i})">×</button>`:''}</span>`).join('')}<button class="ghost sm" onclick="catAdd(${bi})">＋区分</button><label class="catSplit"><input type="checkbox" ${d.splitCat?'checked':''} onchange="${T}.splitCat=this.checked;save();renderSecEd()"> 区分ごとに表を分けて、それぞれの下に文章を入れる</label></div>
@@ -37711,7 +37711,7 @@ function tcImg(v,T,ri,k,bi){const has=v&&typeof v==='object'&&v.dataUrl;const at
   const body=!has?'<span>クリックして ⌘V<br>またはドラッグ</span>':its.length<2?`<img src="${v.dataUrl}" draggable="true" title="ドラッグして別のマスと入れ替え">`:
     `<div class="tcmulti">${its.map((x,j)=>`<div class="tcone"><img src="${x.dataUrl}" draggable="true" title="ドラッグで並べ替え・別のマスへ移動"><div class="tcone-op"><button class="sm" onclick="tcEdit('${at}',${j})" title="この画像を編集">編集</button><button class="sm" ${j===0?'disabled':''} onclick="tcMove('${at}',${j},-1)" title="左へ">◀</button><button class="sm" ${j===its.length-1?'disabled':''} onclick="tcMove('${at}',${j},1)" title="右へ">▶</button><button class="ghost sm" onclick="tcDelOne('${at}',${j})" title="この画像を外す">×</button></div></div>`).join('')}</div>`;
   return `<div class="tcimg ${has?'':'empty'}" data-tcell="${at}">${body}
-    <div class="tcops ${its.length>1?'static':''}">${has&&its.length<2?`<button class="sm" onclick="tcEdit('${at}',0)">編集</button>`:''}<label class="sm btnl">${has?'＋ 追加':'選ぶ'}<input type="file" accept="image/*,application/pdf,.pdf" multiple hidden onchange="tcPick('${at}',this)"></label>${has?`<button class="ghost sm" onclick="if(confirm('このマスの画像をすべて外しますか？'))tcSet('${at}',null)">${its.length>1?'すべて削除':'削除'}</button>`:''}</div></div>`}
+    <div class="tcops ${its.length>1?'static':''}">${has&&its.length<2?`<button class="sm" onclick="tcEdit('${at}',0)">編集</button>`:''}<label class="sm btnl">${has?'＋ 追加':'選ぶ'}<input type="file" accept="image/*,application/pdf,.pdf" multiple hidden onchange="tcPick('${at}',this)"></label>${has?`<button class="ghost sm" onclick="askOK('このマスの画像をすべて外しますか？').then(ok=>{if(ok)tcSet('${at}',null)})">${its.length>1?'すべて削除':'削除'}</button>`:''}</div></div>`}
 // 1つのマスに複数の画像：items に1枚ずつ持ち、並べた1枚の絵（dataUrl）を作って書き出しに使う
 function tcItems(v){return v&&v.items&&v.items.length?v.items:(v&&v.dataUrl?[{dataUrl:v.dataUrl,w:v.w,h:v.h,orig:v.orig}]:[])}
 async function tcCompose(items){if(items.length===1){const x=items[0];return {dataUrl:x.dataUrl,w:x.w,h:x.h,orig:x.orig}}
@@ -37733,11 +37733,11 @@ function tcMove(at,j,d){const its=tcItems(tcCell(at)).slice(),i=j+d;if(i<0||i>=i
 function tcDelOne(at,j){const its=tcItems(tcCell(at)).slice();its.splice(j,1);tcSetItems(at,its)}
 // 「① 名前（記号）：説明」の箇条書き → 表
 function listLines(t){return String(t||'').split('\n').map((l,i)=>({l,i})).filter(x=>/^\s*([①-⑳]|\d+[.．)）]|・)\s*[^：:]{1,60}[：:]/.test(x.l))}
-function listToTable(bi){const bl=curSec().data.blocks,b=bl[bi],lines=String(b.body||'').split('\n'),hit=listLines(b.body);if(hit.length<2)return;
+async function listToTable(bi){const bl=curSec().data.blocks,b=bl[bi],lines=String(b.body||'').split('\n'),hit=listLines(b.body);if(hit.length<2)return;
   const s0=hit[0].i;let e0=s0;while(e0+1<lines.length&&(hit.some(x=>x.i===e0+1)||(lines[e0+1].trim()&&!/^\s*(■|※|【)/.test(lines[e0+1])&&!hit.some(x=>x.i>e0+1&&false))))e0++;
   // 続きの行（説明の折り返し）も同じ項目に含める
   const items=[];for(let i=s0;i<=e0;i++){const l=lines[i];const m=/^\s*([①-⑳]|\d+[.．)）]|・)\s*([^：:]{1,60})[：:]\s*(.*)$/.exec(l);if(m)items.push({no:m[1]==='・'?'':m[1].replace(/[.．)）]$/,''),name:m[2].trim(),desc:m[3].trim()});else if(items.length)items[items.length-1].desc+=(items[items.length-1].desc?'\n':'')+l.trim()}
-  if(!confirm(items.length+'行の箇条書きを表に変えますか？（「1つ戻す」で元に戻せます）'))return;
+  if(!await askOK(items.length+'行の箇条書きを表に変えますか？（「1つ戻す」で元に戻せます）'))return;
   const code=items.map(x=>{const m=/^(.*?)[（(]([A-Za-zＡ-Ｚ][A-Za-zＡ-Ｚ・,、\s]*)[）)]\s*$/.exec(x.name);return m?{...x,name:m[1].trim(),code:m[2].trim()}:x}),hasCode=code.some(x=>x.code),hasNo=code.some(x=>x.no);
   const cols=[{name:'エリア',w:2.4,align:'left'},...(hasCode?[{name:'図の記号',w:1,align:'center'}]:[]),{name:'内容',w:6,align:'left'}];
   const rows=code.map(x=>[x.name,...(hasCode?[x.code||'']:[]),x.desc]);
@@ -37762,12 +37762,12 @@ function blkMv(i,dir){const a=curSec().data.blocks;
   const U=[];a.forEach((b,k)=>{if(b.beside&&U.length)U[U.length-1].push(b);else U.push([b])});
   const u=U.findIndex(x=>x.includes(a[i])),v=u+dir;if(v<0||v>=U.length)return;[U[u],U[v]]=[U[v],U[u]];
   a.splice(0,a.length,...U.flat());pairNorm(a);save();renderSecEd()}
-function blkDel(i){if(!confirm('このブロックを削除しますか？'))return;const a=curSec().data.blocks;if(a[i+1]&&a[i+1].beside)delete a[i+1].beside;a.splice(i,1);pairNorm(a);save();renderSecEd()}
+async function blkDel(i){if(!await askOK('このブロックを削除しますか？'))return;const a=curSec().data.blocks;if(a[i+1]&&a[i+1].beside)delete a[i+1].beside;a.splice(i,1);pairNorm(a);save();renderSecEd()}
 async function blkAddImgs(bi,inp){const b=curSec().data.blocks[bi];b.images=b.images||[];for(const f of inp.files){try{b.images.push(...await readImages(f))}catch(e){console.error('[OMG img]',e);toast(readErrMsg(e,f.name))}}save();renderSecEd()}
 
-function tblCol(k,op,bi=null){const d=tblObj(bi);
+async function tblCol(k,op,bi=null){const d=tblObj(bi);
   if(op==='left'||op==='right'){const j=k+(op==='left'?-1:1);if(j<0||j>=d.columns.length)return;const sw=a=>{[a[k],a[j]]=[a[j],a[k]]};sw(d.columns);(d.rows||[]).forEach(r=>{while(r.length<d.columns.length)r.push('');sw(r)});save();renderSecEd();return}
-  if(op==='add'){d.columns.push({name:'新しい列',w:1,align:'left'});}else{if(!confirm('この列を削除しますか？'))return;d.columns.splice(k,1);d.rows.forEach(r=>r.splice(k,1))}save();renderSecEd()}
+  if(op==='add'){d.columns.push({name:'新しい列',w:1,align:'left'});}else{if(!await askOK('この列を削除しますか？'))return;d.columns.splice(k,1);d.rows.forEach(r=>r.splice(k,1))}save();renderSecEd()}
 function tblRow(i,dir,bi=null){const r=tblObj(bi).rows,j=i+dir;if(j<0||j>=r.length)return;[r[i],r[j]]=[r[j],r[i]];save();renderSecEd()}
 function doPaste(){const d=tblObj(PASTE_BI);const lines=$('#pasteArea').value.replace(/\r/g,'').split('\n').filter(l=>l.trim()!=='');
   const rows=lines.map(l=>l.split('\t'));if($('#pasteReplace').checked)d.rows=rows;else d.rows.push(...rows);
@@ -37776,7 +37776,7 @@ function doPaste(){const d=tblObj(PASTE_BI);const lines=$('#pasteArea').value.re
 async function addImgs(inp){const s=curSec();s.data.images=s.data.images||[];for(const f of inp.files){try{s.data.images.push(...await readImages(f))}catch(e){console.error('[OMG img]',e);toast(readErrMsg(e,f.name))}}save();renderSecEd()}
 function mvSec(dir){const i=P.sections.findIndex(x=>x.id===SEL),j=i+dir;if(j<0||j>=P.sections.length)return;[P.sections[i],P.sections[j]]=[P.sections[j],P.sections[i]];save();renderManual()}
 function dupSec(){const i=P.sections.findIndex(x=>x.id===SEL);const c=JSON.parse(JSON.stringify(P.sections[i]));c.id=OMTpl.uid();c.title+='（コピー）';P.sections.splice(i+1,0,c);SEL=c.id;save();renderManual()}
-function delSec(){if(!confirm('このページを削除しますか？'))return;const i=P.sections.findIndex(x=>x.id===SEL);P.sections.splice(i,1);SEL=(P.sections[i]||P.sections[i-1]||{}).id;save();renderManual()}
+async function delSec(){if(!await askOK('このページを削除しますか？'))return;const i=P.sections.findIndex(x=>x.id===SEL);P.sections.splice(i,1);SEL=(P.sections[i]||P.sections[i-1]||{}).id;save();renderManual()}
 
 // =========================================================
 // 書き方ルール
@@ -37868,7 +37868,7 @@ function fileBase(kind,o){o=o||{};const I=P.info||{};
   return `${ymd}【${promo}】${rest}_${kind}${vs}${ed?'_'+ed+'CK':''}`.replace(/[\\/:*?"<>|]/g,'_');
 }
 async function exportManual(pre){
-  if(!pre&&!confirmTodos())return;
+  if(!pre&&!(await confirmTodos()))return;
   const nm=pre&&pre.name||fileBase('運営マニュアル')+'.docx';const h=pre?pre.h:await pickSave(nm);if(h==='cancel')return false;
   return await verTry(!pre,async()=>{try{await ensureAllCrops();toast('Wordを作成しています…');const doc=OMGen.build(docx,P,'manual',await fitOpts(P,'manual',{}));const blob=await embedProject(await docx.Packer.toBlob(doc));if(!await download(blob,nm,h))return false;toast('書き出しました（ライブラリに記憶しました）');recordHistory('運営マニュアル');return true}
   catch(e){console.error(e);alert('書き出しに失敗しました：'+e.message);return false}})
@@ -37916,7 +37916,7 @@ async function buildPptBlob(mode,opts){
   }finally{host.remove()}
 }
 async function exportManualPpt(pre){
-  if(!pre&&!confirmTodos())return;
+  if(!pre&&!(await confirmTodos()))return;
   const nm=pre&&pre.name||fileBase('運営マニュアル')+'.pptx';const h=pre?pre.h:await pickSave(nm);if(h==='cancel')return false;
   return await verTry(!pre,async()=>{toast('PowerPointを作成しています…（ページが多いと数十秒かかります）');
   try{const blob=await embedProject(await buildPptBlob('manual',{}));
@@ -38236,7 +38236,7 @@ function listEditor(d){
     const cellTa=(i,st)=>ta(c[i],`LD().rows[${ri}].cells[${i}]=this.value;save()`,st);
     if(k==='item'){
       const imgCol=Math.max(0,cols.findIndex(x=>/^(cut|カット|絵コンテ|画像)/i.test(x.name)));
-      h+=`<tr class="k-item" data-dnd="lrow" data-i="${ri}"><td>${kindSel}</td>${cols.map((col,i)=>`<td class="cell" data-cell="${ri},${i}"><span class="ch" draggable="true" title="ドラッグして同じ列の別の行に落とすと、このマスの中身だけを入れ替え">⠿</span>${cellTa(i)}${i===(imgCol<0?1:imgCol)?`${r.image?`<img class="thumb" src="${r.image.dataUrl}"><span class="imops"><label class="btnl">差し替え<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="lImg(${ri},this)"></label><button class="btnl" onclick="if(confirm('この画像を削除しますか？')){LD().rows[${ri}].image=null;save();renderSched()}">削除</button></span>`:`<label class="hint" style="cursor:pointer">＋画像<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="lImg(${ri},this)"></label>`}`:''}</td>`).join('')}${ops}</tr>`;
+      h+=`<tr class="k-item" data-dnd="lrow" data-i="${ri}"><td>${kindSel}</td>${cols.map((col,i)=>`<td class="cell" data-cell="${ri},${i}"><span class="ch" draggable="true" title="ドラッグして同じ列の別の行に落とすと、このマスの中身だけを入れ替え">⠿</span>${cellTa(i)}${i===(imgCol<0?1:imgCol)?`${r.image?`<img class="thumb" src="${r.image.dataUrl}"><span class="imops"><label class="btnl">差し替え<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="lImg(${ri},this)"></label><button class="btnl" onclick="askOK('この画像を削除しますか？').then(ok=>{if(ok){LD().rows[${ri}].image=null;save();renderSched()}})">削除</button></span>`:`<label class="hint" style="cursor:pointer">＋画像<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="lImg(${ri},this)"></label>`}`:''}</td>`).join('')}${ops}</tr>`;
     }else{
       const n=cols.length;const lab=k==='section'?['時刻','見出し','右端のメモ']:['時刻','内容','分','右側のメモ'];
       const parts=k==='section'?[0,1,2]:(minCol>1?[0,1,2,3]:[0,1]);
@@ -38270,8 +38270,8 @@ function secFill(r){const p=palMap()[r.color||'beige']||palMap().beige||{fill:'F
 let _tw;function textW(s,font){_tw=_tw||document.createElement('canvas').getContext('2d');_tw.font=font;return _tw.measureText(s||'').width}
 function lRow(i,dir){const a=LD().rows,j=i+dir;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();renderSched()}
 function lAdd(i){LD().rows.splice(i+1,0,{kind:'item',cells:LD().columns.map(()=>'')});save();renderSched()}
-function lDel(i){if(!confirm('この行を削除しますか？'))return;LD().rows.splice(i,1);save();renderSched()}
-function lCol(i,op){const d=LD();if(op==='add'){d.columns.push({name:'新しい列',w:1,align:'left'});d.rows.forEach(r=>{if((r.kind||'item')==='item')r.cells.push('')})}else{if(!confirm('この列を削除しますか？'))return;d.columns.splice(i,1);d.rows.forEach(r=>{if((r.kind||'item')==='item')r.cells.splice(i,1)})}save();renderSched()}
+async function lDel(i){if(!await askOK('この行を削除しますか？'))return;LD().rows.splice(i,1);save();renderSched()}
+async function lCol(i,op){const d=LD();if(op==='add'){d.columns.push({name:'新しい列',w:1,align:'left'});d.rows.forEach(r=>{if((r.kind||'item')==='item')r.cells.push('')})}else{if(!await askOK('この列を削除しますか？'))return;d.columns.splice(i,1);d.rows.forEach(r=>{if((r.kind||'item')==='item')r.cells.splice(i,1)})}save();renderSched()}
 async function lImg(ri,inp){const f=inp.files[0];if(!f)return;try{const a=await readImages(f,{single:true});if(!a.length)return;LD().rows[ri].image=a[0]}catch(e){console.error('[OMG img]',e);toast(readErrMsg(e,''))}save();renderSched()}
 
 // ---------- PDF ----------
@@ -38398,7 +38398,7 @@ async function saveAsTemplate(){
   if(P.meta&&P.meta.templateId){
     const ix=await libIndex();const t=ix.find(x=>x.id===P.meta.templateId);
     if(t&&!canEditEntry(t))toast('テンプレートの上書きはオーナーだけができます。別名の新しいテンプレートとして保存します');
-    else if(t&&confirm(`テンプレート「${t.name}」を上書き保存しますか？\n（「キャンセル」で別名の新しいテンプレートとして保存）`)){
+    else if(t&&await askOK(`テンプレート「${t.name}」を上書き保存しますか？\n（「キャンセル」で別名の新しいテンプレートとして保存）`)){
       const copy=JSON.parse(JSON.stringify(P));await libPut({...t,date:new Date().toISOString(),...summary(copy),name:t.name},copy);toast('テンプレートを上書き保存しました');if(TAB==='lib')renderLib();return}
   }
   const name=prompt('テンプレート名（例：TGSブース標準／EVA体験会フォーマット）',P.info.eventName||'');if(!name)return;
@@ -38425,7 +38425,7 @@ async function openHist(){
     <div class="acts"><button onclick="$('#histModal').classList.remove('on')">閉じる</button></div></div>`;
   m._list=list}
 async function histRestore(k){const m=$('#histModal'),e=m._list[k];if(!e)return;
-  const d=new Date(e.at);if(!confirm(`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} の内容に戻しますか？\nいまの内容も履歴に残るので、あとで戻せます。`))return;
+  const d=new Date(e.at);if(!await askOK(`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} の内容に戻しますか？\nいまの内容も履歴に残るので、あとで戻せます。`))return;
   try{const p=CLOUD?await histGetCloud(e.id,e):JSON.parse(e.json);const keep=P.meta;p.meta={...(p.meta||{}),id:keep.id,crev:keep.crev,created:keep.created};
     P=ensureMeta(p);UNDO_APPLY=true;try{save()}finally{UNDO_APPLY=false}
     if(CLOUD){P.meta.dirty=1;await cloudAutoRun(true)}else await saveToHistoryNow(false);
@@ -38525,7 +38525,7 @@ async function fillMembers(){
     return `<tr><td><b>${esc(nm(e))}</b></td><td class="hint">${esc(e)}</td><td>${fx?'<span class="pill">オーナー（固定）</span>':`<select onchange="setRole('${esc(e)}',this.value)">${['view','edit','owner'].map(k=>`<option value="${k}" ${r===k?'selected':''}>${ROLE_L[k]}</option>`).join('')}</select>`}</td>
     <td class="ops">${e!==me.email?`<button class="ghost sm" onclick="inviteMail(['${esc(e)}'])" title="招待メールを送る">✉ 招待メール</button>`:''}${fx?'':`<button class="ghost sm" onclick="setRole('${esc(e)}','')">外す</button>`}</td></tr>`}).join('')}</tbody></table>`;
 }
-async function confirmLeave(){return confirm(CLOUD?'いま編集中のデータを閉じて切り替えます。よろしいですか？\n（編集内容は自動で共有に保存されています）':'いま編集中の内容を閉じて切り替えます。\n（いまの内容はライブラリに保存してから切り替えます）\nよろしいですか？')}
+async function confirmLeave(){return askOK(CLOUD?'いま編集中のデータを閉じて切り替えます。よろしいですか？\n（編集内容は自動で共有に保存されています）':'いま編集中の内容を閉じて切り替えます。\n（いまの内容はライブラリに保存してから切り替えます）\nよろしいですか？')}
 async function libOpen(id){
   if(!(await confirmLeave()))return;
   const blk=curSaveBlocked();
@@ -38541,11 +38541,17 @@ let REUSE_ID=null;
 // プロジェクト名：複製したデータは「元のデータ名＋日付6桁＋複製版」（例：SPECIAL EVENT 261216複製版）。イベント名とは別に持つ
 // ロック：オーナーだけがロック・解除できる。ロック中のプロジェクトは誰も保存できない（閲覧・複製はできる）
 async function projLock(id,on){if(!CLOUD||!isOwner())return;const x=CLIB.find(e=>e.id===id);if(!x)return;
-  if(!confirm(on?`「${x.name}」をロックしますか？\nロック中は誰も編集内容を保存できなくなります。`:`「${x.name}」のロックを解除しますか？`))return;
+  if(!await askOK(on?`「${x.name}」をロックしますか？\nロック中は誰も編集内容を保存できなくなります。`:`「${x.name}」のロックを解除しますか？`))return;
   try{await fdb.collection('lib').doc(id).update(on?{locked:true,lockedBy:me.name||'',lockedAt:firebase.firestore.FieldValue.serverTimestamp()}:{locked:false,lockedBy:'',lockedAt:null});toast(on?'ロックしました':'ロックを解除しました')}catch(e){console.error(e);alert('変更できませんでした：'+e.message)}}
 const LK_ON='<svg viewBox="0 0 100 100" width="30" height="30"><path d="M34 46V32a16 16 0 0 1 32 0v14" fill="none" stroke="#111" stroke-width="7"/><rect x="18" y="44" width="64" height="44" rx="11" fill="#111"/><circle cx="50" cy="61" r="6.5" fill="#fff"/><path d="M47.2 64 L44 76 Q43.8 77.5 45.3 77.5 H54.7 Q56.2 77.5 56 76 L52.8 64Z" fill="#fff"/></svg>';
 const LK_OFF='<svg viewBox="0 0 100 100" width="30" height="30"><path d="M64 46V21a13 13 0 0 0-26 0v1" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round"/><rect x="18" y="46" width="64" height="42" rx="11" fill="#fff" stroke="#111" stroke-width="7"/><circle cx="50" cy="61" r="6.5" fill="#111"/><path d="M47.2 64 L44 76 Q43.8 77.5 45.3 77.5 H54.7 Q56.2 77.5 56 76 L52.8 64Z" fill="#111"/></svg>';
 
+// ---------- 確認の画面（ブラウザ標準の確認画面は押せないことがあるため、アプリの中で出す） ----------
+function askOK(msg,okLabel){return new Promise(res=>{let m=$('#askM');if(!m){m=document.createElement('div');m.id='askM';m.className='modal';document.body.appendChild(m)}
+  m.innerHTML=`<div class="box" style="max-width:480px"><p style="margin:0 0 18px;line-height:1.75;white-space:pre-wrap">${esc(String(msg))}</p><div style="display:flex;gap:8px;justify-content:flex-end"><button id="askNo">キャンセル</button><button class="primary" id="askYes">${esc(okLabel||'OK')}</button></div></div>`;
+  m.classList.add('on');const done=v=>{m.classList.remove('on');document.removeEventListener('keydown',key,true);res(v)};
+  const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();done(false)}else if(e.key==='Enter'&&!e.isComposing){e.preventDefault();e.stopPropagation();done(true)}};document.addEventListener('keydown',key,true);
+  m.querySelector('#askYes').onclick=()=>done(true);m.querySelector('#askNo').onclick=()=>done(false);m.onclick=e=>{if(e.target===m)done(false)};setTimeout(()=>m.querySelector('#askYes').focus(),0)})}
 // ---------- プロジェクト名だけを変える（イベント名などの中身は変えない） ----------
 const PEN_IC='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
 function nameEdit(btn,id){const nm=btn.closest('.nm'),t=nm.querySelector('.nmt');if(!t||nm.querySelector('.nmin'))return;const old=t.textContent;
@@ -38602,7 +38608,7 @@ async function libToTemplate(id){
 async function libRename(id){const ix=await libIndex();const x=ix.find(e=>e.id===id);if(!x)return;if(!canEditEntry(x)){toast('テンプレートの名前変更はオーナーだけができます');return}const n=prompt('新しい名前',x.name);if(!n)return;if(CLOUD){await cloudRename(id,n);return}x.name=n;await libSaveIndex(ix);renderLib()}
 async function libExport(id){const p=await libGet(id);if(!p)return;const ix=await libIndex();const x=ix.find(e=>e.id===id)||{};
   download(new Blob([JSON.stringify(p)],{type:'application/json'}),`${x.kind==='template'?'【テンプレート】':'【マニュアルデータ】'}_${(x.name||'').replace(/[\\/:*?"<>|]/g,'_')}.json`)}
-async function libRemove(id){const ix=await libIndex();const x=ix.find(e=>e.id===id)||{};if(!confirm(`「${x.name}」をライブラリから削除しますか？`))return;await libDel(id);renderLib();toast('削除しました')}
+async function libRemove(id){const ix=await libIndex();const x=ix.find(e=>e.id===id)||{};if(!await askOK(`「${x.name}」をライブラリから削除しますか？`))return;await libDel(id);renderLib();toast('削除しました')}
 
 // =========================================================
 // 印刷プレビュー
@@ -38773,7 +38779,7 @@ function todoCard(s){
 }
 function renderSecListBadges(){$$('.secitem').forEach(el=>{const s=P.sections[+el.dataset.i];if(!s)return;const n=todoCount(s);let b=el.querySelector('.td');if(n){if(!b){b=document.createElement('span');b.className='td';el.querySelector('.t').after(b)}b.textContent='要入力'+n}else if(b)b.remove()})}
 function todoTotal(){let t=0,im=0;P.sections.filter(s=>s.enabled!==false).forEach(s=>{t+=todoList(s).length;im+=slotList(s).length});return{t,im}}
-function confirmTodos(){const {t,im}=todoTotal();if(!t&&!im)return true;return confirm(`まだ入れ替えていない部分があります。\n・要入力の〔 〕：${t}箇所\n・画像の差し替え枠：${im}枚\n\nこのまま書き出すと、黄色の印のまま出力されます。書き出しますか？`)}
+async function confirmTodos(){const {t,im}=todoTotal();if(!t&&!im)return true;return askOK(`まだ入れ替えていない部分があります。\n・要入力の〔 〕：${t}箇所\n・画像の差し替え枠：${im}枚\n\nこのまま書き出すと、黄色の印のまま出力されます。書き出しますか？`)}
 // =========================================================
 // 不具合の記録と報告（デバッグ用）
 // =========================================================
@@ -38855,6 +38861,8 @@ document.addEventListener('paste',async e=>{
   if(typing&&hasText)return; // 文字のコピーは文字として貼る
   e.preventDefault();
   let at=PASTE_AT;
+  // 表の文字のマスで ⌘V：そのマスに画像を入れる
+  {const tc=a&&a.closest&&a.closest('.rta.cell[data-tcell]');if(tc){await putImages(files,{kind:'tcell',at:tc.dataset.tcell,sec:SEL});return}}
   if(typing){const blk=a.closest('[data-dnd="mblk"]');if(blk)at={kind:'blkAfter',bi:+blk.dataset.i,sec:SEL};const row=a.closest('tr[data-dnd="lrow"]');if(row)at={kind:'lrow',ri:+row.dataset.i}}
   await putImages(files,at);
 });
@@ -38877,7 +38885,7 @@ document.addEventListener('drop',async e=>{
   const z=e.target.closest&&e.target.closest('.pasteZone');
   let at=PASTE_AT;
   const st=e.target.closest&&e.target.closest('.slotTile');
-  const tcd=e.target.closest&&e.target.closest('.tcimg');
+  const tcd=e.target.closest&&e.target.closest('.tcimg,.rta.cell[data-tcell]');
   if(st)at={kind:'slot',arr:st.dataset.slotarr,k:+st.dataset.k,sec:SEL};
   else if(tcd)at={kind:'tcell',at:tcd.dataset.tcell,sec:SEL};
   else if(z)at={kind:z.dataset.paste,bi:z.dataset.bi!=null?+z.dataset.bi:null,sec:SEL};
@@ -38912,8 +38920,8 @@ function dndClear(){$$('.drop-before,.drop-after,.drop-left,.drop-right,.dropok'
 function imgTile(im,key,k,a,arr){
   if(im.slot&&!im.dataUrl)return `<div class="im slotTile" draggable="true" data-dnd="${key}" data-i="${k}" data-axis="x" ${a!==''?`data-a="${a}"`:''} data-slotarr="${arr}" data-k="${k}" title="クリックしてから ⌘V でスクリーンショットを貼り付け／画像ファイルをドラッグ">
     <div class="slotBox"><b>〔画像：${esc(im.slot===true?'差し替え':im.slot)}〕</b><small>クリックして ⌘V で貼り付け<br>または画像・PDFをここにドラッグ</small></div>
-    <div class="imops"><label class="btnl">画像を選ぶ<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="imgReplace(${arr},${k},this)"></label><button class="sm" onclick="if(confirm('この画像枠を削除しますか？')){${arr}.splice(${k},1);save();reImgs()}">枠を削除</button></div></div>`;
-  return `<div class="im" draggable="true" data-dnd="${key}" data-i="${k}" data-axis="x" ${a!==''?`data-a="${a}"`:''}><img src="${im.dataUrl}" draggable="false">${im.slot?`<div class="slotCap">${esc(im.slot===true?'':im.slot)}</div>`:''}<div class="imops">${key==='bimg'?`<button class="sm" onclick="blkImgEdit(${a},${k},'crop')" title="画像の一部を囲んで切り抜く">トリミング</button><button class="sm" onclick="openCrop(${a},${k})" title="枠の中で画像の位置と大きさを調整">位置調整</button>`:''}<label class="sm btnl">差し替え<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="imgReplace(${arr},${k},this)"></label><button class="sm" onclick="if(confirm('この画像を削除しますか？')){${arr}.splice(${k},1);save();reImgs()}">削除</button>${key==='bimg'?`<span class="mv"><button class="ghost sm" ${k===0?'disabled':''} onclick="imgMv(${a},${k},-1)" title="前へ">◀</button><button class="ghost sm" onclick="imgMv(${a},${k},1)" title="後ろへ">▶</button></span>`:''}</div></div>`}
+    <div class="imops"><label class="btnl">画像を選ぶ<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="imgReplace(${arr},${k},this)"></label><button class="sm" onclick="askOK('この画像枠を削除しますか？').then(ok=>{if(ok){${arr}.splice(${k},1);save();reImgs()}})">枠を削除</button></div></div>`;
+  return `<div class="im" draggable="true" data-dnd="${key}" data-i="${k}" data-axis="x" ${a!==''?`data-a="${a}"`:''}><img src="${im.dataUrl}" draggable="false">${im.slot?`<div class="slotCap">${esc(im.slot===true?'':im.slot)}</div>`:''}<div class="imops">${key==='bimg'?`<button class="sm" onclick="blkImgEdit(${a},${k},'crop')" title="画像の一部を囲んで切り抜く">トリミング</button><button class="sm" onclick="openCrop(${a},${k})" title="枠の中で画像の位置と大きさを調整">位置調整</button>`:''}<label class="sm btnl">差し替え<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="imgReplace(${arr},${k},this)"></label><button class="sm" onclick="askOK('この画像を削除しますか？').then(ok=>{if(ok){${arr}.splice(${k},1);save();reImgs()}})">削除</button>${key==='bimg'?`<span class="mv"><button class="ghost sm" ${k===0?'disabled':''} onclick="imgMv(${a},${k},-1)" title="前へ">◀</button><button class="ghost sm" onclick="imgMv(${a},${k},1)" title="後ろへ">▶</button></span>`:''}</div></div>`}
 function ovImgOK(r){return /集合/.test(r.label||'')||(r.images||[]).length>0}
 async function ovAddImgs(i,inp){const r=P.info.overview[i];r.images=r.images||[];for(const f of inp.files){try{r.images.push(...await readImages(f))}catch(e){console.error('[OMG img]',e);toast(readErrMsg(e,''))}}save();render();toast('画像を追加しました')}
 function reImgs(){if(TAB==='manual')renderSecEd();else render()}
@@ -39112,7 +39120,7 @@ function orgEditor(b,bi){
 function orgHit(b,img,cx,cy){const R=b._rects;if(!R)return null;const r=img.getBoundingClientRect(),x=(cx-r.left)*R.W/r.width,y=(cy-r.top)*R.H/r.height;
   const n=R.list.find(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h);if(!n)return null;const f=(x-n.x)/n.w;return {n,zone:f<.22?'before':f>.78?'after':'child',k:r.width/R.W}}
 // 線のところを上下にドラッグして、その箱から下の箱までの長さを変える
-function orgReset(bi){const b=curSec().data.blocks[bi];if(!confirm('ドラッグで変えた線の長さ・箱の間隔をすべて元に戻しますか？'))return;orgEach(b.nodes,n=>{delete n.gap;delete n.lgap;delete n.hgap});delete b.orgGap;save();renderSecEd();toast('線と間隔を元に戻しました')}
+async function orgReset(bi){const b=curSec().data.blocks[bi];if(!await askOK('ドラッグで変えた線の長さ・箱の間隔をすべて元に戻しますか？'))return;orgEach(b.nodes,n=>{delete n.gap;delete n.lgap;delete n.hgap});delete b.orgGap;save();renderSecEd();toast('線と間隔を元に戻しました')}
 function orgGapHit(b,img,cx,cy){const R=b._rects;if(!R||!R.gaps)return null;const r=img.getBoundingClientRect(),x=(cx-r.left)*R.W/r.width,y=(cy-r.top)*R.H/r.height;
   const hs=(R.hgaps||[]).filter(q=>Math.abs(y-q.my)<=6&&x>q.ca+6&&x<q.cb-6);if(hs.length){hs.sort((a,b2)=>Math.abs(x-(a.xa+a.g/2))-Math.abs(x-(b2.xa+b2.g/2)));return {...hs[0],kind:'h'}}
   const v=R.gaps.find(q=>x>=q.x1&&x<=q.x2&&y>=q.y1-2&&y<=q.y2+2&&(Math.abs(x-q.cx)<14||y>=q.y1+(q.y2-q.y1)/2-8));return v?{...v,kind:'v'}:null}
@@ -39141,7 +39149,7 @@ function orgDragStart(e,bi){
 }
 function orgIsDesc(b,anc,id){const a=orgFind(b,anc);let r=false;if(a)orgEach(a.n.children,n=>{if(n.id===id)r=true});return r}
 function orgSet(bi,id,k,v){const b=curSec().data.blocks[bi],f=orgFind(b,id);if(!f)return;f.n[k]=v;save();clearTimeout(window._orgT);window._orgT=setTimeout(()=>orgPreview(bi),250)}
-function orgOp(bi,id,op){
+async function orgOp(bi,id,op){
   const b=curSec().data.blocks[bi];b.nodes=b.nodes||[];const N=()=>({id:OMTpl.uid(),role:'',name:'',children:[]});
   if(op==='root'){b.nodes.push(N());save();renderSecEd();return}
   const f=orgFind(b,id);if(!f)return;const {n,par,arr,i}=f;
@@ -39151,7 +39159,7 @@ function orgOp(bi,id,op){
   else if(op==='down'&&i<arr.length-1)[arr[i+1],arr[i]]=[arr[i],arr[i+1]];
   else if(op==='in'&&i>0){arr.splice(i,1);(arr[i-1].children=arr[i-1].children||[]).push(n)}
   else if(op==='out'&&par){const g=orgFind(b,par.id);arr.splice(i,1);g.arr.splice(g.i+1,0,n)}
-  else if(op==='del'){if((n.children||[]).length&&!confirm('「'+(n.role||'この項目')+'」の下の項目もまとめて削除されます。よろしいですか？'))return;arr.splice(i,1)}
+  else if(op==='del'){if((n.children||[]).length&&!await askOK('「'+(n.role||'この項目')+'」の下の項目もまとめて削除されます。よろしいですか？'))return;arr.splice(i,1)}
   save();renderSecEd();
 }
 function orgPreview(bi){const b=(curSec()&&curSec().data.blocks||[])[bi],img=$('#orgpv'+bi);if(!b||!img||b.type!=='org')return;orgPng(b,true);img.src=b._png?b._png.dataUrl:'';
@@ -39179,7 +39187,7 @@ function flowEditor(b,bi){const B=`curSec().data.blocks[${bi}]`;const st=b.steps
     <label>幅<select onchange="${B}.width=+this.value;save();flowPreview(${bi})">${[100,90,80,70,60,50].map(n=>`<option value="${n}" ${(b.width||100)===n?'selected':''}>${n}%</option>`).join('')}</select></label></div>
   <div class="flowpv"><img id="flowpv${bi}" alt="" onclick="flowClick(event,${bi})" onmousemove="flowHover(event,${bi})"></div>
   <p class="hint">箱の中の文字は、改行するとそのまま2行になります。文字を選んで上の文字色・背景色・サイズを押すと、その部分だけ変わります。図の矢印をクリックすると、その矢印から先の色を変えられます。{{会場名}} などの差し込み項目も使えます。</p>`}
-function flowOp(bi,i,d){const st=curSec().data.blocks[bi].steps;if(d===0){if(st[i].text&&!confirm('この手順を削除しますか？'))return;st.splice(i,1)}else{const j=i+d;[st[i],st[j]]=[st[j],st[i]]}save();renderSecEd()}
+async function flowOp(bi,i,d){const st=curSec().data.blocks[bi].steps;if(d===0){if(st[i].text&&!await askOK('この手順を削除しますか？'))return;st.splice(i,1)}else{const j=i+d;[st[i],st[j]]=[st[j],st[i]]}save();renderSecEd()}
 function flowArrowColor(b,k){const ok=c=>/^[0-9A-Fa-f]{6}$/.test(c||''),A=b.arrowAt||{};for(let i=k;i>=0;i--)if(ok(A[i]))return A[i];return ok(b.arrow)?b.arrow:'8C8C8C'}
 // 図の上の矢印を探す（画像の表示サイズから図の座標に直す）
 function flowHit(e,bi){const b=curSec().data.blocks[bi],img=e.currentTarget,L=b&&b._arrows;if(!L||!b._png)return null;const r=img.getBoundingClientRect(),sc=b._png.w/r.width;
@@ -39351,7 +39359,7 @@ function layCell(b,bi,k,w,n){const im=b.images[k],arr=`curSec().data.blocks[${bi
   const body=im.slot&&!im.dataUrl?`<div class="slotBox"><b>〔画像：${esc(im.slot===true?'差し替え':im.slot)}〕</b><small>クリックして ⌘V で貼り付け<br>または画像・PDFをここにドラッグ</small></div>`:`<img src="${im.dataUrl}" draggable="false">`;
   return `<div class="im lcell ${im.slot&&!im.dataUrl?'slotTile':''}" style="width:${w}px" draggable="true" data-dnd="bimg" data-i="${k}" data-axis="x" data-a="${bi}" ${im.slot&&!im.dataUrl?`data-slotarr="${arr}" data-k="${k}"`:''}>${body}
     ${im.slot&&im.dataUrl&&im.slot!==true?`<div class="slotCap">${esc(im.slot)}</div>`:''}
-    <div class="lops">${im.dataUrl?`<button class="sm" onclick="blkImgEdit(${bi},${k},'crop')" title="画像の一部を囲んで切り抜く">トリミング</button><button class="sm" onclick="openCrop(${bi},${k})" title="枠の中で画像の位置と大きさを調整">位置調整</button>`:''}${im.dataUrl?`<button class="sm" onclick="blkImgEdit(${bi},${k},'text')" title="画像に文字を入れる">文字入れ</button><button class="sm" onclick="blkTrim(${bi},${k})" title="図面のまわりの白い余白を自動で切り取る">余白カット</button>`:''}${im.dataUrl?`<button class="sm" onclick="imgRot(${bi},${k})" title="横長の図を縦向きにすると、縦長のページいっぱいに大きく入ります">↻ 90°回転</button>`:''}<label class="sm btnl">${im.dataUrl?'差し替え':'画像を選ぶ'}<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="imgReplace(${arr},${k},this)"></label><button class="sm" onclick="if(confirm('この画像を削除しますか？')){${arr}.splice(${k},1);save();reImgs()}">削除</button>
+    <div class="lops">${im.dataUrl?`<button class="sm" onclick="blkImgEdit(${bi},${k},'crop')" title="画像の一部を囲んで切り抜く">トリミング</button><button class="sm" onclick="openCrop(${bi},${k})" title="枠の中で画像の位置と大きさを調整">位置調整</button>`:''}${im.dataUrl?`<button class="sm" onclick="blkImgEdit(${bi},${k},'text')" title="画像に文字を入れる">文字入れ</button><button class="sm" onclick="blkTrim(${bi},${k})" title="図面のまわりの白い余白を自動で切り取る">余白カット</button>`:''}${im.dataUrl?`<button class="sm" onclick="imgRot(${bi},${k})" title="横長の図を縦向きにすると、縦長のページいっぱいに大きく入ります">↻ 90°回転</button>`:''}<label class="sm btnl">${im.dataUrl?'差し替え':'画像を選ぶ'}<input type="file" accept="image/*,application/pdf,.pdf" hidden onchange="imgReplace(${arr},${k},this)"></label><button class="sm" onclick="askOK('この画像を削除しますか？').then(ok=>{if(ok){${arr}.splice(${k},1);save();reImgs()}})">削除</button>
     ${b.stack?'':`<button class="sm" onclick="laySolo(${bi},${k})">${n===2?'1段に1枚にする':'横に並べる'}</button>`}<button class="sm" ${k===0?'disabled':''} onclick="imgMv(${bi},${k},-1)" title="前へ">◀</button><button class="sm" ${k===b.images.length-1?'disabled':''} onclick="imgMv(${bi},${k},1)" title="後ろへ">▶</button></div></div>`}
 // 画像を90°回転（横長の平面図を縦にして大きく入れる）
 async function imgRot(bi,k){const arr=curSec().data.blocks[bi].images,im=arr[k],src=imgSrc(im);
