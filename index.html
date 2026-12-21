@@ -491,7 +491,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.21-215</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.21-216</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -39164,6 +39164,7 @@ function orgPreview(bi){const b=(curSec()&&curSec().data.blocks||[])[bi],img=$('
 // ---------- フロー図（手順の箱を矢印でつないだ図）。保存するのは手順の文字だけで、図は毎回描き直す ----------
 // 表の列の文字揃え（指定がなければ、No.などの番号の列は中央、ほかは左）
 function colAlign(c){return c.align==='right'||c.align==='center'||c.align==='left'?c.align:/^(no\.?|ｎｏ．?|番号|#)$/i.test(String(c.name||'').trim())?'center':'left'}
+const ARROW_COLORS=[['8C8C8C','グレー'],['262626','黒'],['C00000','赤'],['E36C09','オレンジ'],['1F4E9E','青'],['2E7D32','緑']];
 const FLOW_COLORS=[['E7E6E6','グレー'],['FFFFFF','白'],['FFF2A8','黄'],['DCE9F7','水色'],['E2EFD9','緑'],['FCE4C4','ベージュ'],['F9DCE8','ピンク']];
 function flowEditor(b,bi){const B=`curSec().data.blocks[${bi}]`;const st=b.steps||[];setTimeout(()=>flowPreview(bi),0);
   return `<label class="f"><span>見出し</span><input type="text" value="${esc(b.title||'')}" placeholder="見出しなしでも可" oninput="${B}.title=this.value;save()"></label>
@@ -39172,6 +39173,7 @@ function flowEditor(b,bi){const B=`curSec().data.blocks[${bi}]`;const st=b.steps
     <button class="ghost sm" ${i?'':'disabled'} onclick="flowOp(${bi},${i},-1)">↑</button><button class="ghost sm" ${i<st.length-1?'':'disabled'} onclick="flowOp(${bi},${i},1)">↓</button><button class="ghost sm" onclick="flowOp(${bi},${i},0)">×</button></div>`).join('')}</div>
   <div class="flowopts"><button class="sm" onclick="${B}.steps.push({text:''});save();renderSecEd()">＋ 手順を追加</button>
     <label>箱の色<select onchange="${B}.color=this.value;save();flowPreview(${bi})">${FLOW_COLORS.map(([h,n])=>`<option value="${h}" ${(b.color||'E7E6E6')===h?'selected':''}>${n}</option>`).join('')}</select></label>
+    <label>矢印の色<select onchange="${B}.arrow=this.value;save();flowPreview(${bi})">${ARROW_COLORS.map(([h,n])=>`<option value="${h}" ${(b.arrow||'8C8C8C')===h?'selected':''}>${n}</option>`).join('')}</select></label>
     <label>文字サイズ<input class="szin" type="number" min="5" max="30" step="0.5" value="${b.fs||''}" placeholder="自動" onchange="const v=Math.round(parseFloat(this.value)*2)/2;${B}.fs=(v>=5&&v<=30)?v:undefined;this.value=${B}.fs||'';save();flowPreview(${bi})">pt</label>
     <label>1段の箱の数<select onchange="${B}.perRow=+this.value||undefined;save();flowPreview(${bi})"><option value="">自動</option>${[2,3,4,5,6,7,8,9,10,11,12].map(n=>`<option ${b.perRow===n?'selected':''}>${n}</option>`).join('')}</select></label>
     <label>幅<select onchange="${B}.width=+this.value;save();flowPreview(${bi})">${[100,90,80,70,60,50].map(n=>`<option value="${n}" ${(b.width||100)===n?'selected':''}>${n}%</option>`).join('')}</select></label></div>
@@ -39206,7 +39208,7 @@ function flowPng(b){
   const H=PAD*2+rows.length*bh+(rows.length-1)*RG;
   cv.width=Math.ceil(W*K);cv.height=Math.ceil(H*K);g.scale(K,K);g.fillStyle='#fff';g.fillRect(0,0,W,H);g.textAlign='left';g.textBaseline='middle';
   // 矢印（右向きの形を回して、左・下にも使う）
-  const arrow=(x,y,ang)=>{const w=11,h=9;g.save();g.translate(x,y);g.rotate(ang||0);g.fillStyle='#8C8C8C';g.beginPath();g.moveTo(-w/2,-h/2+2);g.lineTo(w/2-4,-h/2+2);g.lineTo(w/2-4,-h/2);g.lineTo(w/2+1,0);g.lineTo(w/2-4,h/2);g.lineTo(w/2-4,h/2-2);g.lineTo(-w/2,h/2-2);g.closePath();g.fill();g.restore()};
+  const arrow=(x,y,ang)=>{const w=11,h=9;g.save();g.translate(x,y);g.rotate(ang||0);g.fillStyle='#'+(/^[0-9A-Fa-f]{6}$/.test(b.arrow||'')?b.arrow:'8C8C8C');g.beginPath();g.moveTo(-w/2,-h/2+2);g.lineTo(w/2-4,-h/2+2);g.lineTo(w/2-4,-h/2);g.lineTo(w/2+1,0);g.lineTo(w/2-4,h/2);g.lineTo(w/2-4,h/2-2);g.lineTo(-w/2,h/2-2);g.closePath();g.fill();g.restore()};
   // 蛇行：1段目は右へ、折り返したら左へ、次はまた右へ
   const colOf=(ri,j)=>ri%2?per-1-j:j,xOf=c=>PAD+c*(bw+AG);
   let k=0;rows.forEach((r,ri)=>{const y=PAD+ri*(bh+RG);r.forEach((x,j)=>{const bx=xOf(colOf(ri,j));
