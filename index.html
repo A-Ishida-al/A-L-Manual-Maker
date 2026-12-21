@@ -491,7 +491,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.21-214</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.21-215</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -39173,7 +39173,7 @@ function flowEditor(b,bi){const B=`curSec().data.blocks[${bi}]`;const st=b.steps
   <div class="flowopts"><button class="sm" onclick="${B}.steps.push({text:''});save();renderSecEd()">＋ 手順を追加</button>
     <label>箱の色<select onchange="${B}.color=this.value;save();flowPreview(${bi})">${FLOW_COLORS.map(([h,n])=>`<option value="${h}" ${(b.color||'E7E6E6')===h?'selected':''}>${n}</option>`).join('')}</select></label>
     <label>文字サイズ<input class="szin" type="number" min="5" max="30" step="0.5" value="${b.fs||''}" placeholder="自動" onchange="const v=Math.round(parseFloat(this.value)*2)/2;${B}.fs=(v>=5&&v<=30)?v:undefined;this.value=${B}.fs||'';save();flowPreview(${bi})">pt</label>
-    <label>1段の数<select onchange="${B}.perRow=+this.value||undefined;save();flowPreview(${bi})"><option value="">自動</option>${[3,4,5,6,7,8].map(n=>`<option ${b.perRow===n?'selected':''}>${n}</option>`).join('')}</select></label>
+    <label>1段の箱の数<select onchange="${B}.perRow=+this.value||undefined;save();flowPreview(${bi})"><option value="">自動</option>${[2,3,4,5,6,7,8,9,10,11,12].map(n=>`<option ${b.perRow===n?'selected':''}>${n}</option>`).join('')}</select></label>
     <label>幅<select onchange="${B}.width=+this.value;save();flowPreview(${bi})">${[100,90,80,70,60,50].map(n=>`<option value="${n}" ${(b.width||100)===n?'selected':''}>${n}%</option>`).join('')}</select></label></div>
   <div class="flowpv"><img id="flowpv${bi}" alt=""></div>
   <p class="hint">箱の中の文字は、改行するとそのまま2行になります。文字を選んで上の文字色・背景色・サイズを押すと、その部分だけ変わります。{{会場名}} などの差し込み項目も使えます。</p>`}
