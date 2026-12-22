@@ -491,12 +491,12 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.22-223</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.22-224</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
   <button onclick="$('#fileImport').click()" title="運営マニュアル（Word・PowerPoint・PDF）を取り込む">Import</button>
-  <input type="file" id="fileImport" accept=".docx,.pptx,.pdf,.doc,.ppt,.xlsx,.xls,.pages,.key,.rtf,.txt" hidden onchange="importDocxFile(this)">
+  <input type="file" id="fileImport" hidden onchange="importDocxFile(this)">
   <button class="primary" onclick="saveNow()" title="いまの作業内容を保存。変更は10分ごとにも自動で保存されます">保存</button>
   <button onclick="openHist()" title="保存した時点の内容に戻す">履歴</button>
   <div class="dd" id="fileMenu"><button onclick="event.stopPropagation();$('#fileMenu').classList.toggle('on');$('#pvMenu').classList.remove('on');$('#exMenu').classList.remove('on')">ファイル ▾</button>
@@ -37061,7 +37061,7 @@ function renderSched(){
           <span class="seg">${['docx','xlsx','pptx'].map(f=>`<button class="${(S.exportFmt||'docx')===f?'on':''}" onclick="P.schedule.exportFmt='${f}';save();renderSched()">${FMTNAME[f]}</button>`).join('')}</span></span><div class="abtns">
         <button class="sbtn primary" onclick="pickDays('export')">日程を選ぶ</button>
         <button class="sbtn primary" onclick="exportSchedule(true)">全日程</button></div></div>
-      <input type="file" id="schedImport" accept=".xlsx,.xlsm,.xls,.docx,.doc,.pdf,.csv,.numbers,.pages,.png,.jpg,.jpeg,.heic,.ppt,.pptx,.key" hidden onchange="importScheduleFile(this)">
+      <input type="file" id="schedImport" hidden onchange="importScheduleFile(this)">
       <input type="file" id="schedOpen" accept=".json" hidden onchange="openSchedJSON(this)">
     </div>
     <p class="hint" style="margin:10px 0 0">「既存の香盤表を読込」は Excel／Word／PDF に対応。作業内容は自動で保存され、「★プロジェクト一覧」からいつでも開けます。ここで作った香盤表は「マニュアル構成」の「スケジュール（香盤表）」ページにも日別で自動的に入ります。</p>
