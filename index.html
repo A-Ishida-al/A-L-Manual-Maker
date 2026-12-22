@@ -491,7 +491,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.21-222</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.22-223</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -32185,9 +32185,11 @@ MAX: 9026 };
     function memberParse(d) {
       const cols = d.columns || [], ix = (re) => cols.findIndex((c) => re.test(c.name || ''));
       const ui = ix(/用途/), uc = ix(/使用者/), sc = ix(/予備/), ni = ix(/備考/);
-      const split = (t, sub2) => String(t || '').split(/[、\n]/).map((x) => x.trim()).filter(Boolean).map((raw) => {
-        const x = sub(raw, V), m = /^(.*?)[：:](.*)$/.exec(x); return { key: raw + (sub2 ? '#予備' : ''), role: m ? m[1].trim() : x, name: m ? m[2].trim() : '', sub: sub2 };
-      });
+      // 名前の下の（読み・別表記）だけの行は、別の人にせず前の人の名前に続ける
+      const split = (t, sub2) => String(t || '').split(/[、\n]/).map((x) => x.trim()).filter(Boolean).reduce((a, raw) => {
+        if (a.length && /^[（(][^：:]*[）)]$/.test(raw)) { const p = a[a.length - 1]; if (p.name) p.name += ' ' + sub(raw, V); else p.role += ' ' + sub(raw, V); return a; }
+        const x = sub(raw, V), m = /^(.*?)[：:](.*)$/.exec(x); a.push({ key: raw + (sub2 ? '#予備' : ''), role: m ? m[1].trim() : x, name: m ? m[2].trim() : '', sub: sub2 }); return a;
+      }, []);
       return (d.rows || []).filter((r) => String(r[0] || '').trim()).map((r) => ({
         sys: String(r[0]).trim(), use: ui >= 0 ? String(r[ui] || '').trim() : '', note: ni >= 0 ? String(r[ni] || '').trim() : '',
         mem: [...split(uc >= 0 ? r[uc] : ''), ...split(sc >= 0 ? r[sc] : '', true)],
@@ -37551,7 +37553,7 @@ function staffSec(p){const r=radioSec(p);return p&&(p.sections||[]).find(x=>x!==
 function staffPeople(p){const S=staffSec(p);if(!S)return [];const c=S.data.columns,ir=colIx(c,/役割|ポジション|担当/),ik=colIx(c,/区分|部署|チーム|職種/),io=colIx(c,/所属|会社/),inm=colIx(c,/氏名|名前/),seen=new Set(),out=[];
   const g=(r,k)=>k>=0?String(r[k]||'').trim():'';const rows=(S.data.rows||[]).map(r=>{const org=g(r,io),name=g(r,inm);let role=g(r,ir)||g(r,ik);if(!role&&!name&&!org)return null;return {role,org,name}}).filter(Boolean);
   const tot={},cnt={};rows.forEach(x=>{if(!x.name){const b=(x.role||x.org||'スタッフ')+'|'+x.org;tot[b]=(tot[b]||0)+1}});
-  rows.forEach(x=>{if(x.name){const key=x.name+'|'+x.org;if(seen.has(key))return;seen.add(key);out.push({key,role:x.role,org:x.org,name:x.name,label:x.role?x.role+'：'+x.name:x.name});return}
+  rows.forEach(x=>{if(x.name){const key=x.name+'|'+x.org;if(seen.has(key))return;seen.add(key);const nm1=x.name.replace(/\s*\n\s*/g,' ');out.push({key,role:x.role,org:x.org,name:x.name,label:x.role?x.role+'：'+nm1:nm1});return}
     const base=x.role||x.org||'スタッフ',b=base+'|'+x.org,n=cnt[b]=(cnt[b]||0)+1;out.push({key:'@'+b+'#'+n,role:base,org:x.org,name:'',label:base+(tot[b]>1?'（'+n+'）':'')})});return out}
 function LINKCOL(d,bi){if(bi!=null)return [];const R=radioSec(P);if(!(R&&R.data===d&&R.data.link!==false&&staffSec(P)))return [];return [colIx(d.columns,/使用者/),colIx(d.columns,/予備/)].filter(k=>k>=0)}
 // 各人の系統（radioAsg[key]={main,sub}）。使用者の欄・予備の欄はここから自動で作る
@@ -37566,7 +37568,7 @@ function syncRadio(p){const R=radioSec(p);if(!R||R.data.link===false||!staffSec(
   const A=d.radioAsg,OFF=new Set(d.radioOff||[]);(d.rows||[]).forEach(r=>{const sy=String(r[0]||'');r[uc]=ppl.filter(x=>!OFF.has(x.key)&&A[x.key]&&radMains(A[x.key]).includes(sy)).map(x=>x.label).join('、');r[sc]=ppl.filter(x=>!OFF.has(x.key)&&A[x.key]&&A[x.key].sub===sy).map(x=>x.label).join('、')})}
 // 書き出しの並び：系統ごとのマスの並びを見ながら「ここから次の段」を入れる
 function radMembers(d){const cols=d.columns||[],ix=re=>cols.findIndex(c=>re.test(c.name||'')),uc=ix(/使用者/),sc=ix(/予備/),ui=ix(/用途/);
-  const sp=(t,sub)=>String(t||'').split(/[、\n]/).map(x=>x.trim()).filter(Boolean).map(x=>{const m=/^(.*?)[：:](.*)$/.exec(x);return {key:x+(sub?'#予備':''),role:m?m[1].trim():x,name:m?m[2].trim():'',sub}});
+  const sp=(t,sub)=>String(t||'').split(/[、\n]/).map(x=>x.trim()).filter(Boolean).reduce((a,x)=>{if(a.length&&/^[（(][^：:]*[）)]$/.test(x)){const p=a[a.length-1];if(p.name)p.name+=' '+x;else p.role+=' '+x;return a}const m=/^(.*?)[：:](.*)$/.exec(x);a.push({key:x+(sub?'#予備':''),role:m?m[1].trim():x,name:m?m[2].trim():'',sub});return a},[]);
   return (d.rows||[]).filter(r=>String(r[0]||'').trim()).map(r=>({sys:String(r[0]).trim(),use:ui>=0?String(r[ui]||''):'',mem:[...sp(uc>=0?r[uc]:''),...sp(sc>=0?r[sc]:'',true)]}))}
 function radBreak(sys,key){const d=radioSec(P).data;d.radioBreak=d.radioBreak||{};const a=d.radioBreak[sys]=d.radioBreak[sys]||[];const i=a.indexOf(key);if(i>=0)a.splice(i,1);else a.push(key);if(!a.length)delete d.radioBreak[sys];save();renderSecEd()}
 function radioLayoutEditor(sec){const d=sec.data,m=Math.max(2,Math.min(6,Number(d.gridCols)||4)),V=OMGen.vars(P),T=t=>OMGen.sub(t,V);
