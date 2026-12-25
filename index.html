@@ -32423,6 +32423,7 @@ MAX: 9026 };
       const CW0 = CW; { const CW = cw || CW0;
       const rows = imgLayout(b), ims = b.images || [];
       if (!rows.length) return [];
+      const fz = (x) => Math.max(1, Math.round(x * FIT));
       const totalW = Math.round(CW * Math.min(100, Math.max(10, Number(b.width) || 100)) / 100);
       // 縦に1枚ずつの場合、2枚以上なら1ページに2枚入る高さまでにする
       const capP = (im) => (b.caps && im && String(im.cap || '').trim() ? P([R(String(im.cap).trim(), { size: BASE - 0.5 })], { size: BASE, align: AlignmentType.CENTER, before: 40 }) : null);
@@ -32436,7 +32437,7 @@ MAX: 9026 };
           if (L.ws) { // 上の段の左の写真と同じ幅・左そろえ
             const w = Math.round(totalW * L.ws[0]); let h = Math.round(L.h * totalW), ww = w; if (h > maxH) { ww = Math.round(w * maxH / h); h = maxH; }
             const pl = image(fit(ims[idx[0]], ww, h), ww, h, AlignmentType.LEFT);
-            if (pl) { const off = Math.round((CW - totalW) / 2); out.push(off > 0 ? fixedTable([off, CW - off], [new TableRow({ children: [cell([P([R('')])], { w: off, ml: 0, mr: 0, mt: 0, mb: 0 }), cell([pl, ...(capP(ims[idx[0]]) ? [capP(ims[idx[0]])] : [])], { w: CW - off, ml: 0, mr: 0, mt: 0, mb: 0 })] })], { borders: allBorders(NONE) }) : pl); if (off <= 0 && capP(ims[idx[0]])) out.push(capP(ims[idx[0]])); out.push(spacer(Math.max(60, gap))); }
+            if (pl) { const off = Math.round((CW - fz(totalW)) / 2); out.push(off > 0 ? fixedTable([off, CW - off], [new TableRow({ children: [cell([P([R('')])], { w: off, ml: 0, mr: 0, mt: 0, mb: 0 }), cell([pl, ...(capP(ims[idx[0]]) ? [capP(ims[idx[0]])] : [])], { w: CW - off, ml: 0, mr: 0, mt: 0, mb: 0 })] })], { borders: allBorders(NONE) }) : pl); if (off <= 0 && capP(ims[idx[0]])) out.push(capP(ims[idx[0]])); out.push(spacer(Math.max(60, gap))); }
             return;
           }
           const p = image(fit(ims[idx[0]], tw, H), tw, H, b.align === 'left' ? AlignmentType.LEFT : AlignmentType.CENTER);
@@ -32445,17 +32446,20 @@ MAX: 9026 };
         }
         if (L.ws) {
           const ws = L.ws.map((x) => Math.round(tw * x)), cs = [], wd = [];
-          idx.forEach((k, p) => { if (p && gap > 0) { cs.push(cell([P([R('')])], { w: gap, ml: 0, mr: 0, mt: 0, mb: 0 })); wd.push(gap); }
-            cs.push(cell([image(fit(ims[k], ws[p], H), ws[p], H) || P([R('')]), ...(capP(ims[k]) ? [capP(ims[k])] : [])], { w: ws[p], ml: 0, mr: 0, mt: 0, mb: 0, valign: VerticalAlign.TOP })); wd.push(ws[p]); });
+          const al = (p) => (p === 0 ? AlignmentType.RIGHT : p === idx.length - 1 ? AlignmentType.LEFT : AlignmentType.CENTER);
+          idx.forEach((k, p) => { if (p && gap > 0) { cs.push(cell([P([R('')])], { w: fz(gap), ml: 0, mr: 0, mt: 0, mb: 0 })); wd.push(fz(gap)); }
+            cs.push(cell([image(fit(ims[k], ws[p], H), ws[p], H, al(p)) || P([R('')]), ...(capP(ims[k]) ? [capP(ims[k])] : [])], { w: fz(ws[p]), ml: 0, mr: 0, mt: 0, mb: 0, valign: VerticalAlign.TOP })); wd.push(fz(ws[p])); });
           out.push(fixedTable(wd, [new TableRow({ cantSplit: true, children: cs })], { borders: allBorders(NONE), align: AlignmentType.CENTER }), ...(gap > 0 ? [spacer(Math.max(60, gap))] : []));
           return;
         }
         const w1 = Math.round((tw - gap) * L.wl), w2 = tw - gap - w1;
-        const cells = [cell([image(fit(ims[idx[0]], w1, H), w1, H) || P([R('')]), ...(capP(ims[idx[0]]) ? [capP(ims[idx[0]])] : [])], { w: w1, ml: 0, mr: 0, mt: 0, mb: 0, valign: VerticalAlign.TOP }),
-          cell([P([R('')])], { w: gap, ml: 0, mr: 0, mt: 0, mb: 0 }),
-          cell([image(fit(ims[idx[1]], w2, H), w2, H) || P([R('')]), ...(capP(ims[idx[1]]) ? [capP(ims[idx[1]])] : [])], { w: w2, ml: 0, mr: 0, mt: 0, mb: 0, valign: VerticalAlign.TOP })];
+        // ページに収める縮小（FIT）で画像が縮むので、枠の幅も同じだけ縮める（縮めないと画像が枠の中で寄って、すき間ができる）
+        const z1 = fz(w1), zg = fz(gap), z2 = fz(w1 + gap + w2) - z1 - zg;
+        const cells = [cell([image(fit(ims[idx[0]], w1, H), w1, H, AlignmentType.RIGHT) || P([R('')]), ...(capP(ims[idx[0]]) ? [capP(ims[idx[0]])] : [])], { w: z1, ml: 0, mr: 0, mt: 0, mb: 0, valign: VerticalAlign.TOP }),
+          cell([P([R('')])], { w: zg, ml: 0, mr: 0, mt: 0, mb: 0 }),
+          cell([image(fit(ims[idx[1]], w2, H), w2, H, AlignmentType.LEFT) || P([R('')]), ...(capP(ims[idx[1]]) ? [capP(ims[idx[1]])] : [])], { w: z2, ml: 0, mr: 0, mt: 0, mb: 0, valign: VerticalAlign.TOP })];
         if (!(gap > 0)) cells.splice(1, 1);
-        out.push(fixedTable(gap > 0 ? [w1, gap, w2] : [w1, w2], [new TableRow({ cantSplit: true, children: cells })], { borders: allBorders(NONE), align: AlignmentType.CENTER }), ...(gap > 0 ? [spacer(Math.max(60, gap))] : []));
+        out.push(fixedTable(gap > 0 ? [z1, zg, z2] : [z1, z2], [new TableRow({ cantSplit: true, children: cells })], { borders: allBorders(NONE), align: AlignmentType.CENTER }), ...(gap > 0 ? [spacer(Math.max(60, gap))] : []));
       });
       return out; }
     }
