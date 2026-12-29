@@ -507,7 +507,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.29-248</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.29-249</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -589,8 +589,8 @@ body[data-tab=help] .card{border-top:3px solid #222}
     <span style="display:flex;gap:6px;align-items:center"><input type="number" id="bDurH" min="0" max="24" step="1" style="width:80px"> 時間 <select id="bDurM" style="width:90px"></select> 分</span></label></div>
   <label class="toend"><input type="checkbox" id="bToEnd"> 表の一番下まで伸ばす（翌日の朝まで続く場合など。表を長くせずに、終わりまでの箱にします）</label>
   <div id="bRange" style="font-weight:700;margin:4px 0 10px"></div>
-  <div class="grid2" style="align-items:end"><label class="f"><span>ブロックに書く時間</span><select id="bTimeMode">
-    <option value="range">開始〜終了（例：21:00〜22:00）</option><option value="start">開始〜だけ（終わりは書かない 例：21:00〜）</option><option value="custom">自由に書く（例：21:00〜翌8:00）</option><option value="none">時間は書かない</option></select></label>
+  <div class="grid2" style="align-items:end"><label class="f"><span>箱の時間</span><select id="bTimeMode" title="例：21:00〜22:00／21:00〜／21:00〜翌8:00">
+    <option value="range">入れる</option><option value="start">開始だけ入れる</option><option value="custom">自由に書く</option><option value="none">入れない</option></select></label>
     <label class="f" id="bTimeTextBox"><span>書く時間</span><input type="text" id="bTimeText" placeholder="例：21:00〜翌8:00"></label></div>
   <div id="bWarn" class="warn"></div>
   <div class="acts"><button class="ghost" id="bDel" onclick="delBlock()">削除</button><div style="flex:1"></div><button onclick="closeModal('blkModal')">キャンセル</button><button class="primary" onclick="saveBlock()">OK</button></div>
@@ -37123,7 +37123,6 @@ function renderSched(){
       <label class="sf"><span>終了時刻</span><input type="time" step="1800" id="sEnd" value="${S.end}"></label>
       <label class="sf"><span>刻み</span><select id="sStep"><option value="10">10分</option><option value="15">15分</option><option value="30">30分</option><option value="60">60分</option></select></label>
       <label class="sf"><span>書き出しの向き</span><select id="sOri"><option value="landscape">A4 横</option><option value="portrait">A4 縦</option></select></label>
-      <label class="sf"><span>箱の時間</span><select id="sHT" onchange="P.schedule.hideTime=this.value==='off'||undefined;save();renderSched()"><option value="on">入れる</option><option value="off">入れない</option></select></label>
       <label class="sf"><span>本日のポイント</span><select id="sPts"><option value="on">表の下に入れる</option><option value="off">入れない</option></select></label>
     </div>
     <div class="sgrid two">
@@ -37143,7 +37142,7 @@ function renderSched(){
       <button onclick="addDay()">＋ マス目式を追加</button><button onclick="addListDay()">＋ リスト型を追加</button></div>
     ${d?(d.type==='list'?listEditor(d):dayEditor(d)):'<p class="hint">「＋ マス目式を追加」（時刻×部署の香盤表）か「＋ リスト型を追加」（撮影香盤・進行表のように1行ずつ並べる香盤）から作成してください。</p>'}
   </div>`;
-  $('#sStep').value=String(S.step);$('#sHT').value=S.hideTime?'off':'on';$('#sPts').value=S.withPoints===false?'off':'on';$('#sPts').onchange=e=>{S.withPoints=e.target.value==='on';save()};$('#sOri').value=S.orientation||'landscape';
+  $('#sStep').value=String(S.step);if(S.hideTime)delete S.hideTime;$('#sPts').value=S.withPoints===false?'off':'on';$('#sPts').onchange=e=>{S.withPoints=e.target.value==='on';save()};$('#sOri').value=S.orientation||'landscape';
   $('#sStart').onchange=e=>{S.start=e.target.value;save();renderSched()};
   $('#sEnd').onchange=e=>{S.end=e.target.value;save();renderSched()};
   $('#sStep').onchange=e=>{S.step=Number(e.target.value);save();renderSched()};
