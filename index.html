@@ -491,7 +491,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.29-229</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.29-230</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -667,7 +667,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
     <button class="sm" id="ieUndo" onclick="ieUndo()">↶ 1つ戻す</button>
     <button class="ghost sm" onclick="ieOrig()">元の画像に戻す</button>
   </div>
-  <div class="ieopt" id="ieOptCrop"><div class="seg"><button class="sm on" data-iec="keep" onclick="ieCut(false)">切り抜き</button><button class="sm" data-iec="cut" onclick="ieCut(true)">切り取り</button></div><span class="hint" id="ieCutHint">囲んだ範囲だけを残します</span><span class="hint">終わったら「保存」を押してください。</span></div>
+  <div class="ieopt" id="ieOptCrop"><div class="seg"><button class="sm on" data-iec="keep" onclick="ieCut(false)">切り抜き</button><button class="sm" data-iec="cut" onclick="ieCut(true)">切り取り</button><button class="sm" data-iec="edge" onclick="ieCut('edge')">縁に沿って</button></div><label class="hint" id="ieEdgeOpt" hidden style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="ieEdgeLine" checked>線も残す</label><span class="hint" id="ieCutHint">囲んだ範囲だけを残します</span><span class="hint">終わったら「保存」を押してください。</span></div>
   <div class="ieopt" id="ieOptText" hidden><input id="ieTxt" type="text" placeholder="入れる文字（例：サイズ W380×H360）" style="flex:1;min-width:220px">
     <label>大きさ<select id="ieSize"><option value="0.025">小</option><option value="0.04" selected>中</option><option value="0.06">大</option><option value="0.09">特大</option></select></label>
     <label>色<select id="ieColor"><option value="#000000">黒</option><option value="#ffffff">白</option><option value="#d32f2f">赤</option><option value="#1565c0">青</option></select></label>
@@ -37682,19 +37682,46 @@ document.addEventListener('pointerdown',e=>{if(!IE||e.target.id!=='ieCv')return;
     const w=Math.max(...lines.map(l=>g.measureText(l).width)),lh=fs*1.25,pad=fs*0.25;
     if($('#ieBg').checked){g.fillStyle='rgba(255,255,255,.88)';g.fillRect(p0.x-pad,p0.y-pad,w+pad*2,lh*lines.length+pad*2)}
     g.fillStyle=$('#ieColor').value;lines.forEach((l,i)=>g.fillText(l,p0.x,p0.y+i*lh));ieDraw();return}
+  if(IE.edge){ieEdgeApply(p0.x,p0.y);return}
   const sel=$('#ieSel'),wrap=sel.parentElement.getBoundingClientRect();const show=(a,b)=>{const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(a.x-b.x),h=Math.abs(a.y-b.y);IE.sel={x,y,w,h};
     sel.hidden=false;sel.style.left=(p0.r.left-wrap.left+x*p0.k)+'px';sel.style.top=(p0.r.top-wrap.top+y*p0.k)+'px';sel.style.width=w*p0.k+'px';sel.style.height=h*p0.k+'px'};
   const mv=ev=>show(p0,iePt(ev)),up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(IE.sel&&(IE.sel.w<8||IE.sel.h<8)){IE.sel=null;sel.hidden=true;return}if(IE.sel){if(IE.cut){ieCutApply();toast('囲んだ範囲を切り取りました（戻すときは「1つ戻す」）')}else{ieCropApply();toast('囲んだ範囲で切り抜きました（戻すときは「1つ戻す」）')}}};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
 function ieCropApply(){const s=IE.sel;if(!s){toast('画像の上をドラッグして範囲を囲んでください');return}iePush();const c=document.createElement('canvas');c.width=Math.round(s.w);c.height=Math.round(s.h);c.getContext('2d').drawImage(IE.cv,s.x,s.y,s.w,s.h,0,0,c.width,c.height);ieSet(c)}
 // 切り抜き＝囲んだ範囲だけ残す／切り取り＝囲んだ範囲を消す（白にする。横いっぱい・縦いっぱいの帯なら、その帯を詰める）
-function ieCut(on){IE.cut=on;$$('[data-iec]').forEach(b=>b.classList.toggle('on',(b.dataset.iec==='cut')===on));$('#ieCutHint').textContent=on?'囲んだ範囲を消します（端から端まで囲むと、その帯を詰めます）':'囲んだ範囲だけを残します'}
+function ieCut(on){IE.edge=on==='edge';IE.cut=on===true;const k=IE.edge?'edge':IE.cut?'cut':'keep';$$('[data-iec]').forEach(b=>b.classList.toggle('on',b.dataset.iec===k));$('#ieEdgeOpt').hidden=!IE.edge;
+  $('#ieCutHint').textContent=IE.edge?'切りたい縁の内側をクリックすると、その縁に沿って切り抜きます':IE.cut?'囲んだ範囲を消します（端から端まで囲むと、その帯を詰めます）':'囲んだ範囲だけを残します'}
+// 縁に沿って切り抜く：クリックした所と同じ色の広がりを探し、その外側の線（縁）までを残す。外は透明にする
+function ieEdgeApply(px,py){const S=IE.cv,W=S.width,H=S.height,d=S.getContext('2d').getImageData(0,0,W,H).data,N=W*H;
+  const x0=Math.floor(px),y0=Math.floor(py),i0=(y0*W+x0)*4,sr=d[i0],sg=d[i0+1],sb=d[i0+2];
+  const dist=(i,r,g,b)=>Math.max(Math.abs(d[i]-r),Math.abs(d[i+1]-g),Math.abs(d[i+2]-b));
+  const R=new Uint8Array(N),q=new Int32Array(N);let qh=0,qt=0;R[y0*W+x0]=1;q[qt++]=y0*W+x0;let l=x0,r=x0,t=y0,b=y0;
+  while(qh<qt){const p=q[qh++],x=p%W,y=(p-x)/W;if(x<l)l=x;if(x>r)r=x;if(y<t)t=y;if(y>b)b=y;
+    // 薄い模様の細い線（背景と色が近い線）は飛び越える。はっきりした線（縁）は越えない
+    for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]){let nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;let n=ny*W+nx;if(R[n])continue;const dd=dist(n*4,sr,sg,sb);
+      if(dd<=40){R[n]=1;q[qt++]=n;continue}if(dd>110)continue;
+      for(let k=2;k<=4;k++){const ax=x+dx*k,ay=y+dy*k;if(ax<0||ay<0||ax>=W||ay>=H)break;const a=ay*W+ax,da=dist(a*4,sr,sg,sb);if(da>110)break;if(da<=40){for(let j=1;j<k;j++)R[(y+dy*j)*W+x+dx*j]=1;if(!R[a]){R[a]=1;q[qt++]=a}break}}}}
+  if((r-l)>=W*0.98&&(b-t)>=H*0.98){toast('縁が見つかりませんでした。縁の内側をクリックしてください');return}
+  // 中の模様や文字（穴）も残す：枠の外側から、塗った所を通らずに行ける所だけを「外」とする
+  const pad=Math.max(2,Math.round(Math.max(r-l,b-t)*0.06)),L=Math.max(0,l-pad),T=Math.max(0,t-pad),Rr=Math.min(W-1,r+pad),B=Math.min(H-1,b+pad);
+  const O=new Uint8Array(N);qh=qt=0;const pushO=p=>{if(!O[p]&&!R[p]){O[p]=1;q[qt++]=p}};
+  for(let x=L;x<=Rr;x++){pushO(T*W+x);pushO(B*W+x)}for(let y=T;y<=B;y++){pushO(y*W+L);pushO(y*W+Rr)}
+  while(qh<qt){const p=q[qh++],x=p%W,y=(p-x)/W;for(const n of [x>L?p-1:-1,x<Rr?p+1:-1,y>T?p-W:-1,y<B?p+W:-1]){if(n>=0)pushO(n)}}
+  const M=new Uint8Array(N);for(let y=T;y<=B;y++)for(let x=L;x<=Rr;x++){const p=y*W+x;if(!O[p])M[p]=1}
+  // 線も残す：塗った所のすぐ外の色（＝線の色）と近い所を、外へ少しだけ広げる
+  if($('#ieEdgeLine').checked){let cr=0,cg=0,cb=0,cn=0;for(let y=T;y<=B;y++)for(let x=L;x<=Rr;x++){const p=y*W+x;if(!M[p])continue;for(const n of [x>L?p-1:-1,x<Rr?p+1:-1,y>T?p-W:-1,y<B?p+W:-1]){if(n>=0&&!M[n]){const j=n*4;cr+=d[j];cg+=d[j+1];cb+=d[j+2];cn++}}}
+    if(cn){cr/=cn;cg/=cn;cb/=cn;let fr=[];for(let y=T;y<=B;y++)for(let x=L;x<=Rr;x++){const p=y*W+x;if(M[p])fr.push(p)}
+      for(let step=0;step<pad&&fr.length;step++){const nx=[];for(const p of fr){const x=p%W,y=(p-x)/W;for(const n of [x>L?p-1:-1,x<Rr?p+1:-1,y>T?p-W:-1,y<B?p+W:-1]){if(n>=0&&!M[n]&&dist(n*4,sr,sg,sb)>40&&dist(n*4,cr,cg,cb)<=130){M[n]=1;nx.push(n)}}}fr=nx}}}
+  let l2=W,r2=0,t2=H,b2=0;for(let y=T;y<=B;y++)for(let x=L;x<=Rr;x++)if(M[y*W+x]){if(x<l2)l2=x;if(x>r2)r2=x;if(y<t2)t2=y;if(y>b2)b2=y}
+  iePush();const c=document.createElement('canvas');c.width=r2-l2+1;c.height=b2-t2+1;const g=c.getContext('2d');g.drawImage(S,l2,t2,c.width,c.height,0,0,c.width,c.height);
+  const im=g.getImageData(0,0,c.width,c.height),e=im.data;for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){if(!M[(y+t2)*W+x+l2])e[(y*c.width+x)*4+3]=0}g.putImageData(im,0,0);
+  IE.png=true;IE.alpha=true;ieSet(c);toast('縁に沿って切り抜きました（戻すときは「1つ戻す」）')}
 function ieCutApply(){const s=IE.sel;if(!s)return;iePush();const S=IE.cv,W=S.width,H=S.height,x=Math.round(s.x),y=Math.round(s.y),w=Math.round(s.w),h=Math.round(s.h);
   const fullW=x<=W*0.02&&x+w>=W*0.98,fullH=y<=H*0.02&&y+h>=H*0.98;const c=document.createElement('canvas');const g=c.getContext('2d');
   if(fullW&&!fullH){c.width=W;c.height=H-h;g.drawImage(S,0,0,W,y,0,0,W,y);g.drawImage(S,0,y+h,W,H-y-h,0,y,W,H-y-h)}
   else if(fullH&&!fullW){c.width=W-w;c.height=H;g.drawImage(S,0,0,x,H,0,0,x,H);g.drawImage(S,x+w,0,W-x-w,H,x,0,W-x-w,H)}
   else{c.width=W;c.height=H;g.drawImage(S,0,0);g.fillStyle='#ffffff';g.fillRect(x,y,w,h)}
   ieSet(c)}
-function ieSave(){if(IE.mode==='crop'&&IE.sel){if(IE.cut)ieCutApply();else ieCropApply()}const c=IE.cv,url=c.toDataURL(IE.png&&c.width*c.height<1500000?'image/png':'image/jpeg',0.92);IE.done({dataUrl:url,w:c.width,h:c.height,orig:IE.orig});$('#ieModal').classList.remove('on');IE=null;toast('画像を保存しました')}
+function ieSave(){if(IE.mode==='crop'&&IE.sel){if(IE.cut)ieCutApply();else ieCropApply()}const c=IE.cv,url=c.toDataURL(IE.png&&(c.width*c.height<1500000||IE.alpha)?'image/png':'image/jpeg',0.92);IE.done({dataUrl:url,w:c.width,h:c.height,orig:IE.orig});$('#ieModal').classList.remove('on');IE=null;toast('画像を保存しました')}
 // 表のマス／画像ブロックから開く
 function tcEdit(at,j=0){const v=tcCell(at),its=tcItems(v).slice();if(!its[j])return;imgEdit(its[j],n=>{its[j]=n;tcSetItems(at,its)})}
 function blkImgEdit(bi,k,mode){const b=curSec().data.blocks[bi],arr=b.images,im=arr[k];imgEdit(im,n=>{const keep={};['slot','cap','solo'].forEach(x=>{if(im[x]!=null)keep[x]=im[x]});
