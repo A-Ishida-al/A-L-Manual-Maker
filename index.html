@@ -500,7 +500,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.29-243</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.29-244</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -32435,6 +32435,8 @@ MAX: 9026 };
       return [fixedTable(L ? [iw, gap, tw] : [tw, gap, iw], [new TableRow({ children: L ? [ic, g, tc] : [tc, g, ic] })], { borders: allBorders(NONE) }), spacer(140)];
     }
     function imageRow(b, cw) {
+      // 「1ページに収める」縮小をこの画像には使わない設定（b.noFit）
+      if (b.noFit && FIT !== 1) { const F0 = FIT; FIT = 1; try { return imageRow({ ...b, noFit: false }, cw); } finally { FIT = F0; } }
       const CW0 = CW; { const CW = cw || CW0;
       const rows = imgLayout(b), ims = b.images || [];
       if (!rows.length) return [];
@@ -39328,7 +39330,7 @@ function impApplyPick(){const T=impTarget(),{head,recs}=impRecords(),pc=impPickC
   const msg=impRadAfter();
   $('#timModal').classList.remove('on');save();renderSecEd();renderSecListBadges&&renderSecListBadges();toast(T.columns.length+'列・'+T.rows.length+'行を取り込みました'+msg)}
 // ---------- 大きさ（本文幅に対する％） ----------
-function sizeCtl(b,bi,target){const w=b.width||100;return `<label class="f szc"><span>大きさ（本文の横幅に対して）<b id="szv${bi}">${w}%</b></span><span class="szr"><button class="ghost sm" onclick="szStep(${bi},-10,'${target}')">－</button><input type="range" min="20" max="100" step="5" value="${w}" id="szr${bi}" oninput="szSet(${bi},this.value,'${target}')"><button class="ghost sm" onclick="szStep(${bi},10,'${target}')">＋</button></span></label>`}
+function sizeCtl(b,bi,target){const w=b.width||100;return `<label class="f szc"><span>大きさ（本文の横幅に対して）<b id="szv${bi}">${w}%</b></span><span class="szr"><button class="ghost sm" onclick="szStep(${bi},-10,'${target}')">－</button><input type="range" min="20" max="100" step="5" value="${w}" id="szr${bi}" oninput="szSet(${bi},this.value,'${target}')"><button class="ghost sm" onclick="szStep(${bi},10,'${target}')">＋</button></span></label>${/^imgs/.test(target)?`<label class="chk" title="ページに収めるための自動縮小を、この画像には使いません"><input type="checkbox" ${b.noFit?'checked':''} onchange="curSec().data.blocks[${bi}].noFit=this.checked||undefined;save()"> 縮小しない</label>`:''}`}
 function szSet(bi,v,target){v=Math.max(20,Math.min(100,Number(v)||100));const b=curSec().data.blocks[bi];
   {const bl=curSec().data.blocks,p=pairOf(bl,bi);if(p>=0&&b.type==='image'&&v>SIDE_MAX){clearTimeout(window._swT);window._swT=setTimeout(()=>sideWarn(()=>{b.width=45;save();renderSecEd()},()=>pairSplit(p)),250);v=SIDE_MAX}}b.width=v;$('#szv'+bi).textContent=v+'%';$('#szr'+bi).value=v;const el=$('#'+target);if(/^imgs/.test(target)){clearTimeout(window._szT);window._szT=setTimeout(renderSecEd,120)}else if(el)el.style.maxWidth=Math.round(760*v/100)+'px';save()}
 // 画像の間隔：つまみを動かすと、その場で画像の並びも動く（ほかの欄はそのまま）
