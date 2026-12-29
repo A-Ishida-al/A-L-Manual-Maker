@@ -499,7 +499,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.29-240</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.29-241</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -672,7 +672,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
     <div class="seg"><button class="sm" data-iem="crop" onclick="ieMode('crop')">✂ トリミング</button><button class="sm" data-iem="text" onclick="ieMode('text')">T 文字を入れる</button><button class="sm" data-iem="shape" onclick="ieMode('shape')"><svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="11" height="11"/><circle cx="15" cy="9" r="6"/></svg> 図形</button></div>
     <button class="sm" onclick="ieTrim()" title="まわりの白い余白を自動で切り取ります">⬚ 余白を自動で切る</button>
     <button class="sm" onclick="ieRot()">↻ 90°回転</button>
-    <button class="sm" id="ieUndo" onclick="ieUndo()">↶ 1つ戻す</button>
+    <button class="sm" id="ieUndo" onclick="ieUndo()" title="⌘Z">↶ 1つ戻す</button><button class="sm" id="ieRedo" onclick="ieRedo()" title="⌘⇧Z">↷ 進む</button>
     <button class="ghost sm" onclick="ieOrig()">元の画像に戻す</button>
   </div>
   <div class="ieopt" id="ieOptCrop"><div class="seg"><button class="sm on" data-iec="keep" onclick="ieCut(false)">切り抜き</button><button class="sm" data-iec="cut" onclick="ieCut(true)">切り取り</button><button class="sm" data-iec="edge" onclick="ieCut('edge')">縁に沿って</button></div><label class="hint" id="ieEdgeOpt" hidden style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="ieEdgeLine" checked>線も残す</label><span class="hint" id="ieCutHint">囲んだ範囲だけを残します</span><span class="hint">終わったら「保存」を押してください。</span></div>
@@ -687,7 +687,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
     <button class="ghost sm" title="選んだ図形を消す" onclick="ieShapeDel()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
     <span class="iecl">線の色<button class="iecb" id="ieScB" title="線の色" onclick="iePal('sc',this)"></button></span><span class="iecl">塗り<button class="iecb" id="ieFcB" title="塗り" onclick="iePal('fc',this)"></button></span><span class="hint">Shiftで正方形・正円</span></div>
   <div class="iewrap"><canvas id="ieCv"></canvas><div id="ieSel" hidden></div></div>
-  <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="ghost" onclick="$('#ieModal').classList.remove('on');IE=null;iePalClose()">キャンセル</button><button class="primary" onclick="ieSave()">この内容で保存</button></div>
+  <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="ghost" onclick="ieClose()">キャンセル</button><button class="primary" onclick="ieSave()">この内容で保存</button></div>
 </div></div>
 <div class="modal" id="cropModal"><div class="box" style="width:auto;max-width:94vw">
   <h2>トリミング</h2><p class="hint" id="cropInfo" style="margin:0 0 4px"></p><p class="hint" style="margin:0 0 12px">画像をドラッグして位置を、下のつまみ（またはマウスホイール）で大きさを調整します。赤枠の中が書き出されます。</p>
@@ -37697,12 +37697,20 @@ let IE=null;
 function ieLoad(url){return new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ng;i.src=url})}
 async function imgEdit(im,done,mode){if(!im||!im.dataUrl)return;const base=im.orig||(im.src&&im.src.dataUrl?im.src:{dataUrl:im.dataUrl,w:im.w,h:im.h});
   const el=await ieLoad(im.dataUrl);const cv=document.createElement('canvas'),k=Math.min(1,2400/Math.max(el.naturalWidth,el.naturalHeight));cv.width=Math.round(el.naturalWidth*k);cv.height=Math.round(el.naturalHeight*k);cv.getContext('2d').drawImage(el,0,0,cv.width,cv.height);
-  IE={cv,hist:[],done,orig:{dataUrl:base.dataUrl,w:base.w,h:base.h},png:/^data:image\/png/.test(im.dataUrl),sel:null,mode:mode||'crop',cut:false,shapes:[],ss:null,tool:'rect',st:IE_ST};$('#ieModal').classList.add('on');ieMode(mode||'crop');ieCut(false);ieDraw()}
+  IE={cv,hist:[],done,orig:{dataUrl:base.dataUrl,w:base.w,h:base.h},png:/^data:image\/png/.test(im.dataUrl),sel:null,mode:mode||'crop',cut:false,shapes:[],ss:null,tool:'rect',st:IE_ST,redo:[]};try{history.pushState({omgIe:1},'')}catch(e){}$('#ieModal').classList.add('on');ieMode(mode||'crop');ieCut(false);ieDraw()}
 function ieMode(m){IE.mode=m;$$('[data-iem]').forEach(b=>b.classList.toggle('on',b.dataset.iem===m));$('#ieOptCrop').hidden=m!=='crop';$('#ieOptText').hidden=m!=='text';$('#ieOptShape').hidden=m!=='shape';IE.sel=null;IE.ss=null;$('#ieSel').hidden=true;$('#ieCv').style.cursor=m==='crop'?'crosshair':m==='shape'?(IE.tool==='sel'?'default':'crosshair'):'text';if(m==='shape'){ieTool(IE.tool||'rect');ieStyleUI()}else if(IE.cv)ieDraw();if(m==='text')setTimeout(()=>$('#ieTxt').focus(),0)}
-function ieDraw(){const c=$('#ieCv'),s=IE.cv;const k=Math.min(1,1040/s.width,Math.min(innerHeight*0.62,640)/s.height);c.width=s.width;c.height=s.height;c.style.width=Math.round(s.width*k)+'px';c.style.height=Math.round(s.height*k)+'px';const g=c.getContext('2d');g.drawImage(s,0,0);(IE.shapes||[]).forEach(o=>ieShape(g,o));if(IE.ss!=null&&IE.shapes[IE.ss])ieHandles(g,IE.shapes[IE.ss],k);$('#ieUndo').disabled=!IE.hist.length&&!(IE.shapes||[]).length}
-function iePush(){ieFlat();const c=document.createElement('canvas');c.width=IE.cv.width;c.height=IE.cv.height;c.getContext('2d').drawImage(IE.cv,0,0);IE.hist.push(c);if(IE.hist.length>30)IE.hist.shift()}
+function ieDraw(){const c=$('#ieCv'),s=IE.cv;const k=Math.min(1,1040/s.width,Math.min(innerHeight*0.62,640)/s.height);c.width=s.width;c.height=s.height;c.style.width=Math.round(s.width*k)+'px';c.style.height=Math.round(s.height*k)+'px';const g=c.getContext('2d');g.drawImage(s,0,0);(IE.shapes||[]).forEach(o=>ieShape(g,o));if(IE.ss!=null&&IE.shapes[IE.ss])ieHandles(g,IE.shapes[IE.ss],k);$('#ieUndo').disabled=!IE.hist.length;$('#ieRedo').disabled=!(IE.redo&&IE.redo.length)}
+function ieCopyCv(s){const c=document.createElement('canvas');c.width=s.width;c.height=s.height;c.getContext('2d').drawImage(s,0,0);return c}
+const ieClone=a=>JSON.parse(JSON.stringify(a||[]));
+// 画像そのものを変える前（トリミング・回転・文字入れなど）
+function iePush(){IE.hist.push({c:ieCopyCv(IE.cv),shapes:ieClone(IE.shapes)});if(IE.hist.length>30)IE.hist.shift();IE.redo=[];ieFlat()}
+// 図形だけを変える前（描く・動かす・色・消す・貼り付け）
+function ieSnap(){IE.hist.push({shapes:ieClone(IE.shapes)});if(IE.hist.length>60)IE.hist.shift();IE.redo=[]}
+function ieState(e){return e.c?{c:ieCopyCv(IE.cv),shapes:ieClone(IE.shapes)}:{shapes:ieClone(IE.shapes)}}
+function ieRestore(e){if(e.c){IE.cv=e.c;IE.sel=null;$('#ieSel').hidden=true}IE.shapes=e.shapes;IE.ss=null;if(IE.mode==='shape')ieStyleUI();ieDraw()}
+function ieRedo(){if(!IE.redo||!IE.redo.length)return;const e=IE.redo.pop();IE.hist.push(ieState(e));ieRestore(e)}
 function ieSet(c){IE.cv=c;IE.sel=null;$('#ieSel').hidden=true;ieDraw()}
-function ieUndo(){if(IE.shapes.length){IE.shapes.pop();IE.ss=null;ieDraw();return}if(IE.hist.length)ieSet(IE.hist.pop())}
+function ieUndo(){if(!IE.hist.length)return;const e=IE.hist.pop();(IE.redo=IE.redo||[]).push(ieState(e));ieRestore(e)}
 async function ieOrig(){if(!await askOK('編集する前の画像に戻しますか？'))return;iePush();const el=await ieLoad(IE.orig.dataUrl);const c=document.createElement('canvas');c.width=el.naturalWidth;c.height=el.naturalHeight;c.getContext('2d').drawImage(el,0,0);ieSet(c)}
 // まわりの白い（ほぼ白・透明）余白の範囲を見つける
 function trimBox(cv,th=244){const w=cv.width,h=cv.height,d=cv.getContext('2d').getImageData(0,0,w,h).data;const bad=i=>d[i+3]>16&&(d[i]<th||d[i+1]<th||d[i+2]<th);
@@ -37763,7 +37771,7 @@ function ieCutApply(){const s=IE.sel;if(!s)return;iePush();const S=IE.cv,W=S.wid
   else if(fullH&&!fullW){c.width=W-w;c.height=H;g.drawImage(S,0,0,x,H,0,0,x,H);g.drawImage(S,x+w,0,W-x-w,H,x,0,W-x-w,H)}
   else{c.width=W;c.height=H;g.drawImage(S,0,0);g.fillStyle='#ffffff';g.fillRect(x,y,w,h)}
   ieSet(c)}
-function ieSave(){if(IE.mode==='crop'&&IE.sel){if(IE.cut)ieCutApply();else ieCropApply()}ieFlat();if(IE.alphaShape)IE.png=true;const c=IE.cv,url=c.toDataURL(IE.png&&(c.width*c.height<1500000||IE.alpha)?'image/png':'image/jpeg',0.92);IE.done({dataUrl:url,w:c.width,h:c.height,orig:IE.orig});$('#ieModal').classList.remove('on');IE=null;iePalClose();toast('画像を保存しました')}
+function ieSave(){if(IE.mode==='crop'&&IE.sel){if(IE.cut)ieCutApply();else ieCropApply()}ieFlat();if(IE.alphaShape)IE.png=true;const c=IE.cv,url=c.toDataURL(IE.png&&(c.width*c.height<1500000||IE.alpha)?'image/png':'image/jpeg',0.92);IE.done({dataUrl:url,w:c.width,h:c.height,orig:IE.orig});ieClose();toast('画像を保存しました')}
 
 // ---------- 図形（プレビューのマークアップのように、線・矢印・四角・丸などを描く） ----------
 let IE_ST={sc:'C00000',fc:'',lw:4,dash:''};
@@ -37771,9 +37779,9 @@ const ieU=()=>Math.max(IE.cv.width,IE.cv.height)/1000;
 function ieTool(t){IE.tool=t;if(t!=='sel'&&IE.ss!=null){IE.ss=null;ieStyleUI();ieDraw()}$$('[data-ies]').forEach(b=>b.classList.toggle('on',b.dataset.ies===t));$('#ieCv').style.cursor=t==='sel'?'default':'crosshair';
   if(t==='hl'&&!IE.stHl){IE.stHl={...IE.st};IE.st={...IE.st,sc:'D9A400',lw:Math.max(IE.st.lw,14)};ieStyleUI()}
   else if(t!=='hl'&&t!=='sel'&&IE.stHl){IE.st={...IE.stHl};IE.stHl=null;ieStyleUI()}}
-function ieStyleUI(){const st=IE.ss!=null&&IE.shapes[IE.ss]?IE.shapes[IE.ss]:IE.st;$('#ieScB').style.background=ieSwBg(st.sc);$('#ieFcB').style.background=ieSwBg(st.fc||'');
+function ieStyleUI(){const so=IE.ss!=null&&IE.shapes[IE.ss],st=so&&so.t!=='img'?so:IE.st;$('#ieScB').style.background=ieSwBg(st.sc);$('#ieFcB').style.background=ieSwBg(st.fc||'');
   $('#ieLw').value=String(st.lw);$('#ieDash').value=st.dash||''}
-function ieStyle(k,v){if(k==='lw')v=Number(v);IE.st={...IE.st,[k]:v};IE_ST={...IE_ST,[k]:v};const o=IE.ss!=null&&IE.shapes[IE.ss];if(o)o[k]=v;ieStyleUI();ieDraw()}
+function ieStyle(k,v){if(k==='lw')v=Number(v);IE.st={...IE.st,[k]:v};IE_ST={...IE_ST,[k]:v};const o=IE.ss!=null&&IE.shapes[IE.ss];if(o&&o.t!=='img'&&o[k]!==v){ieSnap();o[k]=v}ieStyleUI();ieDraw()}
 
 // 色：ボタン → パレット（よく使う色・その他の色・スポイト）
 const IE_PAL={sc:[['000000','黒'],['FFFFFF','白'],['C00000','赤'],['E36C09','オレンジ'],['D9A400','黄'],['1F4E9E','青'],['2E7D32','緑'],['7F7F7F','グレー'],['595959','濃いグレー'],['BFBFBF','薄いグレー'],['7B3F00','茶'],['5B2C83','紫']],
@@ -37790,7 +37798,7 @@ function iePal(k,btn){if($('#iePop')&&$('#iePop').dataset.k===k){iePalClose();re
 function ieDrop(k){iePalClose();IE.pick=k;$('#ieCv').style.cursor='copy';toast('画像の上で、取りたい色の所をクリックしてください')}
 function ieDropAt(p){const k=IE.pick;IE.pick=null;const px=$('#ieCv').getContext('2d').getImageData(Math.min($('#ieCv').width-1,Math.floor(p.x)),Math.min($('#ieCv').height-1,Math.floor(p.y)),1,1).data;
   const h=[0,1,2].map(i=>px[i].toString(16).padStart(2,'0')).join('').toUpperCase();ieStyle(k,h);$('#ieCv').style.cursor=IE.tool==='sel'?'default':'crosshair';toast((k==='sc'?'線の色':'塗り')+'に取りました')}
-function ieShapeDel(){if(IE.ss==null||!IE.shapes[IE.ss]){toast('消す図形をクリックして選んでください');return}IE.shapes.splice(IE.ss,1);IE.ss=null;ieDraw()}
+function ieShapeDel(){if(IE.ss==null||!IE.shapes[IE.ss]){toast('消す図形をクリックして選んでください');return}ieSnap();IE.shapes.splice(IE.ss,1);IE.ss=null;ieDraw()}
 function ieFlat(){if(!IE||!IE.shapes||!IE.shapes.length)return;const g=IE.cv.getContext('2d');IE.shapes.forEach(o=>ieShape(g,o));IE.shapes=[];IE.ss=null}
 function ieBox(o){if(o.pts){let l=1e9,t=1e9,r=-1e9,b=-1e9;o.pts.forEach(([x,y])=>{l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x);b=Math.max(b,y)});return {l,t,r,b}}
   return {l:Math.min(o.x1,o.x2),t:Math.min(o.y1,o.y2),r:Math.max(o.x1,o.x2),b:Math.max(o.y1,o.y2)}}
@@ -37806,6 +37814,7 @@ function ieShape(g,o){const u=ieU(),lw=Math.max(1,o.lw*u);g.save();g.lineWidth=l
   else if(o.t==='line'||o.t==='arrow'){let {x1,y1,x2,y2}=o;const a=Math.atan2(y2-y1,x2-x1),hs=Math.max(lw*3.6,10*u);
     if(o.t==='arrow'){x2-=Math.cos(a)*hs*0.6;y2-=Math.sin(a)*hs*0.6}g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();
     if(o.t==='arrow'){g.setLineDash([]);g.fillStyle='#'+o.sc;g.beginPath();g.moveTo(o.x2,o.y2);g.lineTo(o.x2-Math.cos(a-0.45)*hs,o.y2-Math.sin(a-0.45)*hs);g.lineTo(o.x2-Math.cos(a+0.45)*hs,o.y2-Math.sin(a+0.45)*hs);g.closePath();g.fill()}}
+  else if(o.t==='img'){const el=ieImgEl(o.src),{l,t,r,b}=ieBox(o);if(el.complete)g.drawImage(el,l,t,r-l,b-t)}
   else{iePath(g,o);if(o.fc){g.fillStyle='#'+o.fc;g.fill()}if(o.sc)g.stroke()}
   g.restore()}
 function ieHdl(o){if(o.pts)return [];if(o.t==='line'||o.t==='arrow')return [[o.x1,o.y1,'p1'],[o.x2,o.y2,'p2']];const {l,t,r,b}=ieBox(o);return [[l,t,'lt'],[r,t,'rt'],[l,b,'lb'],[r,b,'rb']]}
@@ -37827,21 +37836,66 @@ function ieShapeDown(e,p0){const k=p0.k,tol=8/k,c=$('#ieCv');
     else if(IE.tool==='sel'){IE.ss=null;ieStyleUI();ieDraw();return}
     else{o={t:IE.tool,sc:IE.st.sc,fc:(IE.tool==='pen'||IE.tool==='hl'||IE.tool==='line'||IE.tool==='arrow')?'':IE.st.fc,lw:IE.st.lw,dash:IE.tool==='hl'?'':IE.st.dash};
       if(IE.tool==='pen'||IE.tool==='hl')o.pts=[[p0.x,p0.y]];else{o.x1=o.x2=p0.x;o.y1=o.y2=p0.y}IE.shapes.push(o);IE.ss=IE.shapes.length-1;mode='new'}}
+  const H0=ieClone(IE.shapes);if(mode==='new')H0.pop();let moved=mode==='new';
   ieDraw();
-  const mv=ev=>{const p=iePt(ev);
+  const mv=ev=>{const p=iePt(ev);moved=true;
     if(mode==='mv'){const dx=p.x-p0.x,dy=p.y-p0.y;if(o.pts)o.pts=st.pts.map(([x,y])=>[x+dx,y+dy]);else{o.x1=st.x1+dx;o.x2=st.x2+dx;o.y1=st.y1+dy;o.y2=st.y2+dy}}
     else if(mode==='rs'){const w=h[2];if(w==='p1'){o.x1=p.x;o.y1=p.y}else if(w==='p2'){o.x2=p.x;o.y2=p.y}
-      else{const B=ieBox(st);let L=B.l,T=B.t,R=B.r,Bo=B.b;if(w[0]==='l')L=p.x;else R=p.x;if(w[1]==='t')T=p.y;else Bo=p.y;o.x1=L;o.y1=T;o.x2=R;o.y2=Bo}}
+      else{const B=ieBox(st);let L=B.l,T=B.t,R=B.r,Bo=B.b;if(w[0]==='l')L=p.x;else R=p.x;if(w[1]==='t')T=p.y;else Bo=p.y;
+        if(o.t==='img'){const ar=(B.r-B.l)/(B.b-B.t||1),nw=Math.max(8,Math.abs(R-L));if(w[1]==='t')T=Bo-nw/ar;else Bo=T+nw/ar}o.x1=L;o.y1=T;o.x2=R;o.y2=Bo}}
     else if(o.pts)o.pts.push([p.x,p.y]);
     else{let x=p.x,y=p.y;if(ev.shiftKey){const dx=x-o.x1,dy=y-o.y1;if(o.t==='line'||o.t==='arrow'){const a=Math.round(Math.atan2(dy,dx)/(Math.PI/4))*Math.PI/4,L=Math.hypot(dx,dy);x=o.x1+Math.cos(a)*L;y=o.y1+Math.sin(a)*L}else{const m=Math.max(Math.abs(dx),Math.abs(dy));x=o.x1+Math.sign(dx||1)*m;y=o.y1+Math.sign(dy||1)*m}}o.x2=x;o.y2=y}
     ieDraw()};
-  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(moved){IE.hist.push({shapes:H0});IE.redo=[]}
     if(mode==='new'&&!o.pts&&Math.hypot(o.x2-o.x1,o.y2-o.y1)<4/k){// クリックだけ → ほどよい大きさで置く
       const d=Math.min(IE.cv.width,IE.cv.height)*0.15;if(o.t==='line'||o.t==='arrow'){o.x2=o.x1+d;o.y2=o.y1}else{o.x1-=d/2;o.y1-=d/2.6;o.x2=o.x1+d;o.y2=o.y1+d/1.3}}
     ieDraw()};
   addEventListener('pointermove',mv);addEventListener('pointerup',up)}
-document.addEventListener('keydown',e=>{if(!IE||IE.mode!=='shape'||IE.ss==null)return;if(/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement&&document.activeElement.tagName||''))return;
-  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();ieShapeDel()}});
+
+
+// ---------- 画像の編集を開いている間のショートカット（すべて画像の編集の中で効く） ----------
+const IE_IMGC=new Map();function ieImgEl(src){let el=IE_IMGC.get(src);if(!el){el=new Image();el.onload=()=>{if(IE)ieDraw()};el.src=src;IE_IMGC.set(src,el)}return el}
+let IE_CLIP=null;const IE_MARK='A&L-IE-SHAPE';
+function ieOpen(){return !!(IE&&$('#ieModal').classList.contains('on'))}
+function ieClose(fromBack){$('#ieModal').classList.remove('on');IE=null;iePalClose();if(!fromBack&&history.state&&history.state.omgIe){try{history.back()}catch(e){}}}
+window.addEventListener('popstate',()=>{if(ieOpen())ieClose(true)});
+function ieNeedShape(){if(IE.mode!=='shape')ieMode('shape')}
+function ieAddShape(o,sel=true){ieNeedShape();ieSnap();IE.shapes.push(o);IE.ss=sel?IE.shapes.length-1:null;ieStyleUI();ieDraw()}
+function ieCopy(cut){const o=IE.ss!=null&&IE.shapes[IE.ss];
+  if(o){IE_CLIP=ieClone([o])[0];try{navigator.clipboard.writeText(IE_MARK)}catch(e){}if(cut){ieShapeDel();toast('図形を切り取りました')}else toast('図形をコピーしました');return}
+  // 図形を選んでいないとき：画像全体をコピー
+  if(cut){toast('切り取る図形をクリックして選んでください');return}
+  try{const c=ieCopyCv(IE.cv);c.getContext('2d');(IE.shapes||[]).forEach(x=>ieShape(c.getContext('2d'),x));c.toBlob(b=>{navigator.clipboard.write([new ClipboardItem({'image/png':b})]).then(()=>toast('画像をコピーしました'),()=>toast('コピーできませんでした'))},'image/png')}catch(e){toast('コピーできませんでした')}}
+function iePasteShape(){if(!IE_CLIP)return false;const o=ieClone([IE_CLIP])[0],d=Math.max(IE.cv.width,IE.cv.height)*0.02;
+  if(o.pts)o.pts=o.pts.map(([x,y])=>[x+d,y+d]);else{o.x1+=d;o.x2+=d;o.y1+=d;o.y2+=d}IE_CLIP=ieClone([o])[0];ieAddShape(o);return true}
+function iePasteImg(file){const fr=new FileReader();fr.onload=()=>{const el=new Image();el.onload=()=>{if(!IE)return;IE_IMGC.set(fr.result,el);const W=IE.cv.width,H=IE.cv.height,k=Math.min(1,W*0.5/el.naturalWidth,H*0.5/el.naturalHeight),w=el.naturalWidth*k,h=el.naturalHeight*k;
+  ieAddShape({t:'img',src:fr.result,x1:(W-w)/2,y1:(H-h)/2,x2:(W+w)/2,y2:(H+h)/2,sc:'',fc:'',lw:0,dash:''});ieTool('sel');toast('画像を貼り付けました。ドラッグで動かせます')};el.src=fr.result};fr.readAsDataURL(file)}
+function ieNudge(dx,dy){const o=IE.shapes[IE.ss];ieSnap();if(o.pts)o.pts=o.pts.map(([x,y])=>[x+dx,y+dy]);else{o.x1+=dx;o.x2+=dx;o.y1+=dy;o.y2+=dy}ieDraw()}
+const ieInField=e=>{const a=e.target;return a&&a.closest&&a.closest('#ieModal,#iePop')&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&!/^(checkbox|radio|button|color|range)$/.test(a.type))||a.tagName==='SELECT')};
+window.addEventListener('keydown',e=>{if(!ieOpen())return;
+  if($('#askM')&&$('#askM').classList.contains('on'))return;// 確認の小窓はそのまま
+  const field=ieInField(e),mod=(e.metaKey||e.ctrlKey)&&!e.altKey,k=(e.key||'').toLowerCase(),stop=()=>{e.preventDefault();e.stopImmediatePropagation()};
+  if(field){// 文字を入れる欄の中は、その欄の操作（取り消し・コピーなど）だけ。マニュアル全体には届けない
+    if(mod||e.key==='Escape')e.stopImmediatePropagation();if(e.key==='Escape'){e.preventDefault();e.target.blur()}return}
+  const o=IE.ss!=null&&IE.shapes[IE.ss];
+  if(mod&&k==='z'){stop();e.shiftKey?ieRedo():ieUndo();return}
+  if(mod&&k==='y'){stop();ieRedo();return}
+  if(mod&&k==='c'){stop();ieCopy(false);return}
+  if(mod&&k==='x'){stop();ieCopy(true);return}
+  if(mod&&k==='v'){e.stopImmediatePropagation();return}// 貼り付けは paste で受ける
+  if(mod&&k==='d'){stop();if(o){IE_CLIP=ieClone([o])[0];iePasteShape()}return}
+  if(mod&&k==='s'){stop();ieSave();return}
+  if(mod&&k==='a'){stop();return}
+  if(mod){e.stopImmediatePropagation();return}// そのほかの⌘キーもマニュアル全体には届けない
+  if((e.key==='Delete'||e.key==='Backspace')){stop();if(o)ieShapeDel();return}
+  if(e.key==='Escape'){stop();if($('#iePop'))iePalClose();else if(IE.pick){IE.pick=null;$('#ieCv').style.cursor='default'}else if(IE.ss!=null){IE.ss=null;if(IE.mode==='shape')ieStyleUI();ieDraw()}else ieClose();return}
+  if(o&&/^Arrow/.test(e.key)){stop();const d=(e.shiftKey?10:1)*Math.max(1,ieU());ieNudge(e.key==='ArrowLeft'?-d:e.key==='ArrowRight'?d:0,e.key==='ArrowUp'?-d:e.key==='ArrowDown'?d:0);return}
+  e.stopImmediatePropagation()},true);
+window.addEventListener('paste',e=>{if(!ieOpen())return;if(ieInField(e)){e.stopImmediatePropagation();return}e.preventDefault();e.stopImmediatePropagation();
+  const cd=e.clipboardData,t=cd&&cd.getData('text/plain');const f=cd&&[...cd.items].find(i=>i.kind==='file'&&/^image\//.test(i.type));
+  if(t===IE_MARK&&iePasteShape())return;if(f){iePasteImg(f.getAsFile());return}if(iePasteShape())return;
+  if(t&&t.trim()){ieMode('text');$('#ieTxt').value=t;toast('文字を入れました。置きたい場所をクリックしてください');return}toast('貼り付けられるものがありません')},true);
+['copy','cut'].forEach(ev=>window.addEventListener(ev,e=>{if(ieOpen()&&!ieInField(e))e.stopImmediatePropagation()},true));
 // 表のマス／画像ブロックから開く
 function tcEdit(at,j=0){const v=tcCell(at),its=tcItems(v).slice();if(!its[j])return;imgEdit(its[j],n=>{its[j]=n;tcSetItems(at,its)})}
 function blkImgEdit(bi,k,mode){const b=curSec().data.blocks[bi],arr=b.images,im=arr[k];imgEdit(im,n=>{const keep={};['slot','cap','solo'].forEach(x=>{if(im[x]!=null)keep[x]=im[x]});
