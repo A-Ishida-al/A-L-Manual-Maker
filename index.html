@@ -491,7 +491,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.28-228</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.29-229</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -37408,12 +37408,12 @@ function tableEditor(d,bi=null){
   const core=`${opts}${vopt}
   <div class="impbar"><button class="sm" onclick="openImp(${bi})">📥 Excel・スプレッドシートから取り込む</button><span class="hint">すでに作ってあるリストを読み込んで、この表を埋めます</span></div>
   <div class="hint" style="margin-bottom:6px">${d.vertical?'列名（縦の表では各列の幅は自動でそろいます。写真は上の「写真の大きさ」で変えられます）':'列名・幅の比率・揃え（下の入力欄は、書き出しと同じ幅の比率で並びます）'}</div>
-  <div class="colcards">${cols.map((c,k)=>`<div class="colcard"><input type="text" value="${esc(c.name)}" oninput="${T}.columns[${k}].name=this.value;save()">
+  <div class="colcards">${cols.map((c,k)=>`<div class="colcard"><input type="text" value="${esc(c.name)}" oninput="${T}.columns[${k}].name=this.value;colNameLive(this,${k});save()">
     <div style="display:flex;gap:2px;margin-top:2px"><input type="number" step="0.5" min="0.5" value="${c.w||1}" title="幅の比率" ${d.vertical?'hidden':''} style="width:52px" oninput="${T}.columns[${k}].w=Number(this.value)||1;save()" onchange="renderSecEd()">
     <button class="ghost sm" ${k===0?'disabled':''} onclick="tblCol(${k},'left',${bi})" title="この列を左へ">◀</button><button class="ghost sm" ${k===cols.length-1?'disabled':''} onclick="tblCol(${k},'right',${bi})" title="この列を右へ">▶</button><button class="ghost sm" onclick="tblCol(${k},'del',${bi})">×</button></div>
     ${d.vertical?'':`<div class="colal">${d.header===false?'':`<span>項目名</span><select title="項目名の揃え" onchange="${T}.columns[${k}].halign=this.value;save();renderSecEd()">${[['left','左'],['center','中央'],['right','右']].map(([v,n])=>`<option value="${v}" ${(c.halign||'center')===v?'selected':''}>${n}</option>`).join('')}</select>`}${d.header===false?'':`<span>色</span><select title="項目名のセルの色" style="width:auto;min-width:84px" onchange="${T}.columns[${k}].hfill=this.value||undefined;save();renderSecEd()"><option value="">表の色</option>${[...PAL_BG,['262626','黒']].map(([h,n])=>`<option value="${h}" ${c.hfill===h?'selected':''}>${n}</option>`).join('')}</select>`}${d.allCenter?'':`<span>中身</span><select title="文字の揃え" onchange="${T}.columns[${k}].align=this.value;save();renderSecEd()">${[['left','左'],['center','中央'],['right','右']].map(([v,n])=>`<option value="${v}" ${colAlign(c)===v?'selected':''}>${n}</option>`).join('')}</select>`}</div>`}${c.cat?'<span class="imgcol hint">色分けの区分</span>':`<label class="imgcol" title="この列のマスに画像を入れる"><input type="checkbox" ${c.img?'checked':''} onchange="${T}.columns[${k}].img=this.checked;save();renderSecEd()"> 画像の列</label>`}</div>`).join('')}<div class="colcard"><button class="sm" onclick="tblCol(0,'add',${bi})">＋列</button></div></div>
   <hr style="border:none;border-top:1px solid #eee;margin:10px 0">
-  <table class="ed edfix">${edCols(d,d.num?4:0,7)}<tr>${d.num?'<th class="ednum">No.</th>':''}${cols.map(c=>`<th style="text-align:${c.halign||'center'}${c.hfill?`;background:#${c.hfill};color:${c.hfill==='262626'?'#fff':'#000'}`:''}">${esc(c.name)}</th>`).join('')}<th></th></tr>
+  <table class="ed edfix">${edCols(d,d.num?4:0,7)}<tr>${d.num?'<th class="ednum">No.</th>':''}${cols.map((c,k)=>`<th data-ck="${k}" style="text-align:${c.halign||'center'}${c.hfill?`;background:#${c.hfill};color:${c.hfill==='262626'?'#fff':'#000'}`:''}">${esc(c.name)}</th>`).join('')}<th></th></tr>
   ${rows.map((r,ri)=>`<tr data-dnd="tbl" data-i="${ri}" data-a="${bi}">${d.num?`<td class="ednum">${numHtml(NUMS[ri])}</td>`:''}${cols.map((c,k)=>k===SEQ?`<td class="ednum" title="自動で連番が入ります">${r[k]?esc(r[k]):numHtml(SQP[ri])}</td>`:c.cat?catCell(d,r[k],T,ri,k):c.img?`<td>${tcImg(r[k],T,ri,k,bi)}</td>`:LINKCOL(d,bi).includes(k)?`<td><div class="linked" title="関係者・スタッフリストと連動しています。上の表で入れる人を選んでください">${esc(r[k]||'')||'<span class="hint">（なし）</span>'}</div></td>`:(r[k]&&typeof r[k]==='object'?`<td>${tcImg(r[k],T,ri,k,bi)}</td>`:`<td><div class="rta cell" data-tcell="${bi==null?'':bi}|${ri}|${k}" style="text-align:${d.allCenter?'center':colAlign(c)}" contenteditable="plaintext-only" spellcheck="false" oninput="${T}.rows[${ri}][${k}]=this.value;save()">${rtaHtml(r[k]||'')}</div></td>`)).join('')}
     <td class="rowops"><span class="dh" draggable="true" title="ドラッグで並べ替え">⠿</span><button class="ghost sm" title="上へ" onclick="tblRow(${ri},-1,${bi})">↑</button><button class="ghost sm" title="下へ" onclick="tblRow(${ri},1,${bi})">↓</button><button class="ghost sm" title="この行を削除" onclick="${T}.rows.splice(${ri},1);save();renderSecEd()">×</button></td></tr>`).join('')}
   </table>
@@ -37776,6 +37776,8 @@ function blkMv(i,dir){const a=curSec().data.blocks;
 async function blkDel(i){if(!await askOK('このブロックを削除しますか？'))return;const a=curSec().data.blocks;if(a[i+1]&&a[i+1].beside)delete a[i+1].beside;a.splice(i,1);pairNorm(a);save();renderSecEd()}
 async function blkAddImgs(bi,inp){const b=curSec().data.blocks[bi];b.images=b.images||[];for(const f of inp.files){try{b.images.push(...await readImages(f))}catch(e){console.error('[OMG img]',e);toast(readErrMsg(e,f.name))}}save();renderSecEd()}
 
+// 列名を打つと、すぐ下の表の見出しにもその場で出す
+function colNameLive(inp,k){const box=inp.closest('.card')||document;const th=box.querySelector('table.ed th[data-ck="'+k+'"]');if(th)th.textContent=inp.value}
 async function tblCol(k,op,bi=null){const d=tblObj(bi);
   if(op==='left'||op==='right'){const j=k+(op==='left'?-1:1);if(j<0||j>=d.columns.length)return;const sw=a=>{[a[k],a[j]]=[a[j],a[k]]};sw(d.columns);(d.rows||[]).forEach(r=>{while(r.length<d.columns.length)r.push('');sw(r)});save();renderSecEd();return}
   if(op==='add'){d.columns.push({name:'新しい列',w:1,align:'left'});}else{if(!await askOK('この列を削除しますか？'))return;d.columns.splice(k,1);d.rows.forEach(r=>r.splice(k,1))}save();renderSecEd()}
