@@ -125,6 +125,7 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 .iesep{width:1px;height:20px;background:#ddd;margin:0 3px}.iebr{flex-basis:100%;height:0}.iesws{display:flex;gap:4px;margin-right:10px}
 .iesw{width:20px;height:20px;padding:0;border:1px solid #bbb;border-radius:50%;cursor:pointer}.iesw.on{outline:2px solid #1F4E9E;outline-offset:2px}
 .iesw.none{background:linear-gradient(135deg,#fff 45%,#C00000 45%,#C00000 55%,#fff 55%)!important}
+.tcwith{margin-top:4px}.tcwith .tcimg{min-height:0}
 #ieSel{position:absolute;border:2px dashed #e53935;background:rgba(229,57,53,.08);pointer-events:none}
 .rlg{margin:0 0 10px;border:1px solid #ccc;border-radius:6px;overflow:hidden}.rlh{background:#e5e5e5;font-weight:700;font-size:13px;padding:5px 10px}.rlr{display:grid;border-top:1px solid #ddd}.rlc{position:relative;padding:5px 8px 22px;border-left:1px solid #eee;font-size:12px;display:flex;flex-direction:column;min-height:44px}.rlc:first-child{border-left:none}.rlc small{color:#888;font-size:10.5px}.rlc.brk{box-shadow:inset 3px 0 0 #1565c0}.rlb{position:absolute;left:6px;bottom:3px;font-size:10px!important;padding:0 5px!important;opacity:.35}.rlc:hover .rlb,.rlc.brk .rlb{opacity:1}
 .ogap{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#666;white-space:nowrap}.ogap input{width:52px;padding:2px 4px}
@@ -499,7 +500,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.29-241</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.29-242</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -32109,7 +32110,7 @@ MAX: 9026 };
             cantSplit: true,
             children: cols.map((c, i) => { const v = row[i];
               if (d._gap != null && (i === d._gap || (row._rb && i > d._gap) || (row._lb && i < d._gap))) return gapCell(widths[i]);
-              if (v && typeof v === 'object') return cell([(v.dataUrl && image(v, widths[i] - 120, Math.round(imgMaxH(d)), AlignmentType.CENTER)) || P([R('')])], { w: widths[i], valign: VerticalAlign.CENTER, borders: BB });
+              if (v && typeof v === 'object') { const al = d.allCenter ? AlignmentType.CENTER : c.align === 'right' ? AlignmentType.RIGHT : c.align === 'center' ? AlignmentType.CENTER : c.align === 'left' ? AlignmentType.LEFT : AlignmentType.LEFT; const tx = String(v.text || '').trim() ? cellParas(sub(v.text, V), ts, al, false, tl) : []; return cell([...tx, (v.dataUrl && image(v, widths[i] - 120, Math.round(imgMaxH(d)), tx.length ? al : AlignmentType.CENTER)) || P([R('')])], { w: widths[i], valign: VerticalAlign.CENTER, ...(tx.length ? M : {}), borders: BB }); }
               if (c.cat) { const em = !row.some((x, j) => !(cols[j] || {}).cat && !(cols[j] || {}).noData && x && (typeof x === 'object' ? x.dataUrl : String(x).trim() && !/^\d+$/.test(String(x).trim()) || j !== 0)); return cell(cellParas(em ? '' : String(v || ''), ts, AlignmentType.CENTER, true), { w: widths[i], fill: em ? undefined : catFill(d, v), valign: VerticalAlign.CENTER, borders: BB }); }
               return cell(cellParas(sub(c.img ? '' : (v || ''), V), ts, d.allCenter ? AlignmentType.CENTER : c.align === 'right' ? AlignmentType.RIGHT : c.align === 'center' ? AlignmentType.CENTER : c.align === 'left' ? AlignmentType.LEFT : /^(no\.?|ｎｏ．?|番号|#)$/i.test(String(c.name || '').trim()) ? AlignmentType.CENTER : AlignmentType.LEFT, d.firstColShade && i === 0, tl),
               { w: widths[i], fill: d.firstColShade && i === 0 ? 'EDEDED' : undefined, valign: VerticalAlign.CENTER, ...M, borders: BB }); }),
@@ -32180,7 +32181,7 @@ MAX: 9026 };
             if (!row) { kids.push(cell([P([R('')])], { w })); continue; }
             const v = row[ci];
             if (c.cat) { kids.push(cell(cellParas(String(v || ''), ts, AlignmentType.CENTER, true), { w, fill: catFill(d, v), valign: VerticalAlign.CENTER })); continue; }
-            if (v && typeof v === 'object') kids.push(cell([(v.dataUrl && image(v, w - 160, Math.round(imgMaxH(d)), AlignmentType.CENTER)) || P([R('')])], { w, valign: VerticalAlign.CENTER }));
+            if (v && typeof v === 'object') kids.push(cell([...(String(v.text || '').trim() ? cellParas(sub(v.text, V), ts, AlignmentType.CENTER, false) : []), (v.dataUrl && image(v, w - 160, Math.round(imgMaxH(d)), AlignmentType.CENTER)) || P([R('')])], { w, valign: VerticalAlign.CENTER }));
             else kids.push(cell(cellParas(sub(c.img ? '' : (v || ''), V), ts, AlignmentType.CENTER, ci === cols.findIndex((x) => !x.cat && !x.img)), { w, valign: VerticalAlign.CENTER }));
           }
           trs.push(new TableRow(c.img ? { cantSplit: true, height: { value: vertImgMin(iw, d), rule: HeightRule.ATLEAST }, children: kids } : { cantSplit: true, children: kids }));
@@ -37454,7 +37455,7 @@ function tableEditor(d,bi=null){
     ${d.vertical?'':`<div class="colal">${d.header===false?'':`<span>項目名</span><select title="項目名の揃え" onchange="${T}.columns[${k}].halign=this.value;save();renderSecEd()">${[['left','左'],['center','中央'],['right','右']].map(([v,n])=>`<option value="${v}" ${(c.halign||'center')===v?'selected':''}>${n}</option>`).join('')}</select>`}${d.header===false?'':`<span>色</span><select title="項目名のセルの色" style="width:auto;min-width:84px" onchange="${T}.columns[${k}].hfill=this.value||undefined;save();renderSecEd()"><option value="">表の色</option>${[...PAL_BG,['262626','黒']].map(([h,n])=>`<option value="${h}" ${c.hfill===h?'selected':''}>${n}</option>`).join('')}</select>`}${d.allCenter?'':`<span>中身</span><select title="文字の揃え" onchange="${T}.columns[${k}].align=this.value;save();renderSecEd()">${[['left','左'],['center','中央'],['right','右']].map(([v,n])=>`<option value="${v}" ${colAlign(c)===v?'selected':''}>${n}</option>`).join('')}</select>`}</div>`}</div>`).join('')}<div class="colcard"><button class="sm" onclick="tblCol(0,'add',${bi})">＋列</button></div></div>
   <hr style="border:none;border-top:1px solid #eee;margin:10px 0">
   <table class="ed edfix">${edCols(d,d.num?4:0,7)}<tr>${d.num?'<th class="ednum">No.</th>':''}${cols.map((c,k)=>`<th data-ck="${k}" style="text-align:${c.halign||'center'}${c.hfill?`;background:#${c.hfill};color:${c.hfill==='262626'?'#fff':'#000'}`:''}">${esc(c.name)}</th>`).join('')}<th></th></tr>
-  ${rows.map((r,ri)=>`<tr data-dnd="tbl" data-i="${ri}" data-a="${bi}">${d.num?`<td class="ednum">${numHtml(NUMS[ri])}</td>`:''}${cols.map((c,k)=>k===SEQ?`<td class="ednum" title="自動で連番が入ります">${r[k]?esc(r[k]):numHtml(SQP[ri])}</td>`:c.cat?catCell(d,r[k],T,ri,k):c.img?`<td>${tcImg(r[k],T,ri,k,bi)}</td>`:LINKCOL(d,bi).includes(k)?`<td><div class="linked" title="関係者・スタッフリストと連動しています。上の表で入れる人を選んでください">${esc(r[k]||'')||'<span class="hint">（なし）</span>'}</div></td>`:(r[k]&&typeof r[k]==='object'?`<td>${tcImg(r[k],T,ri,k,bi)}</td>`:`<td><div class="rta cell" data-tcell="${bi==null?'':bi}|${ri}|${k}" style="text-align:${d.allCenter?'center':colAlign(c)}" contenteditable="plaintext-only" spellcheck="false" oninput="${T}.rows[${ri}][${k}]=this.value;save()">${rtaHtml(r[k]||'')}</div></td>`)).join('')}
+  ${rows.map((r,ri)=>`<tr data-dnd="tbl" data-i="${ri}" data-a="${bi}">${d.num?`<td class="ednum">${numHtml(NUMS[ri])}</td>`:''}${cols.map((c,k)=>k===SEQ?`<td class="ednum" title="自動で連番が入ります">${r[k]?esc(r[k]):numHtml(SQP[ri])}</td>`:c.cat?catCell(d,r[k],T,ri,k):c.img?`<td>${tcImg(r[k],T,ri,k,bi)}</td>`:LINKCOL(d,bi).includes(k)?`<td><div class="linked" title="関係者・スタッフリストと連動しています。上の表で入れる人を選んでください">${esc(r[k]||'')||'<span class="hint">（なし）</span>'}</div></td>`:`<td><div class="rta cell" data-tcell="${bi==null?'':bi}|${ri}|${k}" style="text-align:${d.allCenter?'center':colAlign(c)}" contenteditable="plaintext-only" spellcheck="false" oninput="tcTxt(${T}.rows[${ri}],${k},this.value);save()">${rtaHtml(r[k]&&typeof r[k]==='object'?(r[k].text||''):(r[k]||''))}</div>${r[k]&&typeof r[k]==='object'?`<div class="tcwith">${tcImg(r[k],T,ri,k,bi)}</div>`:''}</td>`).join('')}
     <td class="rowops"><span class="dh" draggable="true" title="ドラッグで並べ替え">⠿</span><button class="ghost sm" title="上へ" onclick="tblRow(${ri},-1,${bi})">↑</button><button class="ghost sm" title="下へ" onclick="tblRow(${ri},1,${bi})">↓</button><button class="ghost sm" title="この行を削除" onclick="${T}.rows.splice(${ri},1);save();renderSecEd()">×</button></td></tr>`).join('')}
   </table>
   <div style="display:flex;gap:6px;margin-top:6px"><button class="sm" onclick="${T}.rows.push([]);save();renderSecEd()">＋ 行を追加</button><button class="sm" onclick="PASTE_BI=${bi};openModal('pasteModal');$('#pasteArea').value=''">Excelから貼り付け</button><span class="hint" style="align-self:center;margin-left:6px">文字のマスに画像を ⌘V で貼るかドラッグすると、そのマスに画像が入ります</span></div>
@@ -37937,7 +37938,7 @@ function tcImg(v,T,ri,k,bi){const has=v&&typeof v==='object'&&v.dataUrl;const at
   const body=!has?'<span>クリックして ⌘V<br>またはドラッグ</span>':its.length<2?`<img src="${v.dataUrl}" draggable="true" title="ドラッグして別のマスと入れ替え">`:
     `<div class="tcmulti">${its.map((x,j)=>`<div class="tcone"><img src="${x.dataUrl}" draggable="true" title="ドラッグで並べ替え・別のマスへ移動"><div class="tcone-op"><button class="sm ic" onclick="tcEdit('${at}',${j})" title="編集">${ICN.pen}</button><button class="sm" ${j===0?'disabled':''} onclick="tcMove('${at}',${j},-1)" title="左へ">◀</button><button class="sm" ${j===its.length-1?'disabled':''} onclick="tcMove('${at}',${j},1)" title="右へ">▶</button><button class="ghost sm ic" onclick="tcDelOne('${at}',${j})" title="削除">${ICN.trash}</button></div></div>`).join('')}</div>`;
   return `<div class="tcimg ${has?'':'empty'}" data-tcell="${at}">${body}
-    <div class="tcops ${its.length>1?'static':''}">${has&&its.length<2?`<button class="sm ic" onclick="tcEdit('${at}',0)" title="編集">${ICN.pen}</button>`:''}<label class="sm btnl${has?' ic':''}" title="${has?'画像を追加':''}">${has?ICN.addimg:'選ぶ'}<input type="file" accept="image/*,application/pdf,.pdf" multiple hidden onchange="tcPick('${at}',this)"></label>${has?`<button class="ghost sm ic" onclick="askOK('このマスの画像をすべて外しますか？').then(ok=>{if(ok)tcSet('${at}',null)})" title="${its.length>1?'すべて削除':'削除'}">${ICN.trash}</button>`:''}</div></div>`}
+    <div class="tcops ${its.length>1?'static':''}">${has&&its.length<2?`<button class="sm ic" onclick="tcEdit('${at}',0)" title="編集">${ICN.pen}</button>`:''}<label class="sm btnl${has?' ic':''}" title="${has?'画像を追加':''}">${has?ICN.addimg:'選ぶ'}<input type="file" accept="image/*,application/pdf,.pdf" multiple hidden onchange="tcPick('${at}',this)"></label>${has?`<button class="ghost sm ic" onclick="askOK('このマスの画像をすべて外しますか？').then(ok=>{if(ok)tcSet('${at}',tcText(tcCell('${at}'))||null)})" title="${its.length>1?'すべて削除':'削除'}">${ICN.trash}</button>`:''}</div></div>`}
 // 1つのマスに複数の画像：items に1枚ずつ持ち、並べた1枚の絵（dataUrl）を作って書き出しに使う
 function tcItems(v){return v&&v.items&&v.items.length?v.items:(v&&v.dataUrl?[{dataUrl:v.dataUrl,w:v.w,h:v.h,orig:v.orig}]:[])}
 async function tcCompose(items){if(items.length===1){const x=items[0];return {dataUrl:x.dataUrl,w:x.w,h:x.h,orig:x.orig}}
@@ -37945,16 +37946,20 @@ async function tcCompose(items){if(items.length===1){const x=items[0];return {da
   const ws=els.map(e=>Math.round(e.naturalWidth*H/e.naturalHeight)),W=ws.reduce((a,b)=>a+b,0)+gap*(els.length-1);
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);let x=0;els.forEach((e,i)=>{g.drawImage(e,x,0,ws[i],H);x+=ws[i]+gap});
   return {dataUrl:cv.toDataURL('image/jpeg',0.9),w:W,h:H,items}}
+// 文字のマスに画像を入れたときは、文字を残して画像を下に足す（{...画像, text:'文字'}）
+function tcTxt(row,k,t){const v=row[k];if(v&&typeof v==='object')v.text=t;else row[k]=t}
+function tcText(v){return typeof v==='string'?v:(v&&v.text)||''}
 function tcCell(at){const [,ri,k]=at.split('|').map(Number),t=tcTable(at);return t.rows[ri]?t.rows[ri][k]:null}
-async function tcSetItems(at,items){if(!items.length)return tcSet(at,null);tcSet(at,await tcCompose(items))}
+async function tcSetItems(at,items){const tx=tcText(tcCell(at));if(!items.length)return tcSet(at,tx||null);const n=await tcCompose(items);if(tx)n.text=tx;tcSet(at,n)}
 async function tcAdd(at,imgs){const v=tcCell(at),its=v&&v.dataUrl?tcItems(v).slice():[];its.push(...imgs);await tcSetItems(at,its)}
 // 表のマスの画像をドラッグで入れ替え（マスごと入れ替え／複数枚のうち1枚を別のマスへ移す・並べ替え）
 async function tcDrop(src,j,dst,tj){const sv=tcCell(src),dv=tcCell(dst);if(!sv||!sv.dataUrl)return;const sIt=tcItems(sv).slice();
   if(src===dst){if(j==null||tj==null||j===tj)return;const [x]=sIt.splice(j,1);sIt.splice(tj,0,x);await tcSetItems(src,sIt);toast('並び順を変えました');return}
   if(j!=null&&sIt.length>1){const [x]=sIt.splice(j,1);const dIt=dv&&dv.dataUrl?tcItems(dv).slice():[];dIt.splice(tj==null?dIt.length:tj,0,x);
-    const t1=tcTable(src),t2=tcTable(dst),[,r1,k1]=src.split('|').map(Number),[,r2,k2]=dst.split('|').map(Number);t1.rows[r1][k1]=await tcCompose(sIt);t2.rows[r2][k2]=await tcCompose(dIt);save();renderSecEd();toast('画像を移しました');return}
+    const t1=tcTable(src),t2=tcTable(dst),[,r1,k1]=src.split('|').map(Number),[,r2,k2]=dst.split('|').map(Number);const tx1=tcText(sv),tx2=tcText(dv),n1=await tcCompose(sIt),n2=await tcCompose(dIt);if(tx1)n1.text=tx1;if(tx2)n2.text=tx2;t1.rows[r1][k1]=n1;t2.rows[r2][k2]=n2;save();renderSecEd();toast('画像を移しました');return}
   const t1=tcTable(src),t2=tcTable(dst),[,r1,k1]=src.split('|').map(Number),[,r2,k2]=dst.split('|').map(Number);const a=t1.rows[r1][k1],b=t2.rows[r2]?t2.rows[r2][k2]:'';
-  t1.rows[r1][k1]=b&&b.dataUrl?b:'';t2.rows[r2][k2]=a;save();renderSecEd();toast(b&&b.dataUrl?'画像を入れ替えました':'画像を移しました')}
+  const ta=tcText(a),tb=tcText(b);const strip=(x,t)=>{if(!x||!x.dataUrl)return t||'';const y={...x};if(t)y.text=t;else delete y.text;return y};
+  t1.rows[r1][k1]=strip(b&&b.dataUrl?b:null,ta);t2.rows[r2][k2]=strip(a,tb);save();renderSecEd();toast(b&&b.dataUrl?'画像を入れ替えました':'画像を移しました')}
 function tcMove(at,j,d){const its=tcItems(tcCell(at)).slice(),i=j+d;if(i<0||i>=its.length)return;[its[j],its[i]]=[its[i],its[j]];tcSetItems(at,its)}
 function tcDelOne(at,j){const its=tcItems(tcCell(at)).slice();its.splice(j,1);tcSetItems(at,its)}
 // 「① 名前（記号）：説明」の箇条書き → 表
