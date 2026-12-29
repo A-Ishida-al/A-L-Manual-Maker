@@ -83,7 +83,11 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 .imgs{display:flex;flex-wrap:wrap;gap:10px}
 .imgs .im{position:relative;border:1px solid var(--line);border-radius:6px;padding:4px;background:#fafafa}
 .imgs img{max-height:120px;max-width:220px;display:block}
-.szc{flex:0 0 300px}.szc b{margin-left:6px;color:var(--red)}.szr{display:flex;align-items:center;gap:6px}.szr input{flex:1}
+.szc{flex:0 0 300px}
+.imgbar{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-top:12px}.imgbar .szc{margin:0}.imgbar .chk{margin:0}
+.infoi{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border:1.5px solid #7F7F7F;border-radius:50%;color:#595959;font:700 12px/1 Georgia,serif;font-style:italic;cursor:help;position:relative;flex:0 0 auto}
+.infoi:hover,.infoi:focus{border-color:#1F4E9E;color:#1F4E9E;outline:none}
+.infoi:hover::after,.infoi:focus::after{content:attr(data-tip);position:absolute;right:-8px;bottom:calc(100% + 8px);width:320px;padding:10px 12px;background:#262626;color:#fff;font-weight:400;font-size:12px;line-height:1.6;font-family:'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic',Meiryo,sans-serif;font-style:normal;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.2);z-index:50;white-space:normal;text-align:left}.szc b{margin-left:6px;color:var(--red)}.szr{display:flex;align-items:center;gap:6px}.szr input{flex:1}
 .orged{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fcfcfc}
 .orgrow{display:flex;align-items:flex-start;gap:6px;padding:4px 0 4px calc(var(--d)*28px);border-bottom:1px dashed #eee}.orgrow:last-child{border-bottom:0}
 .orgrow .og{width:14px;color:#aaa;padding-top:6px}.orgrow .orole{flex:0 0 170px;font-weight:600;resize:vertical;min-height:30px;font-size:12.5px;font-family:inherit}.orgrow .oname{flex:1;min-width:140px;resize:vertical;min-height:30px;font-size:12.5px}
@@ -500,7 +504,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.29-245</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.29-246</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -39330,7 +39334,7 @@ function impApplyPick(){const T=impTarget(),{head,recs}=impRecords(),pc=impPickC
   const msg=impRadAfter();
   $('#timModal').classList.remove('on');save();renderSecEd();renderSecListBadges&&renderSecListBadges();toast(T.columns.length+'列・'+T.rows.length+'行を取り込みました'+msg)}
 // ---------- 大きさ（本文幅に対する％） ----------
-function sizeCtl(b,bi,target){const w=b.width||100;return `<label class="f szc"><span>大きさ（本文の横幅に対して）<b id="szv${bi}">${w}%</b></span><span class="szr"><button class="ghost sm" onclick="szStep(${bi},-10,'${target}')">－</button><input type="range" min="20" max="100" step="5" value="${w}" id="szr${bi}" oninput="szSet(${bi},this.value,'${target}')"><button class="ghost sm" onclick="szStep(${bi},10,'${target}')">＋</button></span></label>${/^imgs/.test(target)?`<label class="chk" title="ページに収めるための自動縮小を、この画像には使いません"><input type="checkbox" ${b.noFit?'checked':''} onchange="curSec().data.blocks[${bi}].noFit=this.checked||undefined;save()"> 縮小しない</label>`:''}`}
+function sizeCtl(b,bi,target){const w=b.width||100;return `<label class="f szc" title="本文の横幅に対しての大きさ"><span>大きさ <b id="szv${bi}">${w}%</b></span><span class="szr"><button class="ghost sm" onclick="szStep(${bi},-10,'${target}')">－</button><input type="range" min="20" max="100" step="5" value="${w}" id="szr${bi}" oninput="szSet(${bi},this.value,'${target}')"><button class="ghost sm" onclick="szStep(${bi},10,'${target}')">＋</button></span></label>${/^imgs/.test(target)?`<label class="chk" title="ページに収めるための自動縮小を、この画像には使いません"><input type="checkbox" ${b.noFit?'checked':''} onchange="curSec().data.blocks[${bi}].noFit=this.checked||undefined;save()"> 縮小しない</label>`:''}`}
 function szSet(bi,v,target){v=Math.max(20,Math.min(100,Number(v)||100));const b=curSec().data.blocks[bi];
   {const bl=curSec().data.blocks,p=pairOf(bl,bi);if(p>=0&&b.type==='image'&&v>SIDE_MAX){clearTimeout(window._swT);window._swT=setTimeout(()=>sideWarn(()=>{b.width=45;save();renderSecEd()},()=>pairSplit(p)),250);v=SIDE_MAX}}b.width=v;$('#szv'+bi).textContent=v+'%';$('#szr'+bi).value=v;const el=$('#'+target);if(/^imgs/.test(target)){clearTimeout(window._szT);window._szT=setTimeout(renderSecEd,120)}else if(el)el.style.maxWidth=Math.round(760*v/100)+'px';save()}
 // 画像の間隔：つまみを動かすと、その場で画像の並びも動く（ほかの欄はそのまま）
@@ -39563,7 +39567,9 @@ function pairNorm(bl){
   bl.forEach((b,i)=>{if(b.beside&&!(pairOK(bl[i-1],b)&&!bl[i-1].beside))delete b.beside})}
 const pairOf=(bl,i)=>bl[i]&&bl[i].beside?i-1:bl[i+1]&&bl[i+1].beside?i:-1;
 function pairImg(bl,i){const p=pairOf(bl,i);return p<0?null:bl[p].type==='image'?bl[p]:bl[p+1]}
-function sideOpt(b,bi){return `<div class="sideopt"><span class="hint">文章ブロックをこの枠の左右の端へドラッグすると、横に並べられます</span></div>`}
+function sideOpt(b,bi){return ''}
+// ⓘ：カーソルを当てると説明が出る（画面に長い説明を出さない）
+function infoI(t){return `<span class="infoi" tabindex="0" data-tip="${esc(t)}" aria-label="${esc(t)}">i</span>`}
 function pairSwap(p){const bl=curSec().data.blocks;[bl[p],bl[p+1]]=[bl[p+1],bl[p]];delete bl[p].beside;bl[p+1].beside=true;save();renderSecEd()}
 function pairSplit(p){const bl=curSec().data.blocks;delete bl[p+1].beside;const im=bl[p].type==='image'?bl[p]:bl[p+1];if((Number(im.width)||100)<100)im.width=100;save();renderSecEd()}
 // ブロックを別のブロックの左右の端に落としたとき：文章と画像なら横に並べる
@@ -39594,9 +39600,9 @@ function layEditor(b,bi){
     if(b.caps)h+=`<div class="lcaps" style="gap:${G}px;margin:-${Math.max(0,G-4)}px 0 ${G}px">${idx.map((k,p)=>{const w=L.ws?Math.round(EW*L.ws[p]):idx.length===2?Math.round((EW-G)*(p?1-L.wl:L.wl)):EW;return `<input type="text" style="width:${w}px" placeholder="写真の説明（例：ステッカー）" value="${esc((b.images[k]||{}).cap||'')}" oninput="curSec().data.blocks[${bi}].images[${k}].cap=this.value;save()">`}).join('')}</div>`});
   if(!rows.length)h+='<p class="hint" style="padding:20px">画像がありません。下の枠に貼り付けるか、ファイルを選んでください。</p>';
   h+=`</div>${rows.length?`<div class="lropcol" id="lops${bi}">${lopsFor(b,bi)}</div>`:''}</div><div class="imgopt1"><label class="stk"><input type="checkbox" ${b.caps?'checked':''} onchange="curSec().data.blocks[${bi}].caps=this.checked;save();renderSecEd()"> 写真の説明</label>${b.caps?`<select style="width:auto" title="説明の位置" onchange="curSec().data.blocks[${bi}].capPos=this.value==='bottom'?undefined:this.value;save();renderSecEd()">${[['top','上'],['bottom','下'],['left','左'],['right','右']].map(([v,n])=>`<option value="${v}" ${(b.capPos||'bottom')===v?'selected':''}>${n}</option>`).join('')}</select>`:''}${b.stack?'':`<label class="stk">横に並べる枚数 <select style="width:auto" onchange="curSec().data.blocks[${bi}].perRow=Number(this.value);(curSec().data.blocks[${bi}].images||[]).forEach(x=>{delete x.lay;delete x.solo});save();renderSecEd()">${[1,2,3,4,5].map(n=>`<option value="${n}" ${(Number(b.perRow)||2)===n?'selected':''}>${n}枚</option>`).join('')}</select></label>`}<label class="stk" title="平面図・地図など。2枚以上は1ページに2枚入る大きさになります"><input type="checkbox" ${b.stack?'checked':''} onchange="curSec().data.blocks[${bi}].stack=this.checked;save();renderSecEd()"> 縦に1枚ずつ大きく貼る</label></div>${b.stack?'':`${(b.images||[]).length>1?(()=>{const mm=Math.round(OMGen.gapF(b)*180*(Number(b.width)||100)/100*2)/2;return `<label class="stk gapctl" style="margin-top:4px">画像の間隔 <input type="range" id="gapr${bi}" min="0" max="20" step="0.5" value="${Math.min(20,mm)}" oninput="gapSet(${bi},this.value)"><input type="number" id="gapn${bi}" min="0" max="50" step="0.5" value="${mm}" onchange="gapSet(${bi},this.value)">mm</label>`})():''}`}${b.stack?`<label class="stk" style="margin-top:4px;margin-left:22px"><input type="checkbox" ${b.big?'checked':''} onchange="curSec().data.blocks[${bi}].big=this.checked;save();renderSecEd()"> 1ページに1枚、できるだけ大きく（縦長の図は ↻ 90°回転 と組み合わせるとページいっぱいになります）</label>`:''}
-    <div class="row" style="margin-top:12px;align-items:flex-end;gap:12px">${sizeCtl(b,bi,'imgs'+bi)}
-    <div class="hint" style="flex:1">別のブロックの画像は、ここへドラッグすると移せます。1段に2枚まで並びます。画像の<b>あいだの線</b>を左右にドラッグすると幅、<b>段の下の線</b>を上下にドラッグすると高さが変わります（はみ出た部分は自動で切り抜き）。写す範囲は「トリミング」で調整します。<br>
-    <input type="file" accept="image/*,application/pdf,.pdf" multiple onchange="blkAddImgs(${bi},this)"> <button class="ghost sm" onclick="layReset(${bi})">並びを最初の状態に戻す</button></div></div>`;
+    <div class="imgbar">${sizeCtl(b,bi,'imgs'+bi)}
+    <label class="sm btnl" title="画像ファイルを選んで追加">${ICN.addimg} 画像を追加<input type="file" accept="image/*,application/pdf,.pdf" multiple hidden onchange="blkAddImgs(${bi},this)"></label><button class="ghost sm" onclick="layReset(${bi})">並びを最初に戻す</button>
+    ${infoI('別のブロックの画像は、ここへドラッグすると移せます。画像のあいだの線を左右にドラッグすると幅、段の下の線を上下にドラッグすると高さが変わります。はみ出た部分は自動で切り抜きます。写す範囲は「トリミング」で調整します。文章ブロックをこの枠の左右の端へドラッグすると、横に並べられます。')}</div>`;
   return h;
 }
 function layCell(b,bi,k,w,n){const im=b.images[k],arr=`curSec().data.blocks[${bi}].images`;
