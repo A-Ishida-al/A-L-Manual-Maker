@@ -86,6 +86,7 @@ table.ed textarea{min-height:30px;height:30px;resize:vertical}
 .imgs img{max-height:120px;max-width:220px;display:block}
 .szc{flex:0 0 300px}
 .imgbar{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-top:12px}.imgbar .szc{margin:0}.imgbar .chk{margin:0}
+.exdata{display:flex;align-items:center;gap:6px;margin:4px 0 12px}
 .infoi{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border:1.5px solid #7F7F7F;border-radius:50%;color:#595959;font:700 12px/1 Georgia,serif;font-style:italic;cursor:help;position:relative;flex:0 0 auto}
 .infoi:hover,.infoi:focus{border-color:#1F4E9E;color:#1F4E9E;outline:none}
 .infoi:hover::after,.infoi:focus::after{content:attr(data-tip);position:absolute;right:-8px;bottom:calc(100% + 8px);width:320px;padding:10px 12px;background:#262626;color:#fff;font-weight:400;font-size:12px;line-height:1.6;font-family:'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic',Meiryo,sans-serif;font-style:normal;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.2);z-index:50;white-space:normal;text-align:left}.szc b{margin-left:6px;color:var(--red)}.szr{display:flex;align-items:center;gap:6px}.szr input{flex:1}
@@ -507,7 +508,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.29-249</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.29-250</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -38138,7 +38139,7 @@ function fileBase(kind,o){o=o||{};const I=P.info||{};
 async function exportManual(pre){
   if(!pre&&!(await confirmTodos()))return;
   const nm=pre&&pre.name||fileBase('運営マニュアル')+'.docx';const h=pre?pre.h:await pickSave(nm);if(h==='cancel')return false;
-  return await verTry(!pre,async()=>{try{await ensureAllCrops();toast('Wordを作成しています…');const doc=OMGen.build(docx,P,'manual',await fitOpts(P,'manual',{}));const blob=await embedProject(await docx.Packer.toBlob(doc));if(!await download(blob,nm,h))return false;toast('書き出しました（ライブラリに記憶しました）');recordHistory('運営マニュアル');return true}
+  return await verTry(!pre,async()=>{try{await ensureAllCrops();toast('Wordを作成しています…');const doc=OMGen.build(docx,P,'manual',await fitOpts(P,'manual',{}));const blob=await embedProject(await docx.Packer.toBlob(doc),{plain:!!(pre&&pre.plain)});if(!await download(blob,nm,h))return false;toast('書き出しました（ライブラリに記憶しました）');recordHistory('運営マニュアル');return true}
   catch(e){console.error(e);alert('書き出しに失敗しました：'+e.message);return false}})
 }
 // sel: true＝全日程／日程IDの配列＝選んだ日程／false＝表示中の日
@@ -38154,8 +38155,8 @@ async function exportSchedule(sel){
     let blob;
     if(fmt==='xlsx'){const wb=OMXlsx.build(ExcelJS,P,{orientation:S.orientation||'landscape',points:P.schedule.withPoints!==false,dayIds:ids,palette:OMGen.paletteMap(P)});
       blob=new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
-    else if(fmt==='pptx'){toast('PowerPointを作成しています…');blob=await buildPptBlob('schedule',{orientation:S.orientation||'landscape',points:P.schedule.withPoints!==false,dayIds:ids})}
-    else{const doc=OMGen.build(docx,P,'schedule',{orientation:S.orientation||'landscape',points:P.schedule.withPoints!==false,dayIds:ids});blob=await docx.Packer.toBlob(doc)}
+    else if(fmt==='pptx'){toast('PowerPointを作成しています…');blob=await embedProject(await buildPptBlob('schedule',{orientation:S.orientation||'landscape',points:P.schedule.withPoints!==false,dayIds:ids}),{plain:true})}
+    else{const doc=OMGen.build(docx,P,'schedule',{orientation:S.orientation||'landscape',points:P.schedule.withPoints!==false,dayIds:ids});blob=await embedProject(await docx.Packer.toBlob(doc),{plain:true})}
     if(!await download(blob,nm,h)){verRevert(_vs);return}verCommit();toast(`${FMTNAME[fmt]}で書き出しました（ライブラリに記憶しました）`);recordHistory('香盤表')}
   catch(e){console.error(e);alert('書き出しに失敗しました：'+e.message)}
 }
@@ -38187,7 +38188,7 @@ async function exportManualPpt(pre){
   if(!pre&&!(await confirmTodos()))return;
   const nm=pre&&pre.name||fileBase('運営マニュアル')+'.pptx';const h=pre?pre.h:await pickSave(nm);if(h==='cancel')return false;
   return await verTry(!pre,async()=>{toast('PowerPointを作成しています…（ページが多いと数十秒かかります）');
-  try{const blob=await embedProject(await buildPptBlob('manual',{}));
+  try{const blob=await embedProject(await buildPptBlob('manual',{}),{plain:!!(pre&&pre.plain)});
     if(!await download(blob,nm,h))return false;toast('PowerPointで書き出しました（ライブラリに記憶しました）');recordHistory('運営マニュアル（PPT）');return true
   }catch(e){console.error(e);alert('PowerPointの書き出しに失敗しました：'+e.message);return false}})
 }
@@ -38292,24 +38293,65 @@ async function shaBytes(bytes){const d=await crypto.subtle.digest('SHA-256',byte
 const b64bytes=(s)=>{const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u};
 async function gz(str){return new Uint8Array(await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer())}
 async function gunz(bytes){return await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
-async function embedProject(blob){
+// 編集データは Office の正式な入れ物「customXml」に入れる（PowerPoint・Wordで開いても修復が出ないように）
+const OMG_NS='urn:al-omg:project:v1';
+function u8b64(u){let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
+const xesc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+// opt.plain：編集データを入れない（社外用）。どちらでも、ファイルの中身の整理（修復の原因つぶし）はする
+async function embedProject(blob,opt){
+  opt=opt||{};
   try{
-    const zip=await JSZip.loadAsync(blob);const media={};
-    for(const n of Object.keys(zip.files).filter(n=>/^(word|ppt)\/media\/./.test(n)&&!zip.files[n].dir))media[await shaBytes(await zip.file(n).async('uint8array'))]=n;
-    const store={},imgs={};let k=0;
-    const walk=async(o)=>{if(!o||typeof o!=='object')return o;if(Array.isArray(o)){const a=[];for(const x of o)a.push(await walk(x));return a}
-      const r={};for(const [key,v] of Object.entries(o)){if(key==='dataUrl'&&typeof v==='string'&&v.startsWith('data:')){const m=/^data:([^;,]+)[^,]*,(.*)$/.exec(v);if(!m){r[key]=v;continue}
-        const by=b64bytes(m[2]),h=await shaBytes(by);if(!store[h]){if(media[h])store[h]={media:media[h],mime:m[1]};else{const n='omg/img/'+(k++)+'.'+(m[1].split('/')[1]||'bin').replace('jpeg','jpg');zip.file(n,by);store[h]={file:n,mime:m[1]}}}
-        r[key]='omgimg:'+h}else r[key]=await walk(v)}return r};
-    const data=await walk(JSON.parse(JSON.stringify(P)));
-    zip.file('omg/project.json.gz',await gz(JSON.stringify({app:'A&L運営マニュアルMaker',ver:($('#appVer')||{}).textContent||'',images:store,project:data})));
-    return await zip.generateAsync({type:'blob',mimeType:blob.type||undefined,compression:'DEFLATE'});
+    const zip=await JSZip.loadAsync(blob);
+    const isPpt=!!zip.file('ppt/presentation.xml'),main=isPpt?'ppt/presentation.xml':'word/document.xml';
+    if(!zip.file(main))return blob;
+    let ct=await zip.file('[Content_Types].xml').async('string');
+    if(!opt.plain){
+      const media={};
+      for(const n of Object.keys(zip.files).filter(n=>/^(word|ppt)\/media\/./.test(n)&&!zip.files[n].dir))media[await shaBytes(await zip.file(n).async('uint8array'))]=n;
+      const store={};
+      const walk=async(o)=>{if(!o||typeof o!=='object')return o;if(Array.isArray(o)){const a=[];for(const x of o)a.push(await walk(x));return a}
+        const r={};for(const [key,v] of Object.entries(o)){if(key==='dataUrl'&&typeof v==='string'&&v.startsWith('data:')){const m=/^data:([^;,]+)[^,]*,(.*)$/.exec(v);if(!m){r[key]=v;continue}
+          const by=b64bytes(m[2]),h=await shaBytes(by);if(!store[h])store[h]=media[h]?{media:media[h],mime:m[1]}:{b64:m[2],mime:m[1]};
+          r[key]='omgimg:'+h}else r[key]=await walk(v)}return r};
+      const data=await walk(JSON.parse(JSON.stringify(P)));
+      const payload=u8b64(await gz(JSON.stringify({app:'A&L運営マニュアルMaker',ver:($('#appVer')||{}).textContent||'',images:store,project:data})));
+      let n=1;while(zip.file('customXml/item'+n+'.xml')||zip.file('customXml/itemProps'+n+'.xml'))n++;
+      const guid='{'+(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=>(Math.random()*16|0).toString(16))).toUpperCase()+'}';
+      zip.file('customXml/item'+n+'.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<omg xmlns="'+OMG_NS+'" app="A&amp;L運営マニュアルMaker"><data>'+payload+'</data></omg>',{createFolders:false});
+      zip.file('customXml/itemProps'+n+'.xml','<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n<ds:datastoreItem ds:itemID="'+guid+'" xmlns:ds="http://schemas.openxmlformats.org/officeDocument/2006/customXml"><ds:schemaRefs><ds:schemaRef ds:uri="'+OMG_NS+'"/></ds:schemaRefs></ds:datastoreItem>',{createFolders:false});
+      zip.file('customXml/_rels/item'+n+'.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXmlProps" Target="itemProps'+n+'.xml"/></Relationships>',{createFolders:false});
+      ct=ct.replace('</Types>','<Override PartName="/customXml/itemProps'+n+'.xml" ContentType="application/vnd.openxmlformats-officedocument.customXmlProperties+xml"/></Types>');
+      const rp=main.replace(/([^/]+)$/,'_rels/$1.rels');let rels=zip.file(rp)?await zip.file(rp).async('string'):'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>';
+      let id='rIdOmg'+n;while(rels.includes('Id="'+id+'"'))id+='x';
+      rels=rels.replace('</Relationships>','<Relationship Id="'+id+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXml" Target="../customXml/item'+n+'.xml"/></Relationships>');
+      zip.file(rp,rels,{createFolders:false});
+    }
+    // 整理：実在しない部品の登録を消す／xml・rels の登録をそろえる／jpg の種類名を正しく
+    const names=new Set(Object.keys(zip.files).filter(n=>!zip.files[n].dir));
+    ct=ct.replace(/<Override\b[^>]*?PartName="\/?([^"]+)"[^>]*\/>/g,(m,pn)=>names.has(pn)?m:'');
+    if(!/Extension="xml"/i.test(ct))ct=ct.replace(/(<Types\b[^>]*>)/,'$1<Default Extension="xml" ContentType="application/xml"/>');
+    if(!/Extension="rels"/i.test(ct))ct=ct.replace(/(<Types\b[^>]*>)/,'$1<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>');
+    ct=ct.replace(/ContentType="image\/jpg"/g,'ContentType="image/jpeg"');
+    // フォルダだけの項目を入れずに作り直す（[Content_Types].xml を先頭に）
+    const out=new JSZip();out.file('[Content_Types].xml',ct,{createFolders:false});
+    for(const nm of Object.keys(zip.files)){const f=zip.files[nm];if(f.dir||nm==='[Content_Types].xml')continue;out.file(nm,await f.async('uint8array'),{createFolders:false,date:f.date})}
+    return await out.generateAsync({type:'blob',mimeType:blob.type||(isPpt?'application/vnd.openxmlformats-officedocument.presentationml.presentation':'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),compression:'DEFLATE'});
   }catch(e){console.warn('プロジェクトを入れられませんでした',e);return blob}
 }
 async function extractProject(file){
-  const zip=await JSZip.loadAsync(await file.arrayBuffer());const f=zip.file('omg/project.json.gz');if(!f)return null;
-  const o=JSON.parse(await gunz(await f.async('uint8array')));const cache={};
-  const url=async(h)=>{if(cache[h])return cache[h];const s=o.images[h];if(!s)return '';const z=zip.file(s.media||s.file);if(!z)return '';return cache[h]='data:'+s.mime+';base64,'+await z.async('base64')};
+  const zip=await JSZip.loadAsync(await file.arrayBuffer());let o=null;
+  // 新しい形：customXml の中
+  for(const n of Object.keys(zip.files).filter(n=>/^customXml\/item\d+\.xml$/i.test(n))){
+    const t=await zip.file(n).async('string');if(!t.includes(OMG_NS))continue;const m=/<data>([\s\S]*?)<\/data>/.exec(t);if(!m)continue;
+    try{o=JSON.parse(await gunz(b64bytes(m[1].replace(/\s+/g,''))));break}catch(e){console.warn(e)}}
+  // 前の形：omg/project.json.gz
+  if(!o){const f=zip.file('omg/project.json.gz');if(!f)return null;o=JSON.parse(await gunz(await f.async('uint8array')))}
+  const cache={};let byHash=null;
+  const mediaBy=async(h)=>{if(!byHash){byHash={};for(const n of Object.keys(zip.files).filter(n=>/^(word|ppt)\/media\/./.test(n)&&!zip.files[n].dir))byHash[await shaBytes(await zip.file(n).async('uint8array'))]=n}return byHash[h]};
+  const url=async(h)=>{if(cache[h])return cache[h];const s=(o.images||{})[h];if(!s)return '';
+    if(s.b64)return cache[h]='data:'+s.mime+';base64,'+s.b64;
+    let z=zip.file(s.media||s.file);if(!z){const alt=await mediaBy(h);z=alt&&zip.file(alt)}if(!z)return '';
+    return cache[h]='data:'+s.mime+';base64,'+await z.async('base64')};
   const walk=async(x)=>{if(!x||typeof x!=='object')return;for(const [k,v] of Object.entries(x)){if(k==='dataUrl'&&typeof v==='string'&&v.startsWith('omgimg:'))x[k]=await url(v.slice(7));else await walk(v)}};
   await walk(o.project);return o.project&&o.project.sections?o.project:null;
 }
@@ -38969,6 +39011,7 @@ function exWizDraw(){const m=$('#exWiz');if(!m)return;const s=EXW.step,F=EXF[EXW
     else{const pick=canPick();
       body=`<div class="exrow"><label class="f exed"><span>編集者</span><input id="exEd" value="${esc(editorName())}" oninput="try{localStorage.setItem('omg.editor',this.value.trim())}catch(e){};EXW.name=fileBase('運営マニュアル',{date:EXW.date,ver:EXW.ver})+'${F[1]}';$('#exName').value=EXW.name;EXW.h=null;exWizDraw2()"></label>
       <label class="f exnm"><span>ファイル名</span><input id="exName" value="${esc(nm)}" oninput="EXW.name=this.value;EXW.h=null;exWizDraw2()"></label></div>
+      <label class="chk exdata"><input type="checkbox" ${EXW.plain?'':'checked'} onchange="EXW.plain=!this.checked"> 編集データを入れる ${infoI('入れると、このファイルをImportで読み込んで続きから編集できます。社外に渡すときはチェックを外してください。')}</label>
       <div class="exdest">${pick?`<button onclick="exWizPick()">保存先を選ぶ</button><span id="exDest">${EXW.h?'<b>✓ '+esc(EXW.h.name)+'</b>':'未選択'}</span>`:'<span>ダウンロードフォルダに保存されます</span>'}</div>`;
       acts=`<button onclick="EXW.step=2;exWizDraw()">戻る</button><button class="primary" id="exGo" ${pick&&!EXW.h?'disabled':''} onclick="exWizRun()">書き出す</button>`}}
   m.innerHTML=`<div class="box"><h3>Export</h3><div class="exsteps">${steps}</div><div class="exbody">${body}</div><div class="acts">${acts}</div></div>`;
@@ -38977,7 +39020,7 @@ function exWizDraw2(){const d=$('#exDest'),g=$('#exGo');if(d)d.innerHTML='未選
 async function exWizPick(){let nm=String(EXW.name||'').trim()||fileBase('運営マニュアル',{date:EXW.date,ver:EXW.ver});const ext=EXF[EXW.fmt][1];if(!nm.toLowerCase().endsWith(ext))nm+=ext;EXW.name=nm;
   const h=await pickSave(nm);if(!h||h==='cancel')return;EXW.h=h;EXW.name=h.name||nm;exWizDraw()}
 async function exWizRun(){const d=String(EXW.date||'').trim(),v=String(EXW.ver||'').trim();
-  const fmt=EXW.fmt,pre={h:EXW.h||null,name:EXW.name};exWizClose();
+  const fmt=EXW.fmt,pre={h:EXW.h||null,name:EXW.name,plain:!!EXW.plain};exWizClose();
   const old=verStage({ver:v,date:d});let ok=false;
   if(fmt==='docx')ok=await exportManual(pre);
   else if(fmt==='pptx')ok=await exportManualPpt(pre);
