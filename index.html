@@ -507,7 +507,7 @@ body[data-tab=help] .card{border-top:3px solid #222}
 <body>
 <header class="top">
   <img class="appicon" alt="" src="">
-  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.29-247</span></small></div>
+  <div class="brand">A<b>&amp;</b>L 運営マニュアル Maker<small>OPERATION MANUAL GENERATOR　ver <span id="appVer">2026.12.29-248</span></small></div>
   <span class="fontbadge" id="fontBadge" onclick="openFontModal()"></span>
   <div class="spacer"></div>
   <button onclick="newProjectDlg()">新規</button>
@@ -31996,7 +31996,7 @@ MAX: 9026 };
             const b = g.block;
             const pc = PAL[b.color] || PAL.white || PALETTE.white;
             const fill = pc.fill;
-            const time = bTime(b);
+            const time = sch.hideTime ? '' : bTime(b);
             const label = String(b.text || '');
             const paras = [];
             const detail = String(b.detail || '').trim(), dl = detail ? detail.split('\n') : [];
@@ -34266,7 +34266,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const pc = PAL[b.color] || PAL.white || { fill: 'FFFFFF', label: '' };
         const label = String(b.text || '');
         const cell = ws.getCell(r1, c1);
-        cell.value = { richText: [{ text: label, font: font({ bold: true, size: BASE - 0.5 }) }, ...(OMGen_bTime(b) ? [{ text: (label ? '\n' : '') + OMGen_bTime(b), font: font({ size: BASE - 1.5 }) }] : []), ...(b.detail ? [{ text: '\n\n' + String(b.detail).trim(), font: font({ size: BASE - 1.5 }) }] : [])] };
+        cell.value = { richText: [{ text: label, font: font({ bold: true, size: BASE - 0.5 }) }, ...(!sch.hideTime && OMGen_bTime(b) ? [{ text: (label ? '\n' : '') + OMGen_bTime(b), font: font({ size: BASE - 1.5 }) }] : []), ...(b.detail ? [{ text: '\n\n' + String(b.detail).trim(), font: font({ size: BASE - 1.5 }) }] : [])] };
         cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argb(pc.fill) } };
         for (let r = r1; r <= r2; r++) for (let k = c1; k <= c2; k++) {
@@ -37123,6 +37123,7 @@ function renderSched(){
       <label class="sf"><span>終了時刻</span><input type="time" step="1800" id="sEnd" value="${S.end}"></label>
       <label class="sf"><span>刻み</span><select id="sStep"><option value="10">10分</option><option value="15">15分</option><option value="30">30分</option><option value="60">60分</option></select></label>
       <label class="sf"><span>書き出しの向き</span><select id="sOri"><option value="landscape">A4 横</option><option value="portrait">A4 縦</option></select></label>
+      <label class="sf"><span>箱の時間</span><select id="sHT" onchange="P.schedule.hideTime=this.value==='off'||undefined;save();renderSched()"><option value="on">入れる</option><option value="off">入れない</option></select></label>
       <label class="sf"><span>本日のポイント</span><select id="sPts"><option value="on">表の下に入れる</option><option value="off">入れない</option></select></label>
     </div>
     <div class="sgrid two">
@@ -37142,7 +37143,7 @@ function renderSched(){
       <button onclick="addDay()">＋ マス目式を追加</button><button onclick="addListDay()">＋ リスト型を追加</button></div>
     ${d?(d.type==='list'?listEditor(d):dayEditor(d)):'<p class="hint">「＋ マス目式を追加」（時刻×部署の香盤表）か「＋ リスト型を追加」（撮影香盤・進行表のように1行ずつ並べる香盤）から作成してください。</p>'}
   </div>`;
-  $('#sStep').value=String(S.step);$('#sPts').value=S.withPoints===false?'off':'on';$('#sPts').onchange=e=>{S.withPoints=e.target.value==='on';save()};$('#sOri').value=S.orientation||'landscape';
+  $('#sStep').value=String(S.step);$('#sHT').value=S.hideTime?'off':'on';$('#sPts').value=S.withPoints===false?'off':'on';$('#sPts').onchange=e=>{S.withPoints=e.target.value==='on';save()};$('#sOri').value=S.orientation||'landscape';
   $('#sStart').onchange=e=>{S.start=e.target.value;save();renderSched()};
   $('#sEnd').onchange=e=>{S.end=e.target.value;save();renderSched()};
   $('#sStep').onchange=e=>{S.step=Number(e.target.value);save();renderSched()};
@@ -37166,7 +37167,7 @@ function dayEditor(d){
     html+=`<tr><td class="time ${slots[r]%60===0?'h':''}">${OMGen.toHM(slots[r])}</td>`;
     cols.forEach((c,ci)=>{const g=grid[ci][r];if(g==='x')return;
       if(g){const b=d.blocks[g.bi];const pc=palMap()[b.color]||palMap().white||{fill:'FFFFFF',label:''};const lab=String(b.text||'');
-        html+=`<td class="blk" draggable="true" data-gb="${g.bi}" rowspan="${g.span}" colspan="${g.cs}" style="background:#${pc.fill}" onclick="editBlock(${g.bi})">${esc(lab)}${OMGen.bTime(b)?`<small>${esc(OMGen.bTime(b))}</small>`:''}${b.detail?`<small class="bdet">${esc(b.detail)}</small>`:''}${b.toEnd?'<small class="toendmk">▼ 表の最後まで</small>':''}</td>`}
+        html+=`<td class="blk" draggable="true" data-gb="${g.bi}" rowspan="${g.span}" colspan="${g.cs}" style="background:#${pc.fill}" onclick="editBlock(${g.bi})">${esc(lab)}${!P.schedule.hideTime&&OMGen.bTime(b)?`<small>${esc(OMGen.bTime(b))}</small>`:''}${b.detail?`<small class="bdet">${esc(b.detail)}</small>`:''}${b.toEnd?'<small class="toendmk">▼ 表の最後まで</small>':''}</td>`}
       else html+=`<td class="slot" data-gs="${ci},${slots[r]}" onclick="newBlock(${ci},${slots[r]})"></td>`});
     html+='</tr>';
   }
